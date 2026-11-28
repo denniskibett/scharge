@@ -76,7 +76,7 @@
 <section class="section"><div class="wrap stack-l">
 <h2>Your money, your data, our promise.</h2>
 <div class="grid">
-<div class="card"><h3>Where your money sits</h3><p>Tenants and guests pay straight into your own M-Pesa Paybill, Till or bank account. scharge matches and receipts every payment but never holds your money, so payouts are as fast as your bank.</p></div>
+<div class="card"><h3>Where your money sits</h3><p>Tenants and guests pay by M-Pesa, card or bank through Sharet Pay, and every payment is matched to the right unit. Your rent is settled to your own Paybill, bank or M-Pesa number every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00, or straight away when you press Settle now. Every shilling is on your statement.</p></div>
 <div class="card"><h3>How we protect data</h3><p>We handle tenant and guest data under Kenya’s Data Protection Act, 2019, and the data protection law of every country we launch in. IDs are encrypted, visible only to people you choose, and deleted when you ask.</p></div>
 <div class="card section--red" style="border:0"><h3>Free move-in</h3><p style="color:#fff">We import your units, listings and history for free, and your first collection unlocks 2 extra months.</p></div>
 </div></div></section>

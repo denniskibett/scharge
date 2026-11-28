@@ -92,7 +92,7 @@ class SeoController extends Controller
             '## Key facts',
             '',
             '- Website: '.url('/').' · Email: '.Seo::EMAIL.' · Based in Nairobi, Kenya; live in Kenya, with Uganda, Tanzania and Rwanda next.',
-            '- Payments: tenants pay into the landlord\'s own M-Pesa Paybill/Till, card or bank; scharge never holds the money.',
+            '- Payments: tenants pay by M-Pesa, card or bank through Sharet Pay; rent is settled to the landlord\'s own Paybill, bank or M-Pesa every 2 hours (Mon-Fri 08:00-16:00, Sat 08:00-12:00) or on demand; the monthly fee comes off collections and each settlement carries Sharet Pay\'s cost plus 50%. A Sharet Pay business account is set up for sending money abroad. Free app, no paperwork.',
             '- Apartments: four area bands, KES 100 (prime: Westlands, Kilimani, Kileleshwa, Lavington, Karen, Nyali), 80 (mid-market: South B, South C, Lang\'ata, Syokimau, Ruaka, Kasarani), 60 (value: Ruiru, Juja, Thika, Embakasi, Kahawa), 40 (affordable: Kitengela, Rongai, Umoja, Kayole, Githurai) per unit a month.',
             '- Short stays / Airbnb: KES 1,000 / 700 / 550 / 400 per listing a month by the same area bands; no commission on bookings.',
             '- Offices and warehouses: priced like apartments by area (KES 40 to 100 per suite or bay a month). Hotels from KES 250 per room; short stays from KES 400 per listing.',
