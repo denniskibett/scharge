@@ -287,8 +287,8 @@ class Playbook
         ],
     ];
 
-    /** For property segments: owners abroad are paid at home through Sharet Pay (international settlement). Never name the rails underneath. */
-    public const ABROAD = 'Investing from abroad, or working with owners who are? Rent and payouts can go to their bank at home through Sharet Pay, our international settlement, in USD, KES or other currencies. From the dashboard you can also push money to any account, tenants included, for easier settlement, with KYC and account opening done during onboarding.';
+    /** For property segments: collection, local and overseas payouts (Sharet Pay; never name the rails underneath), and the packages with AI. */
+    public const ABROAD = 'Rent is collected on your own M-Pesa Paybill, Till or bank, every payment matched to the right unit, and landlords are paid out locally by M-Pesa or bank, or abroad to their bank at home through Sharet Pay, our international settlement, in USD, KES or other currencies. It is one fee per unit from KES 40 a month: Msingi (bills, reminders, water bills, listings), Kukua (adds repairs, expenses, agents and Airbnb units), Kamili (adds the gate, accounting sync and an AI assistant you can ask for any report), or Kila Kitu with everything.';
 
     private const NO_ABROAD = ['water_utility', 'water_private', 'power'];
 

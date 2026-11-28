@@ -59,6 +59,7 @@ class FollowUpEmail
 
         $body = "Hello {$name} team,\n\n"
             .'I am following up on my email of '.$sent->format('j F')." in case it got buried. In short, with scharge:\n{$fixes}\n\n"
+            .(Playbook::abroad($company) ? Playbook::abroad($company)."\n\n" : '')
             ."If that would help, I can show you how it works on one of your own properties in 20 minutes. You can pick a time here (2 minutes): {demo_link}\n\n"
             ."Or reply with a good time and number, and I will call you.\n\n"
             ."Kind regards,\n{manager}\nAccount Manager, scharge\n{manager_email}  {manager_phone}\nhttps://scharge.sharet.africa";
