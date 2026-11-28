@@ -122,10 +122,10 @@
       vacEl.max = maxVac; vacEl.value = st.vacant; unitsEl.value = st.units;
       var disc = st.units >= 300 ? 0.2 : st.units >= 100 ? 0.1 : 0;
       var PK = P.packages && P.packages[st.pkg];
-      var raw = ((st.units - st.vacant) + st.vacant * 0.5) * rate * (1 - disc) * (1 + (PK ? PK.uplift : 0) / 100);
+      var raw = ((st.units - st.vacant) + st.vacant * 0.5) * (rate + (PK ? PK.per_unit : 0)) * (1 - disc);
       var monthly = Math.max(P.minimum, raw), annual = st.yearly ? monthly * 10 : monthly * 12;
       $('#units-out').textContent = st.units; $('#vacant-out').textContent = st.vacant; $('#unit-word').textContent = T.unit + 's';
-      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc ? ', ' + disc * 100 + '% volume discount' : '') + (PK ? ', ' + PK.label + (PK.uplift ? ' (+' + PK.uplift + '%)' : '') : '');
+      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc ? ', ' + disc * 100 + '% volume discount' : '') + (PK ? ', ' + PK.label + (PK.per_unit ? ' (+KES ' + PK.per_unit + ' per ' + T.unit + ')' : '') : '');
       $$('[data-pkg]', calc).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.pkg === st.pkg ? 'true' : 'false'); });
       if ($('#pkg-blurb')) $('#pkg-blurb').textContent = PK ? PK.blurb : '';
       var m = $('#monthly'), txt = 'KES ' + fmt(monthly);

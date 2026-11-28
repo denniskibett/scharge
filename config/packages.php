@@ -9,47 +9,54 @@
  * Each package is cheaper than picking its modules one by one, so the builder can say "Growth would be cheaper".
  */
 return [
+    /*
+     * Two ways to pay, both in KES per unit per month (bills stay in KES; the builder also shows the client's own
+     * currency for clients outside Kenya):
+     *   Jenga Yako (build your own): the base price for the property type and area (Msingi is included in it), plus a
+     *     bundle or single modules, each a fixed KES per unit per month on top.
+     *   Kila Kitu (all-in): one of the old plans (subscription_plans), everything in scharge included, at that plan's
+     *     price per unit.
+     * Each bundle is cheaper than adding its modules one by one, so the builder can say "Kukua would be cheaper".
+     */
     'packages' => [
         'essentials' => [
-            'label' => 'Essentials',
-            'uplift' => 0,
-            'blurb' => 'Collect rent on autopilot: bills, M-Pesa matching, reminders, water bills, SMS, the app and listings.',
+            'label' => 'Msingi', 'en' => 'Essentials', 'per_unit' => 0,
+            'blurb' => 'The basics, done right: bills by SMS on rent day, every M-Pesa Paybill or Till payment matched to the right unit, water bills from meter photos, reminders for late payers, listings for vacant units and the scharge app.',
             'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings'],
-            'for' => ['landlord'],
         ],
         'growth' => [
-            'label' => 'Growth',
-            'uplift' => 25,
-            'blurb' => 'Run the buildings too: repairs and work orders, expenses and payees, letting agents and short stays.',
+            'label' => 'Kukua', 'en' => 'Growth', 'per_unit' => 30,
+            'blurb' => 'For a growing portfolio: repairs and your fundis, expenses and payees, letting agents, and Airbnb or short-stay units on one calendar.',
             'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings'],
-            'for' => ['manager', 'agency', 'bnb_host'],
         ],
         'complete' => [
-            'label' => 'Complete',
-            'uplift' => 50,
-            'blurb' => 'Everything for a managed estate: gate and visitors, accounting and bank integrations on top of Growth.',
+            'label' => 'Kamili', 'en' => 'Complete', 'per_unit' => 50,
+            'blurb' => 'The whole estate: gate passes and the guard\'s visitor log, caretaker tasks, plus your accounting and bank statements synced, on top of Kukua.',
             'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations'],
-            'for' => ['developer', 'hotel', 'commercial'],
         ],
         'white_label' => [
-            'label' => 'White label',
-            'uplift' => 100,
-            'blurb' => 'scharge under your own name: your website, brand, SMS name and payments, plus the API for your own systems.',
+            'label' => 'Jina Lako', 'en' => 'White label', 'per_unit' => 90,
+            'blurb' => 'Your name on everything: your own website, SMS sender name, receipts and payments through Sharet Pay, plus the API for your own systems.',
             'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations', 'website', 'api_keys'],
-            'for' => [],
         ],
     ],
 
-    // Add-ons: % of the base fee for a module that is not in the chosen package.
+    // Single modules on top of a bundle: KES per unit per month.
     'addons' => [
-        'maintenance' => 8,
+        'maintenance' => 10,
         'expenses' => 5,
         'agents' => 5,
-        'bookings' => 10,
+        'bookings' => 20,
         'gate' => 15,
-        'integrations' => 12,
-        'website' => 30,
-        'api_keys' => 30,
+        'integrations' => 10,
+        'website' => 25,
+        'api_keys' => 25,
+    ],
+
+    // Kila Kitu: the old plans (subscription_plans, by id) offered as all-in tiers, everything in scharge included.
+    'all_in' => [
+        'label' => 'Kila Kitu', 'en' => 'All-in',
+        'blurb' => 'Everything in scharge at one price per unit, like our original plans. No add-ons to think about.',
     ],
 
     // What each kind of client is offered first (companies.kind; hotels and commercial come from their CRM class).
