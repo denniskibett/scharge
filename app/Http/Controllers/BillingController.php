@@ -45,6 +45,7 @@ class BillingController extends Controller
             'accountHint' => config('billing.account_hint'),
             'contactEmail' => config('billing.contact_email'),
             'contactPhone' => config('billing.contact_phone'),
+            'builder' => $companyId && $payer ? PackageController::builder((int) $companyId) : null,
         ]);
     }
 
@@ -183,7 +184,7 @@ class BillingController extends Controller
         });
         if ($items->isEmpty() && ! empty($json['lines'])) {
             $items = collect($json['lines'])->map(fn ($l) => ['description' => ($json['property'] ?? 'Units').' · '.$l['month'],
-                'detail' => null, 'units' => (int) $l['units'], 'rate' => (float) $l['rate'], 'amount' => (float) $l['amount']]);
+                'detail' => null, 'units' => ((int) $l['units']) ?: null, 'rate' => ((float) $l['rate']) ?: null, 'amount' => (float) $l['amount']]); // a package line has only an amount
         }
         if ($items->isEmpty()) {
             $items = collect([['description' => ($json['plan_name'] ?? $row->plan_name ?? 'scharge subscription'), 'detail' => null, 'units' => null, 'rate' => null, 'amount' => (float) $row->amount]]);
