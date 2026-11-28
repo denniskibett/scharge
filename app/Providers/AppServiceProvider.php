@@ -23,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Money settings staff set on screen (System › Money) lie over config/credit.php and config/settlement.php.
+        \App\Services\PlatformSettings::apply();
+
         // CRM pages work with prospects too, which the Company model hides by default. Bound here, not in the routes
         // file, because `route:cache` keeps the routes but drops bindings made while the routes file loads.
         \Illuminate\Support\Facades\Route::bind('crmCompany', fn ($id) => \App\Models\Company::withoutGlobalScopes(['customers', 'not_deleted'])->findOrFail($id));

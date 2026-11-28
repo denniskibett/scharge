@@ -23,8 +23,8 @@ class BillingController extends Controller
         abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can ask for an advance.');
         $companyId = Modules::companyOf($user);
         abort_unless($companyId, 403);
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1']]);
-        \App\Services\RentAdvance::request((int) $companyId, (float) floor($data['amount']), $user->id);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1'], 'term' => ['nullable', 'integer']]);
+        \App\Services\RentAdvance::request((int) $companyId, (float) floor($data['amount']), $user->id, isset($data['term']) ? (int) $data['term'] : null);
 
         return back()->with('success', 'Your rent advance request is in. We will confirm within one working day, and the money goes to your account once approved.');
     }
@@ -82,7 +82,7 @@ class BillingController extends Controller
             'contactEmail' => config('billing.contact_email'),
             'contactPhone' => config('billing.contact_phone'),
             'builder' => $companyId && $payer ? PackageController::builder((int) $companyId) : null,
-            'advance' => $companyId && $payer && \App\Services\RentAdvance::installed() ? ['eligibility' => \App\Services\RentAdvance::eligibility((int) $companyId), 'current' => \App\Services\RentAdvance::current((int) $companyId), 'rate' => (float) config('credit.rate_monthly'), 'term' => (int) config('credit.term_months'), 'minimum' => (float) config('credit.minimum')] : null,
+            'advance' => $companyId && $payer && \App\Services\RentAdvance::installed() ? ['eligibility' => \App\Services\RentAdvance::eligibility((int) $companyId), 'current' => \App\Services\RentAdvance::current((int) $companyId), 'rate' => (float) config('credit.rate_monthly'), 'term' => (int) config('credit.term_months'), 'terms' => \App\Services\RentAdvance::terms(), 'minimum' => (float) config('credit.minimum')] : null,
         ]);
     }
 

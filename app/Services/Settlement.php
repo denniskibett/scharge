@@ -29,7 +29,45 @@ class Settlement
             return false;
         }
 
-        return ! config('settlement.rails_for_all') || self::ownRails($companyId);
+        if (self::ownRails($companyId)) {
+            return true;
+        }
+
+        return ! config('settlement.rails_for_all') && ! self::moved($companyId);
+    }
+
+    /** Per-company settlement state staff set on System › Money (company_integrations provider settlement). */
+    public static function state(int $companyId): ?\App\Models\CompanyIntegration
+    {
+        return \App\Models\CompanyIntegration::where('company_id', $companyId)->where('provider', 'settlement')->first();
+    }
+
+    /** Staff moved this own-Paybill client onto scharge's rails (after telling them). */
+    public static function moved(int $companyId): bool
+    {
+        return (bool) self::state($companyId)?->get('moved_at');
+    }
+
+    public static function mark(int $companyId, array $values, ?int $userId): void
+    {
+        $row = \App\Models\CompanyIntegration::firstOrNew(['company_id' => $companyId, 'provider' => 'settlement']);
+        $row->mergeCredentials($values);
+        $row->enabled = true;
+        $row->updated_by = $userId;
+        $row->save();
+    }
+
+    /** Is this hour (Nairobi) a settlement slot? Inside the day's hours, every sweep_every_hours from the opening hour. */
+    public static function isSlot(?\Illuminate\Support\Carbon $at = null): bool
+    {
+        $at = ($at ?? now())->copy()->tz('Africa/Nairobi');
+        [$from, $to] = config('settlement.hours.'.$at->dayOfWeekIso) ?? [null, null];
+        if ($from === null || $to === null) {
+            return false;
+        }
+        $every = max(1, (int) config('settlement.sweep_every_hours', 2));
+
+        return $at->hour >= (int) $from && $at->hour <= (int) $to && ($at->hour - (int) $from) % $every === 0;
     }
 
     public static function chargesEnabled(): bool

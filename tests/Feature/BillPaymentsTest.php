@@ -435,4 +435,78 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertSame(0, DB::table('rent_advance_repayments')->count());
         $this->assertSame(12700.0, \App\Services\RentAdvance::dueNow($this->co));
     }
+
+    private function moneyForm(array $over = []): array
+    {
+        return array_merge(['credit_enabled' => 1, 'rate_monthly' => 9, 'terms' => [3, 4, 5], 'term_months' => 3, 'limits' => [3 => 30, 4 => 45, 5 => 60], 'minimum' => 5000,
+            'sweep_every_hours' => 2, 'hours' => [1 => ['from' => 8, 'to' => 16], 2 => ['from' => 8, 'to' => 16], 3 => ['from' => 8, 'to' => 16], 4 => ['from' => 8, 'to' => 16], 5 => ['from' => 8, 'to' => 16], 6 => ['from' => 8, 'to' => 12]],
+            'charges_enabled' => 1, 'markup_percent' => 50, 'sharet_business_share' => 50, 'deduct_subscription' => 1, 'notify' => 1], $over);
+    }
+
+    public function test_staff_change_money_settings_on_screen_without_a_release(): void
+    {
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->actingAs($this->user($this->co, 'admin'))->post('/system/money', $this->moneyForm())->assertForbidden();
+        $staff = $this->user(null, 'sysadmin');
+        $this->actingAs($staff)->get('/system/money')->assertOk()->assertSee('Money settings')->assertSee('Rent advances');
+        $this->actingAs($staff)->post('/system/money', $this->moneyForm(['rate_monthly' => 8, 'terms' => [3, 6], 'sweep_every_hours' => 1, 'markup_percent' => 40,
+            'hours' => [1 => ['from' => 9, 'to' => 17], 7 => ['from' => 10, 'to' => 12]]]))->assertRedirect();
+
+        \Illuminate\Support\Facades\Cache::flush();
+        config(['credit.rate_monthly' => 9, 'credit.terms' => [3]]);
+        \App\Services\PlatformSettings::apply();   // what every request does at boot
+        $this->assertEquals([8.0, [3, 6], 40.0, 0.5], [config('credit.rate_monthly'), config('credit.terms'), config('settlement.charges.markup_percent'), config('settlement.charges.sharet_business_share')]);
+        $this->assertSame([1 => [9, 17], 7 => [10, 12]], config('settlement.hours'));
+        $this->assertTrue(\App\Services\Settlement::isSlot(\Illuminate\Support\Carbon::parse('2026-11-30 13:00', 'Africa/Nairobi')), 'Monday 13:00, hourly');
+        $this->assertFalse(\App\Services\Settlement::isSlot(\Illuminate\Support\Carbon::parse('2026-12-01 10:00', 'Africa/Nairobi')), 'Tuesday has no hours now');
+        $this->assertTrue(\App\Services\Settlement::isSlot(\Illuminate\Support\Carbon::parse('2026-11-29 11:00', 'Africa/Nairobi')), 'Sunday 10-12');
+    }
+
+    public function test_settlement_slots_follow_the_hours(): void
+    {
+        $at = fn ($s) => \App\Services\Settlement::isSlot(\Illuminate\Support\Carbon::parse($s, 'Africa/Nairobi'));
+        $this->assertSame([true, false, true, false, true, false, false], [$at('2026-12-01 08:00'), $at('2026-12-01 09:00'), $at('2026-12-01 16:00'), $at('2026-12-01 18:00'),
+            $at('2026-11-28 12:00'), $at('2026-11-28 14:00'), $at('2026-11-29 10:00')]);
+    }
+
+    public function test_the_landlord_chooses_how_many_months_to_repay(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->history(3, 100000);
+        $admin = $this->user($this->co, 'admin');
+        $this->actingAs($admin)->get('/billing')->assertSee('5 months');
+        $this->actingAs($admin)->post('/billing/advance', ['amount' => 20000, 'term' => 7])->assertStatus(422);
+        $this->actingAs($admin)->post('/billing/advance', ['amount' => 20000, 'term' => 5])->assertRedirect();
+        $a = DB::table('rent_advances')->first();
+        $this->assertSame([5, 29000.0, 5800.0], [(int) $a->term_months, (float) $a->total, (float) $a->instalment]);
+    }
+
+    public function test_staff_tell_an_own_paybill_client_then_move_them_onto_our_rails(): void
+    {
+        Mail::fake();
+        CompanyIntegration::create(['company_id' => $this->co, 'provider' => 'mpesa_daraja', 'enabled' => true, 'credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'passkey' => 'p', 'shortcode' => '600100']]);
+        Integrations::forget($this->co, 'mpesa_daraja');
+        $this->user($this->co, 'admin');
+        $staff = $this->user(null, 'sysadmin');
+        $this->assertTrue(\App\Services\Settlement::collectsOwn($this->co));
+        $this->actingAs($staff)->get('/system/money')->assertSee('Paybill 600100')->assertSee('Not told yet');
+
+        $this->actingAs($staff)->post("/system/money/{$this->co}/move")->assertStatus(422);   // not told yet
+        $this->actingAs($staff)->post("/system/money/{$this->co}/notice", ['subject' => 'Settled every 2 hours', 'body' => 'Hello Danaff'])->assertRedirect();
+        Mail::assertSentCount(0);   // Mail::raw is not a mailable; check the record instead
+        $this->assertNotNull(\App\Services\Settlement::state($this->co)->get('notice_at'));
+        $this->actingAs($staff)->post("/system/money/{$this->co}/move")->assertStatus(422);   // nowhere to settle yet
+        $this->payoutTo();
+        $this->actingAs($staff)->post("/system/money/{$this->co}/move")->assertRedirect();
+        $this->assertFalse(\App\Services\Settlement::collectsOwn($this->co), 'now on scharge rails');
+        $this->actingAs($staff)->post("/system/money/{$this->co}/move", ['to' => 'own'])->assertRedirect();
+        $this->assertTrue(\App\Services\Settlement::collectsOwn($this->co));
+    }
+
+    public function test_money_page_flags_collections_with_no_payout_destination(): void
+    {
+        $this->collected(8000);
+        $this->actingAs($this->user(null, 'sysadmin'))->get('/system/money')->assertSee('no payout destination')->assertSee('KES 8,000 waiting', false);
+    }
 }
