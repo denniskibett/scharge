@@ -47,7 +47,7 @@ class Guides
                 ],
                 'faqs' => [
                     ['Can tenants pay rent with M-Pesa?', 'Yes. Tenants pay to your Paybill (house number as the account number), your Till, or by M-Pesa prompt on their phone. Card and bank transfer also work.'],
-                    ['Does scharge hold my rent money?', 'No. Money goes straight into your own M-Pesa or bank account. scharge matches and receipts each payment but never holds it.'],
+                    ['Does scharge hold my rent money?', 'Only for a short while. Tenants pay through Sharet Pay and scharge settles the rent to your own Paybill, bank or M-Pesa number every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00, or at once when you press Settle now. White-label clients collect straight into their own Paybill.'],
                     ['How much does rent collection software cost in Kenya?', 'On scharge, from KES 40 to KES 100 per apartment unit a month depending on the area, free up to 5 units and then a KES 1,000 minimum per account, with lower rates above 100 units. Vacant units are half price.'],
                     ['Can I move my tenants from Excel?', 'Yes, free. Send the sheet and we set up units, tenants, rents and opening balances.'],
                 ],

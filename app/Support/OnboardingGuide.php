@@ -181,7 +181,7 @@ class OnboardingGuide
             ],
             [
                 'key' => 'payments', 'title' => 'Get paid: M-Pesa, invoices, receipts, reminders',
-                'what' => 'Tenants pay into your own Paybill or Till (or by an M-Pesa prompt on their phone). The money goes straight to you; scharge never holds it.',
+                'what' => 'Tenants pay by M-Pesa, card or bank through Sharet Pay and every payment is matched to the right unit. Your rent is settled to your own Paybill, bank or M-Pesa number every 2 hours in working hours (or press Settle now on Billing).',
                 'why' => 'Each payment is matched to the unit by its account number, the invoice is marked paid and the tenant gets an SMS receipt, so nobody reconciles M-Pesa statements by hand.',
                 'steps' => [
                     'Connect your Paybill or Till in <b>Integrations</b> (M-Pesa). Tell tenants to use their house number as the account number.',
