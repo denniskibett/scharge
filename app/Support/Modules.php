@@ -61,6 +61,8 @@ class Modules
             'paths' => ['expenses', 'expense-categories', 'payees', 'budgets'], 'menu' => ['expenses', 'budgets', 'payees']],
         'reports' => ['label' => 'Reports', 'blurb' => 'Collection, arrears, occupancy and statement reports.',
             'paths' => ['reports'], 'menu' => ['reports', 'analytics']],
+        'assistant' => ['label' => 'AI assistant', 'blurb' => 'Ask for any report in plain words, save the prompts you use often, or ask anything about your business; it also drafts rent reminders and tenant replies for you to approve.',
+            'paths' => ['assistant'], 'menu' => ['assistant']],
         'agents' => ['label' => 'Agents', 'blurb' => 'Give properties to letting agencies; the agency\'s agent dashboard.',
             'paths' => ['agent', 'properties/*/agents'], 'menu' => ['agent']],
         'mobile_app' => ['label' => 'scharge app', 'blurb' => 'The Android and iPhone app for staff and tenants.',

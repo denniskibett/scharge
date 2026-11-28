@@ -31,13 +31,13 @@ return [
         ],
         'complete' => [
             'label' => 'Kamili', 'en' => 'Complete', 'per_unit' => 50,
-            'blurb' => 'The whole estate: gate passes and the guard\'s visitor log, caretaker tasks, plus your accounting and bank statements synced, on top of Kukua.',
-            'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations'],
+            'blurb' => 'The whole estate: gate passes and the guard\'s visitor log, your accounting and bank statements synced, and the AI assistant for reports and questions, on top of Kukua.',
+            'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations', 'assistant'],
         ],
         'white_label' => [
             'label' => 'Jina Lako', 'en' => 'White label', 'per_unit' => 90,
             'blurb' => 'Your name on everything: your own website, SMS sender name, receipts and payments through Sharet Pay, plus the API for your own systems.',
-            'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations', 'website', 'api_keys'],
+            'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations', 'assistant', 'website', 'api_keys'],
         ],
     ],
 
@@ -51,6 +51,7 @@ return [
         'integrations' => 10,
         'website' => 25,
         'api_keys' => 25,
+        'assistant' => 10,
     ],
 
     // Kila Kitu: the old plans (subscription_plans, by id) offered as all-in tiers, everything in scharge included.
