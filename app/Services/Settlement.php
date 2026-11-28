@@ -48,7 +48,7 @@ class Settlement
         return (bool) self::state($companyId)?->get('moved_at');
     }
 
-    /** Staff put this client on cash (System › Money): rent is collected by hand and recorded, nothing is settled by scharge. */
+    /** Staff put this client on cash (System › Money): tenants pay rent and water in cash, recorded in scharge; nothing is settled. The client's scharge bill is unaffected. */
     public static function onCash(int $companyId): bool
     {
         return (bool) self::state($companyId)?->get('cash_at');
