@@ -12,8 +12,10 @@
  * and are billed for the subscription instead.
  */
 return [
-    // Sweep to the landlord every N hours (routes/console.php), and allow "Settle now" in between.
+    // Sweep to the landlord every N hours on weekdays only (routes/console.php), and allow "Settle now" in between on
+    // weekdays. Weekend collections are settled on Monday.
     'sweep_every_hours' => (int) env('SETTLEMENT_SWEEP_HOURS', 2),
+    'weekdays_only' => true,
 
     // Move clients who collect on their own Paybill (not white label) onto scharge's rails. Off until they have been told.
     'rails_for_all' => (bool) env('SETTLEMENT_RAILS_FOR_ALL', false),

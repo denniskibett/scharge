@@ -262,6 +262,7 @@ class BillPaymentsTest extends RentSchemaTestCase
         DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
         $this->collected(10000);
         $this->payoutTo();
+        \Illuminate\Support\Carbon::setTestNow('2026-11-30 10:00:00');   // a Monday
         $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/settle-now')->assertRedirect('/billing')->assertSessionHas('success');
         $this->assertSame('9750.00', collect($this->sharetCalls)->last()->data()['amount']);
         $this->actingAs($this->user($this->co, 'property_manager'))->post('/billing/settle-now')->assertForbidden();
@@ -277,5 +278,15 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertTrue(\App\Services\Settlement::collectsOwn($this->co), 'switch off: own Paybill as today');
         config(['settlement.rails_for_all' => true]);
         $this->assertFalse(\App\Services\Settlement::collectsOwn($this->co), 'switched on: scharge rails');
+    }
+
+    public function test_no_settlement_at_the_weekend(): void
+    {
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
+        $this->collected(10000);
+        $this->payoutTo();
+        \Illuminate\Support\Carbon::setTestNow('2026-11-28 10:00:00');   // a Saturday
+        $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/settle-now')->assertSessionHas('error');
+        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/payments')));
     }
 }
