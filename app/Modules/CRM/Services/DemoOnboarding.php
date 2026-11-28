@@ -224,6 +224,7 @@ class DemoOnboarding
             .'<p>Thank you for your time on the demo. Your scharge account for <strong>'.e($company->name).'</strong> is ready, and we have already set up '.e($props ?: 'your properties').' from what you shared.</p>'
             .'<p><strong>1. Set your password:</strong> <a href="'.self::welcomeUrl($user).'">open your scharge account</a> (this link works for 14 days). Your login is '.e($user->email).'.</p>'
             .'<p><strong>2. Add your units:</strong> on <em>Units</em>, press <em>Add Unit</em> for each house, with its number, type and rent. You can also send us your list in Excel and we load it for you.</p>'
+            .(($sharetLink = \App\Services\Sharet\SharetBusiness::link($company->id)) ? '<p><strong>Your Sharet Pay business account:</strong> <a href="'.$sharetLink.'">set it up here</a> (2 minutes, link valid 7 days) to send money abroad in USD, KES and other currencies. Your rent still settles to your own Paybill, bank or M-Pesa. You can also set it up any time from your dashboard.</p>' : '')
             .'<p><strong>3. Leave the rest to us:</strong> we import your tenants and balances, connect your M-Pesa Paybill or Till, switch on automatic invoices and reminders, and verify your company details. Your checklist on the dashboard ticks itself as each step is done.</p>'
             .'<p>The attached PDF walks you through it page by page, with screenshots. Nothing is billed while we set you up.</p>'
             .'<p>Anything you need, call or WhatsApp me on '.e($manager->phone).'.</p>'

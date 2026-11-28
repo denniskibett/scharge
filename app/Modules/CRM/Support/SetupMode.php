@@ -22,7 +22,7 @@ class SetupMode
         'logout', 'login', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'verify-email', 'email', 'account', 'api/v1/app/me'];
 
     /** What a client may change during setup, by path prefix: units (and their photos and readings), their own profile and password. */
-    public const CHANGE = ['units', 'profile', 'logout', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'email', 'account', 'guide/tenant-list'];
+    public const CHANGE = ['units', 'profile', 'logout', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'email', 'account', 'guide/tenant-list', 'sharet/business'];
 
     private static array $cache = [];
 

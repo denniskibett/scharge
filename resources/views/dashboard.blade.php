@@ -43,6 +43,7 @@
     @auth
     @if(auth()->user()->company_id && auth()->user()->hasAnyRole(\App\Support\BillingLock::PAYERS) && ! auth()->user()->hasAnyRole(\App\Support\Modules::STAFF_ROLES))
         @include('partials.dashboard.package-card')
+        @include('partials.dashboard.sharet-card')
     @endif
     @if(auth()->user()->hasRole('admin'))
         @include('partials.dashboard.admin', [
