@@ -75,6 +75,12 @@ class BillPaymentsTest extends RentSchemaTestCase
         config(['settlement.charges.enabled' => false]);   // these tests cover the flat fee; the payout charge has its own tests
         Http::fake(['sharet.example.test/*' => function ($request) {
             $this->sharetCalls[] = $request;
+            if (str_ends_with($request->url(), '/connect/links')) {
+                return Http::response(['id' => 'conn_1', 'url' => 'https://sharet.example.test/connect/tok_1'], 201);
+            }
+            if (str_contains($request->url(), '/connect/accounts')) {
+                return Http::response(['data' => [['id' => 'conn_1', 'account' => ['sharet_id' => 'SH-777']]]]);
+            }
             if (str_ends_with($request->url(), '/quotes')) {   // Sharet's quote: a flat KES 95 to send any amount in these tests
                 return Http::response(['amount' => $request->data()['amount'], 'total' => number_format((float) $request->data()['amount'] + 95, 2, '.', ''), 'fee' => '82.00']);
             }
@@ -315,5 +321,22 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/payments')), 'nothing settled outside hours');
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-11-28 11:00:00', 'Africa/Nairobi'));   // Saturday morning
         $this->actingAs($admin)->from('/billing')->post('/billing/settle-now')->assertSessionHas('success');
+    }
+
+    public function test_the_sharet_pay_business_account_is_for_sending_abroad_and_rent_still_settles_to_their_rails(): void
+    {
+        CompanyIntegration::create(['company_id' => $this->co, 'provider' => 'sharet_payouts', 'enabled' => true, 'credentials' => ['mode' => 'rail', 'payout_type' => 'mpesa', 'phone' => '0712345678']]);
+        $admin = $this->user($this->co, 'admin');
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);   // an overdue bill would lock the company
+        \App\Support\BillingLock::flush();
+        $this->actingAs($admin)->post('/sharet/business')->assertRedirect('https://sharet.example.test/connect/tok_1');
+        $row = CompanyIntegration::where('company_id', $this->co)->where('provider', 'sharet_payouts')->first();
+        $this->assertSame(['business', 'pending', 'rail'], [$row->get('connection_purpose'), $row->get('connection_status'), $row->get('mode')]);
+
+        // Sharet sends them back after they approve
+        $this->actingAs($admin)->get(route('integrations.connected', ['company' => $this->co, 'purpose' => 'business', 'status' => 'active', 'connection' => 'conn_1']));
+        $row = $row->fresh();
+        $this->assertSame(['SH-777', 'active', 'rail', 'mpesa'], [$row->get('sharet_account'), $row->get('connection_status'), $row->get('mode'), $row->get('payout_type')], 'rent keeps settling to their M-Pesa');
+        $this->assertTrue(\App\Services\Sharet\SharetBusiness::status($this->co)['connected']);
     }
 }

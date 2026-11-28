@@ -40,6 +40,7 @@
     <tr><td class="chk">&#9744;</td><td>Import your tenants and their balances</td><td class="us">scharge</td></tr>
     <tr><td class="chk">&#9744;</td><td>Connect your M-Pesa Paybill or Till and switch on automatic invoices and reminders</td><td class="us">scharge</td></tr>
     <tr><td class="chk">&#9744;</td><td>Verify your company details (registered name, KRA PIN, documents)</td><td class="us">scharge, with you</td></tr>
+    <tr><td class="chk">&#9744;</td><td>Set up your Sharet Pay business account, to send money abroad (link in your email, or the button on your dashboard)</td><td class="you">You, 2 minutes</td></tr>
     <tr><td class="chk">&#9744;</td><td>Open full access to every page for your team</td><td class="us">scharge</td></tr>
   </table>
   <p style="margin-top:6px">Nothing is billed while we set you up. Your dashboard shows the same checklist and ticks each step itself as it is done, and we track it on our side too.</p>

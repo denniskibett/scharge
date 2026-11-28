@@ -328,9 +328,15 @@ class IntegrationController extends Controller
             $sharetId = $match['account']['sharet_id'] ?? $match['sharet_id'] ?? null;
 
             if ($sharetId) {
-                $row->mergeCredentials(['sharet_account' => $sharetId, 'connection_id' => $connectionId, 'connection_status' => 'active', 'mode' => 'connected']);
+                // A Sharet Pay business account (SharetBusiness) is for sending money abroad: rent keeps settling to the
+                // client's own rails. Only the "collect into my Sharet account" connection changes where rent goes.
+                $business = $request->query('purpose') === 'business' || $row->get('connection_purpose') === 'business';
+                $row->mergeCredentials(['sharet_account' => $sharetId, 'connection_id' => $connectionId, 'connection_status' => 'active']
+                    + ($business ? ['mode' => $row->get('mode', 'rail')] : ['mode' => 'connected']));
                 $row->save();
-                $message = "Connected. Rent now goes straight into Sharet account {$sharetId}.";
+                $message = $business
+                    ? "Your Sharet Pay business account {$sharetId} is set up. Use it to send money abroad; rent still settles to your own account."
+                    : "Connected. Rent now goes straight into Sharet account {$sharetId}.";
             }
         }
 
