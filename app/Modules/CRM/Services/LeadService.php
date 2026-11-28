@@ -326,6 +326,7 @@ class LeadService
             'estimated_units' => $data['units'] ?? null,
             'crm_stage' => $stage,
         ], $source);
+        $company->restoreRemoved('they sent a website form ('.$source.')');
         $this->contacts->attachContact($company, $user);
 
         return $company;

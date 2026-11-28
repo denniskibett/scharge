@@ -130,12 +130,13 @@ class DemoRequestService
 
     public static function findByRef(string $ref): ?Company
     {
-        return Company::withoutGlobalScope('customers')->where('crm_profile->demo_ref', strtoupper($ref))->first();
+        return Company::withoutGlobalScopes(['customers', 'not_deleted'])->where('crm_profile->demo_ref', strtoupper($ref))->first();
     }
 
     /** @param array<string,mixed> $data validated form data */
     public function submit(Company $company, array $data, string $ref): CrmFollowUp
     {
+        $company->restoreRemoved('they submitted their demo form');
         $properties = collect($data['properties'] ?? [])
             ->map(fn ($p) => array_map(fn ($v) => is_string($v) ? trim($v) : $v, $p))
             ->filter(fn ($p) => ($p['name'] ?? '') !== '' || (int) ($p['units'] ?? 0) > 0)

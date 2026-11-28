@@ -40,4 +40,25 @@ class CompanySoftDeleteTest extends RentSchemaTestCase
         $found = app(ContactService::class)->findCompany('dianisea.test', null);
         $this->assertSame($id, $found?->id, 'imports match the removed company, so it is not created again');
     }
+
+    public function test_a_removed_company_that_gets_in_touch_comes_back_with_its_history(): void
+    {
+        if (! Schema::hasTable('crm_follow_ups')) {
+            $this->markTestSkipped('needs crm_follow_ups');
+        }
+        $id = DB::table('companies')->insertGetId(['name' => 'Watamu Treehouse', 'lifecycle' => 'prospect', 'crm_stage' => 'contacted', 'crm_profile' => '{}']);
+        Company::withoutGlobalScope('customers')->find($id)->softDelete('No thank you', true, 1);
+        $this->assertNull(Company::withoutGlobalScope('customers')->find($id));
+
+        $removed = Company::withoutGlobalScopes(['customers', 'not_deleted'])->find($id);
+        Company::reachedOut($removed, 'they submitted their demo form');
+
+        $back = Company::withoutGlobalScope('customers')->find($id);
+        $this->assertNotNull($back, 'back in the CRM');
+        $this->assertNull($back->profile('do_not_email'), 'they contacted us, so we may answer');
+        $this->assertNull($back->profile('removed'));
+        $this->assertSame('they submitted their demo form', $back->profile('removed_history.0.restored_how'));
+        $this->assertSame('No thank you', $back->profile('removed_history.0.reason'), 'why they were removed is kept');
+        $this->assertTrue(\App\Modules\CRM\Models\CrmFollowUp::where('company_id', $id)->where('title', 'Back in the CRM: they submitted their demo form')->exists());
+    }
 }

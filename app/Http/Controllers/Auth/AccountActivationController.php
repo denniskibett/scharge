@@ -50,7 +50,7 @@ class AccountActivationController extends Controller
     /** The CRM prospect or customer already using this business name, if any. */
     public static function existing(string $name): ?Company
     {
-        return Company::withoutGlobalScope('customers')->whereRaw('LOWER(name) = ?', [mb_strtolower(self::cleanName($name))])->first();
+        return Company::withoutGlobalScopes(['customers', 'not_deleted'])->whereRaw('LOWER(name) = ?', [mb_strtolower(self::cleanName($name))])->first();
     }
 
     /** Null when the name is free (or only a CRM prospect); otherwise the message for the form. */
@@ -129,6 +129,7 @@ class AccountActivationController extends Controller
         $name = self::cleanName($data['business_name']);
         $phone = '254'.substr(preg_replace('/\D/', '', $data['phone']), -9);
         $same = self::existing($name);
+        $same?->restoreRemoved('they signed up for scharge');
 
         $company = DB::transaction(function () use ($user, $same, $name, $data, $phone) {
             $fields = ['name' => $name, 'email' => $user->email, 'phone' => $phone, 'is_active' => true];

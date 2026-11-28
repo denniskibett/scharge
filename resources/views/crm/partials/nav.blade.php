@@ -16,6 +16,7 @@
         'crm.follow-ups.index' => ['Follow-ups', \App\Modules\CRM\Models\CrmFollowUp::overdue()->count()],
         'crm.requests.index' => ['Requests', \App\Modules\CRM\Models\CrmFollowUp::whereIn('type', ['demo', 'api_keys', 'viewing'])->where('status', 'open')->count()],
         'crm.waitlist.index' => ['Waitlist', null],
+        'crm.removed.index' => ['Removed', null],
         'crm.feedback.index' => ['Feedback', null],
     ];
 @endphp

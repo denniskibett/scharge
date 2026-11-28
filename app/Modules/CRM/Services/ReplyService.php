@@ -32,14 +32,14 @@ class ReplyService
     /** The company and our email this message answers, or null when it is not a prospect's reply. */
     public function match(InboundEmail $mail): array
     {
-        $q = fn () => Company::withoutGlobalScope('customers');
+        $q = fn () => Company::withoutGlobalScopes(['customers', 'not_deleted']); // a removed company that writes back is restored
         if (! $mail->from || self::isOurs($mail->from)) {
             return [null, null]; // our own staff or system mail, never a prospect's reply
         }
         if ($mail->replyTo) {
             $ours = CrmFollowUp::where('type', 'email')->whereIn('details->message_id', $mail->replyTo)->latest('id')->first();
             if ($ours && $ours->company_id) {
-                return [$ours->company()->withoutGlobalScope('customers')->first(), $ours];
+                return [$ours->company()->first(), $ours];
             }
         }
         $company = $q()->where('email', $mail->from)->whereNotNull('crm_profile->last_emailed_at')->latest('id')->first()
@@ -134,6 +134,9 @@ class ReplyService
             return $row;
         }
         EmailTracking::mark($ours, 'replied');
+        if (! $optOut && $company->deleted_at) {
+            $company->restoreRemoved('they replied to our email');
+        }
 
         $profile = $company->fresh()->crm_profile ?? [];
         $profile['reply'] = [

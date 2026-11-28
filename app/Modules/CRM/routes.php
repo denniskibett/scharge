@@ -50,6 +50,8 @@ Route::post('/feedback/{token}', [SiteFeedbackController::class, 'store'])->midd
 // ---------------------------------------------------------------------------
 Route::middleware(['auth', 'role:sysadmin|account_manager|sales', 'access:crm'])->prefix('crm')->name('crm.')->group(function () {
     Route::get('/', [CrmCompanyController::class, 'index'])->name('index');
+    Route::get('/removed', [\App\Modules\CRM\Controllers\Admin\CrmRemovedController::class, 'index'])->name('removed.index');
+    Route::post('/companies/{crmCompany}/restore', [\App\Modules\CRM\Controllers\Admin\CrmRemovedController::class, 'restore'])->name('companies.restore');
     Route::get('/map', [CrmMapController::class, 'index'])->name('map.index');
     Route::get('/map/data.json', [CrmMapController::class, 'data'])->name('map.data');
     Route::get('/map/sites-summary.json', [CrmMapController::class, 'sitesSummary'])->name('map.sites-summary');

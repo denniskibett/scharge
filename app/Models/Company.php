@@ -33,6 +33,7 @@ class Company extends Model
     ];
 
     protected $casts = [
+        'deleted_at' => 'datetime',
         'is_active' => 'boolean',
         'location' => 'array',
         'crm_profile' => 'array',
@@ -238,5 +239,32 @@ class Company extends Model
             'removed' => ['at' => now()->toDateTimeString(), 'by' => $by, 'reason' => $reason],
         ], fn ($v) => $v !== null));
         $this->forceFill(['crm_profile' => $profile, 'deleted_at' => now()])->saveQuietly();
+    }
+
+    /**
+     * Undo a removal: the company is back in the CRM with all its history. $how says why ("they replied",
+     * "demo form", "signed up", "restored by Aggrey"). Their earlier removal is kept in crm_profile.removed_history.
+     */
+    public function restoreRemoved(string $how, ?int $by = null): void
+    {
+        if (! $this->deleted_at) {
+            return;
+        }
+        $profile = $this->crm_profile ?? [];
+        $history = (array) ($profile['removed_history'] ?? []);
+        $history[] = array_merge((array) ($profile['removed'] ?? []), ['restored_at' => now()->toDateTimeString(), 'restored_how' => $how, 'restored_by' => $by]);
+        unset($profile['removed'], $profile['do_not_email']);
+        $profile['removed_history'] = $history;
+        $this->forceFill(['crm_profile' => $profile, 'deleted_at' => null])->saveQuietly();
+        app(\App\Modules\CRM\Services\ContactService::class)->log($this, 'note', 'Back in the CRM: '.$how,
+            'This company had been removed. It is restored with its full history'.($by ? '' : ' because they got in touch').'.', [], null, $by);
+    }
+
+    /** Restore a removed company when they get in touch again (reply, demo form, website form, sign-up). Returns the company. */
+    public static function reachedOut(?self $company, string $how): ?self
+    {
+        $company?->restoreRemoved($how);
+
+        return $company;
     }
 }
