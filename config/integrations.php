@@ -257,16 +257,16 @@ return [
         'name' => 'Rent collection & payouts',
         'scope' => 'company',
         'category' => 'Payments',
-        'description' => 'How rent collected through scharge reaches you: swept from the scharge wallet at 08:00, 12:00 and 16:00 to your M-Pesa, paybill, till or bank, or straight into your own connected Sharet account.',
+        'description' => 'How rent collected through scharge reaches you: settled every 2 hours (Monday to Friday 08:00-16:00, Saturday 08:00-12:00) to your M-Pesa, paybill, till, bank or Sharet business account, or straight into your own connected Sharet account.',
         'color' => '#DC2626',
         'logo' => 'sharet.svg', // public/images/integrations
         'fields' => [
             'mode' => ['label' => 'Collection mode', 'type' => 'select', 'required' => true, 'options' => [
-                'rail' => 'Through scharge (swept to me 3× a day)',
+                'rail' => 'Through scharge (settled to me every 2 hours in working hours)',
                 'connected' => 'Into my own Sharet account (connect below)',
             ]],
             'payout_type' => ['label' => 'Pay me to', 'type' => 'select', 'options' => [
-                'mpesa' => 'M-Pesa number', 'paybill' => 'Paybill', 'till' => 'Till (Buy Goods)', 'bank' => 'Bank account (PesaLink)', 'absa' => 'My Absa Bank account (Absa Bank card)',
+                'mpesa' => 'M-Pesa number', 'paybill' => 'Paybill', 'till' => 'Till (Buy Goods)', 'bank' => 'Bank account (PesaLink)', 'absa' => 'My Absa Bank account (Absa Bank card)', 'sharet' => 'My Sharet business account (half the transaction charge)',
             ], 'help' => 'Used in "Through scharge" mode.'],
             'phone' => ['label' => 'M-Pesa number', 'placeholder' => '0712 345 678'],
             'paybill' => ['label' => 'Paybill number'],
@@ -274,7 +274,7 @@ return [
             'till' => ['label' => 'Till number'],
             'bank' => ['label' => 'Bank', 'type' => 'select', 'options_from' => 'banks', 'help' => 'Kenyan banks licensed by the CBK (resources/data/banks-kenya.txt). Paid by PesaLink.'],
             'bank_account' => ['label' => 'Bank account number'],
-            'sharet_account' => ['label' => 'Connected Sharet ID', 'placeholder' => 'SH-…', 'help' => 'Filled in automatically when you connect your Sharet account.'],
+            'sharet_account' => ['label' => 'Sharet business account ID', 'placeholder' => 'SH-…', 'help' => 'Your Sharet business account: filled in when you connect it, or type it to be settled there (half the transaction charge).'],
         ],
     ],
 

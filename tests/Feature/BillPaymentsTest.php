@@ -72,8 +72,12 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->invoice = DB::table('subscription_invoices')->insertGetId(['company_subscription_id' => $sub, 'invoice_number' => 'SCH-0001',
             'amount' => 6760, 'due_date' => now()->subDay()->toDateString()]);
 
+        config(['settlement.charges.enabled' => false]);   // these tests cover the flat fee; the payout charge has its own tests
         Http::fake(['sharet.example.test/*' => function ($request) {
             $this->sharetCalls[] = $request;
+            if (str_ends_with($request->url(), '/quotes')) {   // Sharet's quote: a flat KES 95 to send any amount in these tests
+                return Http::response(['amount' => $request->data()['amount'], 'total' => number_format((float) $request->data()['amount'] + 95, 2, '.', ''), 'fee' => '82.00']);
+            }
             if (str_ends_with($request->url(), '/payment-requests')) {
                 return Http::response(['id' => 'pr_'.count($this->sharetCalls), 'status' => 'open', 'environment' => 'test',
                     'pay_url' => 'https://sharet.example.test/pay/pr_'.count($this->sharetCalls), 'expires_at' => now()->addDay()->toIso8601String()], 201);
@@ -246,14 +250,32 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertSame('5915.00', collect($this->sharetCalls)->last()->data()['amount']);
     }
 
-    public function test_per_payment_charges_apply_only_once_the_rate_card_is_confirmed(): void
+    public function test_each_settlement_carries_sharets_real_cost_plus_fifty_percent(): void
     {
-        $this->collected(5000);
-        $this->assertSame(4875.0, BillPayments::wallet($this->co)['available'], 'placeholder costs: the old 2.5% fee stays');
-        config(['settlement.charges.rate_card_confirmed' => true]);
-        // one 5,000 payment: network cost 57 + 50% markup = 85.50
-        $this->assertSame(85.5, \App\Services\Settlement::charge(5000));
-        $this->assertSame(4914.0, BillPayments::wallet($this->co)['available']);
+        Mail::fake();
+        config(['settlement.charges.enabled' => true]);
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
+        $this->collected(10000);
+        $this->assertSame(10000.0, BillPayments::wallet($this->co)['available'], 'no fee on the collections themselves');
+        $this->payoutTo();
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // Sharet charges 95 to send it; + 50% = 142.50, rounded up to 143. 10,000 - 143 = 9,857 settled.
+        $this->assertSame('9857.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame('143.00', (string) \App\Models\SharetSweep::first()->fee);
+    }
+
+    public function test_a_sharet_business_account_pays_half_the_charge(): void
+    {
+        Mail::fake();
+        config(['settlement.charges.enabled' => true]);
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
+        $this->collected(10000);
+        CompanyIntegration::create(['company_id' => $this->co, 'provider' => 'sharet_payouts', 'enabled' => true, 'credentials' => ['mode' => 'rail', 'payout_type' => 'sharet', 'sharet_account' => 'SH-12345']]);
+        Integrations::forget($this->co, 'sharet_payouts');
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // half of 142.50 = 71.25, rounded up to 72. 10,000 - 72 = 9,928 to SH-12345.
+        $payout = collect($this->sharetCalls)->last()->data();
+        $this->assertSame(['9928.00', 'sharet', 'SH-12345'], [$payout['amount'], $payout['to']['type'], $payout['to']['sharet_id']]);
     }
 
     public function test_settle_now_sends_what_is_available_at_once(): void

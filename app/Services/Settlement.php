@@ -32,38 +32,41 @@ class Settlement
         return ! config('settlement.rails_for_all') || self::ownRails($companyId);
     }
 
-    /** Per-payment charges apply only once Sharet's real rate card is in (no charging on placeholder costs). */
     public static function chargesEnabled(): bool
     {
-        return (bool) config('settlement.charges.enabled', false) && (bool) config('settlement.charges.rate_card_confirmed', false);
+        return (bool) config('settlement.charges.enabled', false);
     }
 
-    /** Sharet Pay's network cost for one collection of this amount (rate card bands). */
-    public static function networkCost(float $amount): float
+    /**
+     * The transaction charge on one settlement payout: Sharet's real cost to send it (quote API) plus our markup; half,
+     * priced off the M-Pesa equivalent, when it goes to the client's own Sharet business account. Null when Sharet could
+     * not quote (the sweep then waits for the next slot rather than guess).
+     *
+     * @return array{cost: float, charge: float, sharet_business: bool}|null
+     */
+    public static function payoutCharge(\App\Services\Sharet\SharetClient $client, array $to, float $amount): ?array
     {
-        foreach ((array) config('settlement.charges.network_cost', []) as [$upTo, $cost]) {
-            if ($upTo === null || $amount <= $upTo) {
-                return (float) $cost;
-            }
+        if ($amount < 1) {
+            return ['cost' => 0.0, 'charge' => 0.0, 'sharet_business' => false];
+        }
+        $sharet = ($to['type'] ?? null) === 'sharet';
+        $quoteTo = $sharet ? ['type' => 'mpesa', 'phone' => '254700000000'] : $to;
+        try {
+            $res = $client->post('/quotes', ['amount' => number_format(floor($amount), 2, '.', ''), 'to' => $quoteTo]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+        if (! $res->successful() || $res->json('total') === null) {
+            return null;
+        }
+        $cost = round((float) $res->json('total') - (float) $res->json('amount'), 2);
+        $charge = $cost * (1 + (float) config('settlement.charges.markup_percent', 50) / 100);
+        if ($sharet) {
+            $charge *= (float) config('settlement.charges.sharet_business_share', 0.5);
         }
 
-        return 0.0;
-    }
-
-    /** The landlord's transaction charge for one collection: network cost plus our markup. */
-    public static function charge(float $amount): float
-    {
-        return round(self::networkCost($amount) * (1 + (float) config('settlement.charges.markup_percent', 50) / 100), 2);
-    }
-
-    /** Total charges for a set of collection amounts. */
-    public static function charges(iterable $amounts): float
-    {
-        $sum = 0.0;
-        foreach ($amounts as $a) {
-            $sum += self::charge((float) $a);
-        }
-
-        return round($sum, 2);
+        return ['cost' => $sharet ? 0.0 : $cost, 'charge' => (float) ceil($charge), 'sharet_business' => $sharet];
     }
 }
