@@ -16,6 +16,19 @@ use Illuminate\Support\Facades\DB;
  */
 class BillingController extends Controller
 {
+    /** The landlord asks for a rent advance (RentAdvance): saved for scharge staff to decide. */
+    public function requestAdvance(\Illuminate\Http\Request $request)
+    {
+        $user = auth()->user();
+        abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can ask for an advance.');
+        $companyId = Modules::companyOf($user);
+        abort_unless($companyId, 403);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1']]);
+        \App\Services\RentAdvance::request((int) $companyId, (float) floor($data['amount']), $user->id);
+
+        return back()->with('success', 'Your rent advance request is in. We will confirm within one working day, and the money goes to your account once approved.');
+    }
+
     /** Settle now: the company's admin or accountant sends what is available without waiting for the next sweep. */
     public function settleNow()
     {
@@ -69,6 +82,7 @@ class BillingController extends Controller
             'contactEmail' => config('billing.contact_email'),
             'contactPhone' => config('billing.contact_phone'),
             'builder' => $companyId && $payer ? PackageController::builder((int) $companyId) : null,
+            'advance' => $companyId && $payer && \App\Services\RentAdvance::installed() ? ['eligibility' => \App\Services\RentAdvance::eligibility((int) $companyId), 'current' => \App\Services\RentAdvance::current((int) $companyId), 'rate' => (float) config('credit.rate_monthly'), 'term' => (int) config('credit.term_months'), 'minimum' => (float) config('credit.minimum')] : null,
         ]);
     }
 

@@ -53,6 +53,7 @@ Route::middleware(['auth', 'role:sysadmin|account_manager|sales', 'access:crm'])
     Route::get('/removed', [\App\Modules\CRM\Controllers\Admin\CrmRemovedController::class, 'index'])->name('removed.index');
     Route::post('/companies/{crmCompany}/price', [\App\Modules\CRM\Controllers\Admin\CrmPriceController::class, 'store'])->name('companies.price');
     Route::post('/companies/{crmCompany}/price/approve', [\App\Modules\CRM\Controllers\Admin\CrmPriceController::class, 'approve'])->name('companies.price.approve');
+    Route::post('/companies/{crmCompany}/advance/{advance}', [\App\Modules\CRM\Controllers\Admin\CrmAdvanceController::class, 'decide'])->whereNumber('advance')->name('companies.advance');
     Route::post('/companies/{crmCompany}/restore', [\App\Modules\CRM\Controllers\Admin\CrmRemovedController::class, 'restore'])->name('companies.restore');
     Route::get('/map', [CrmMapController::class, 'index'])->name('map.index');
     Route::get('/map/data.json', [CrmMapController::class, 'data'])->name('map.data');

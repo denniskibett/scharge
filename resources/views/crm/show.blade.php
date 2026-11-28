@@ -215,6 +215,7 @@
             </form>
 
             @include('crm.partials.negotiated-price')
+            @include('crm.partials.rent-advance')
 
             {{-- People --}}
             <section class="{{ $card }} space-y-3" x-data="{ open: {{ $errors->any() && old('_form') === 'contact' ? 'true' : 'false' }} }" aria-labelledby="people">
