@@ -30,6 +30,7 @@ class SharetPayouts
             'mpesa' => ['type' => 'mpesa', 'phone' => $g('phone')],
             'paybill' => ['type' => 'paybill', 'paybill' => $g('paybill'), 'account' => $g('account')],
             'till' => ['type' => 'till', 'till' => $g('till')],
+            'sharet' => ['type' => 'sharet', 'sharet_id' => $g('sharet_account')],
             'bank' => ['type' => 'bank', 'bank' => $g('bank'), 'account' => $g('bank_account')],
             'absa' => ($absa = Integrations::for($settings->company_id, 'absa_bank'))
                 ? ['type' => 'bank', 'bank' => 'absa', 'account' => $absa->get('account_number')]
@@ -86,7 +87,8 @@ class SharetPayouts
             }
 
             $env = $client->environment;
-            $sweep = DB::transaction(function () use ($companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to, $env) {
+            $quoteFailed = false;
+            $sweep = DB::transaction(function () use ($companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to, $env, $client, &$quoteFailed) {
                 if (SharetSweep::where('company_id', $companyId)->where('slot', $slot)->exists()) {
                     return null;   // this slot already ran for this company
                 }
@@ -97,13 +99,25 @@ class SharetPayouts
                 $split = BillPayments::split((float) $amounts->sum(),
                     (float) \App\Models\BillingPayment::whereIn('id', $debitIds)->sum('amount'), $feePercent, BillPayments::chargesFor($amounts));
                 // The scharge subscription comes off the month's first collections until it is covered (part payments allowed).
+                $payable = max(0.0, floor($split['available'] - (float) app(BillPayments::class)->previewDeduction($companyId, $split['available'])));
+                // The transaction charge on this payout: Sharet's real cost (quote API) + our markup; half to a Sharet business account.
+                $charge = 0.0;
+                if (\App\Services\Settlement::chargesEnabled() && $payable >= 1) {
+                    $q = \App\Services\Settlement::payoutCharge($client, $to, $payable);
+                    if ($q === null) {
+                        $quoteFailed = true;
+
+                        return false;   // Sharet could not price it: wait for the next slot rather than guess
+                    }
+                    $charge = min($payable, $q['charge']);
+                }
                 $bills = app(BillPayments::class)->deductFromCollections($companyId, $env, $split['available']);
-                $net = max(0.0, floor($split['available'] - $bills['total']));
+                $net = max(0.0, floor($split['available'] - $bills['total'] - $charge));
                 if ($net < $minimum && $bills['total'] < 1) {
                     return false;
                 }
                 $sweep = SharetSweep::create([
-                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => $split['fee'], 'net' => $net,
+                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => round($split['fee'] + $charge, 2), 'net' => $net,
                     'destination' => $to, 'status' => 'paying',
                 ]);
                 SharetPaymentRequest::whereIn('id', $ids)->update(['sweep_id' => $sweep->id]);
@@ -117,7 +131,7 @@ class SharetPayouts
             });
 
             if (! $sweep) {
-                $results[] = ['company_id' => $companyId, 'status' => 'skipped', 'message' => $sweep === false ? "Below the KES {$minimum} minimum; rolls over" : "Slot {$slot} already swept"];
+                $results[] = ['company_id' => $companyId, 'status' => 'skipped', 'message' => $quoteFailed ? 'Sharet could not quote the transaction charge; tries again next slot' : ($sweep === false ? "Below the KES {$minimum} minimum; rolls over" : "Slot {$slot} already swept")];
 
                 continue;
             }
@@ -197,7 +211,7 @@ class SharetPayouts
         $to = \App\Support\CompanyLedger::destinationLabel((array) $sweep->destination);
         $lines = [
             'Collected: '.$kes($sweep->gross).' ('.$sweep->requests_count.' payment'.($sweep->requests_count == 1 ? '' : 's').')',
-            (\App\Services\Settlement::chargesEnabled() ? 'Transaction charges: ' : 'scharge fee: ').$kes($sweep->fee),
+            (\App\Services\Settlement::chargesEnabled() ? 'Transaction charge for this settlement: ' : 'scharge fee: ').$kes($sweep->fee),
         ];
         if ($bills > 0) {
             $lines[] = 'scharge subscription: '.$kes($bills);

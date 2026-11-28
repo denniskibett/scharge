@@ -30,7 +30,7 @@ class CompanyLedger
                 ->each(function ($s) use (&$rows) {
                     $to = $s->destination['type'] ?? 'payout';
                     if ((float) $s->fee > 0) {
-                        $rows[] = ['at' => $s->created_at, 'label' => \App\Services\Settlement::chargesEnabled() ? 'Transaction charges ('.$s->requests_count.' payment'.($s->requests_count == 1 ? '' : 's').')' : 'scharge fee', 'detail' => null, 'amount' => (float) $s->fee, 'direction' => 'out', 'wallet' => true];
+                        $rows[] = ['at' => $s->created_at, 'label' => \App\Services\Settlement::chargesEnabled() ? 'Transaction charge (settlement of '.$s->requests_count.' payment'.($s->requests_count == 1 ? '' : 's').')' : 'scharge fee', 'detail' => null, 'amount' => (float) $s->fee, 'direction' => 'out', 'wallet' => true];
                     }
                     $rows[] = ['at' => $s->created_at, 'label' => 'Paid out to '.self::destination($s->destination ?? []), 'detail' => $s->status === 'paying' ? 'on its way' : null,
                         'amount' => (float) $s->net, 'direction' => 'out', 'wallet' => true];

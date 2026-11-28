@@ -21,28 +21,12 @@ return [
     'rails_for_all' => (bool) env('SETTLEMENT_RAILS_FOR_ALL', false),
 
     'charges' => [
-        // Per-payment charge = network cost x (1 + markup %). Off = the old flat sharet fee_percent at sweep time.
+        // A transaction charge on each settlement payout: Sharet's real cost to send it (live from Sharet's quote API,
+        // POST /v1/quotes: fee + excise + rounding) plus our markup. Settling to the client's own Sharet business account
+        // (Sharet to Sharet, free to move) is charged half, priced off the M-Pesa equivalent. Off = the old flat fee %.
         'enabled' => (bool) env('SETTLEMENT_TRANSACTION_CHARGES', true),
         'markup_percent' => (float) env('SETTLEMENT_MARKUP_PERCENT', 50),
-        // Sharet Pay's network cost per collection, by amount (KES): [up to amount, cost]. Last band has no limit.
-        // PLACEHOLDER bands until Sharet's rate card is in: replace with Sharet's actual figures.
-        'network_cost' => [
-            [100, 0],
-            [500, 7],
-            [1000, 13],
-            [1500, 23],
-            [2500, 33],
-            [3500, 53],
-            [5000, 57],
-            [7500, 78],
-            [10000, 90],
-            [15000, 100],
-            [20000, 105],
-            [35000, 108],
-            [50000, 108],
-            [null, 108],
-        ],
-        'rate_card_confirmed' => (bool) env('SETTLEMENT_RATE_CARD_CONFIRMED', false),
+        'sharet_business_share' => 0.5,
     ],
 
     // Take unpaid scharge bills from collections at each sweep (oldest first, part payments allowed).

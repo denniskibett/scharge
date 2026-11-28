@@ -83,10 +83,10 @@ class BillPayments
         return self::split((float) $rows->sum(), $debits, $feePercent, self::chargesFor($rows)) + ['environment' => $env];
     }
 
-    /** Transaction charges for these collection amounts (network cost + markup), or null for the old flat fee %. */
+    /** Collections carry no fee when settlement charges are on (the charge is per payout, at sweep time); null = the old flat fee %. */
     public static function chargesFor(iterable $amounts): ?float
     {
-        return \App\Services\Settlement::chargesEnabled() ? \App\Services\Settlement::charges($amounts) : null;
+        return \App\Services\Settlement::chargesEnabled() ? 0.0 : null;
     }
 
     /**
@@ -226,6 +226,16 @@ class BillPayments
         self::flush();
 
         return $row;
+    }
+
+    /** What deductFromCollections would take now (no writes): unpaid bills, oldest first, up to what is available. */
+    public function previewDeduction(int $companyId, float $available): float
+    {
+        if (! self::installed() || ! config('settlement.deduct_subscription') || $available < 1) {
+            return 0.0;
+        }
+
+        return min(floor($available), \App\Services\Sharet\SharetPayouts::owing($companyId));
     }
 
     /**
