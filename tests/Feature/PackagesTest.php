@@ -37,55 +37,62 @@ class PackagesTest extends RentSchemaTestCase
         $this->co = $this->company('Danaff', [['rent_amount' => 25000], ['rent_amount' => 25000]], automation: false)['company'];
     }
 
-    public function test_each_bundle_is_cheaper_than_its_modules_one_by_one_and_the_builder_finds_the_cheapest(): void
+    public function test_bundles_look_cheap_but_kila_kitu_is_the_best_deal_for_everything(): void
     {
         $p = Packages::all();
         foreach (['growth', 'complete', 'white_label'] as $key) {
             $extra = array_diff($p[$key]['modules'], $p['essentials']['modules']);
             $this->assertLessThan(array_sum(array_map(fn ($m) => Packages::addons()[$m], $extra)), $p[$key]['per_unit'], $key.' must beat buying its modules one by one');
         }
-        $this->assertSame(['key' => 'essentials', 'addons' => ['gate'], 'extra' => 15.0], Packages::cheapest(array_merge($p['essentials']['modules'], ['gate'])));
-        $this->assertSame('growth', Packages::cheapest($p['growth']['modules'])['key']);
-        $this->assertSame('complete', Packages::cheapest(array_merge($p['growth']['modules'], ['gate', 'integrations']))['key'], 'two modules on Kukua cost more than Kamili');
-        $this->assertSame('white_label', Packages::cheapest($p['white_label']['modules'])['key']);
+        $this->assertLessThan($p['white_label']['per_unit'], Packages::allInPerUnit(), 'Kila Kitu beats Jina Lako for everything');
+        $this->assertGreaterThan($p['complete']['per_unit'], Packages::allInPerUnit(), 'the bundles still look cheaper');
+        $everything = Packages::choosable();
+        $this->assertSame('all_in', Packages::cheapest($everything, 40)['mode'], 'everything: Kila Kitu wins');
+        $this->assertSame('growth', Packages::cheapest($p['growth']['modules'], 40)['key']);
     }
 
-    public function test_jenga_yako_switches_the_modules_and_adds_kes_per_unit_to_the_next_bill(): void
+    public function test_single_modules_have_a_minimum_per_business(): void
+    {
+        $small = Packages::fee('build', 'essentials', ['assistant'], 10, 0);
+        $this->assertSame(2000.0, $small['addons'], '10 units x KES 10 is under the minimum');
+        $this->assertTrue($small['addons_minimum']);
+        $big = Packages::fee('build', 'essentials', ['assistant'], 400, 0);
+        $this->assertSame(4000.0, $big['addons'], '400 units x KES 10 is over it');
+        $this->assertSame(0.0, Packages::fee('build', 'complete', ['assistant'], 10, 0)['addons'], 'AI is in Kamili: no add-on');
+    }
+
+    public function test_jenga_yako_switches_the_modules_and_the_next_bill_carries_bundle_and_modules(): void
     {
         Mail::fake();
         $company = Company::find($this->co);
         $before = UnitPricing::month($this->co, 100);
-        $this->assertCount(1, $before['lines'], 'nothing chosen: base price only');
+        $this->assertCount(1, $before['lines'], 'nothing chosen: area price only');
 
-        Packages::save($company, 'build', 'growth', ['gate'], null, null);
+        Packages::save($company, 'build', 'growth', ['gate'], null);
         Modules::flush();
         $this->assertTrue(Modules::on($this->co, 'maintenance'));
         $this->assertTrue(Modules::on($this->co, 'gate'), 'the single module');
         $this->assertFalse(Modules::on($this->co, 'website'), 'not in Kukua');
-        $now = Packages::forCompany($this->co);
-        $this->assertSame(['build', 'growth', ['gate'], 45.0], [$now['mode'], $now['key'], $now['addons'], $now['extra']]);
 
         $month = UnitPricing::month($this->co, 100);
-        $this->assertEqualsWithDelta($before['amount'] + 2 * 45, $month['amount'], 0.01, 'two units in use at +KES 45 each');
-        $this->assertStringContainsString('Kukua + 1 module (KES 45 per unit)', end($month['lines'])['month']);
+        // 2 units: area 200 + Kukua 2 x 30 + gate 2 x 15 = 30, raised to the KES 2,000 minimum
+        $this->assertEqualsWithDelta($before['amount'] + 60 + 2000, $month['amount'], 0.01);
+        $this->assertStringContainsString('Kukua (KES 30 per unit)', $month['lines'][1]['month']);
+        $this->assertStringContainsString('minimum KES 2,000', $month['lines'][2]['month']);
         $this->assertTrue(DB::table('crm_follow_ups')->where('company_id', $this->co)->where('title', 'like', 'Package changed:%')->exists());
     }
 
-    public function test_kila_kitu_is_the_old_plan_price_with_everything(): void
+    public function test_kila_kitu_is_the_area_price_plus_60_with_everything(): void
     {
         Mail::fake();
-        Schema::table('subscription_plans', fn (Blueprint $t) => [$t->decimal('price_per_unit', 10, 2)->nullable(), $t->boolean('is_active')->default(true)]);
-        $planId = DB::table('subscription_plans')->insertGetId(['name' => 'Standard Residential', 'price_per_unit' => 60, 'is_active' => 1]);
-
-        Packages::save(Company::find($this->co), 'all_in', null, [], $planId, null);
+        Packages::save(Company::find($this->co), 'all_in', null, [], null);
         Modules::flush();
         foreach (Packages::choosable() as $m) {
             $this->assertTrue(Modules::on($this->co, $m), $m.' is in Kila Kitu');
         }
         $month = UnitPricing::month($this->co, 100);
-        $this->assertSame(60.0, $month['price'], 'the plan price replaces the base');
-        $this->assertStringContainsString('Kila Kitu (Standard Residential)', $month['lines'][0]['month']);
-        $this->assertCount(1, $month['lines'], 'no add-on lines in all-in');
+        $this->assertEqualsWithDelta(2 * 100 + 2 * 60, $month['amount'], 0.01);
+        $this->assertStringContainsString('Kila Kitu: everything (KES 60 per unit)', $month['lines'][1]['month']);
     }
 
     public function test_only_the_admin_or_accountant_can_change_it(): void

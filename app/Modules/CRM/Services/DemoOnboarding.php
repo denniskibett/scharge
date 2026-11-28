@@ -64,8 +64,8 @@ class DemoOnboarding
 
         // Their bundle from the demo form (how they would like to pay): the modules match it from day one.
         $want = $company->profile('package_interest');
-        if ($want && isset(\App\Support\Packages::all()[$want]) && \Illuminate\Support\Facades\Schema::hasTable('company_modules')) {
-            \App\Support\Packages::save($company, 'build', $want, [], null, $by?->id);
+        if ($want && ($want === 'all_in' || isset(\App\Support\Packages::all()[$want])) && \Illuminate\Support\Facades\Schema::hasTable('company_modules')) {
+            \App\Support\Packages::save($company, $want === 'all_in' ? 'all_in' : 'build', $want === 'all_in' ? null : $want, [], $by?->id);
             $company = $company->fresh();
         }
 
