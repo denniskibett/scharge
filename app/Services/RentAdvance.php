@@ -67,6 +67,15 @@ class RentAdvance
         return $by;
     }
 
+    /** Terms (months) the landlord can choose. */
+    public static function terms(): array
+    {
+        $terms = array_values(array_unique(array_map('intval', (array) config('credit.terms', [config('credit.term_months', 3)]))));
+        sort($terms);
+
+        return $terms ?: [(int) config('credit.term_months', 3)];
+    }
+
     /** @return array{amount: float, rate: float, term: int, interest: float, total: float, instalment: float} */
     public static function quote(float $amount, ?int $term = null): array
     {
@@ -79,12 +88,14 @@ class RentAdvance
     }
 
     /** The landlord asks for an advance: saved for staff to decide; scharge's sysadmins are told. */
-    public static function request(int $companyId, float $amount, ?int $userId): int
+    public static function request(int $companyId, float $amount, ?int $userId, ?int $term = null): int
     {
+        $term ??= (int) config('credit.term_months', 3);
+        abort_unless(in_array($term, self::terms(), true), 422, 'Choose '.implode(', ', self::terms()).' months.');
         $e = self::eligibility($companyId);
         abort_unless($e['eligible'], 422, $e['reason'] ?? 'Not eligible.');
         abort_unless($amount >= (float) config('credit.minimum', 5000) && $amount <= $e['limit'], 422, 'Choose an amount between KES '.number_format((float) config('credit.minimum', 5000)).' and KES '.number_format($e['limit']).'.');
-        $q = self::quote($amount);
+        $q = self::quote($amount, $term);
         $id = DB::table('rent_advances')->insertGetId([
             'company_id' => $companyId, 'amount' => $q['amount'], 'rate_monthly' => $q['rate'], 'term_months' => $q['term'], 'interest' => $q['interest'],
             'total' => $q['total'], 'instalment' => $q['instalment'], 'status' => 'requested', 'limit_at_request' => $e['limit'],

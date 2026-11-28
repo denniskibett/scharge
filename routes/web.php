@@ -361,6 +361,10 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/update', [SystemController::class, 'update'])->name('update');
         Route::get('/clear-cache', [SystemController::class, 'clearCache'])->name('clear-cache');
         Route::post('/toggle-maintenance', [SystemController::class, 'toggleMaintenance'])->name('toggle-maintenance');
+        Route::get('/money', [App\Http\Controllers\MoneySettingsController::class, 'index'])->name('money');
+        Route::post('/money', [App\Http\Controllers\MoneySettingsController::class, 'update'])->name('money.update');
+        Route::post('/money/{company}/notice', [App\Http\Controllers\MoneySettingsController::class, 'notice'])->whereNumber('company')->middleware('throttle:20,60,money-notice')->name('money.notice');
+        Route::post('/money/{company}/move', [App\Http\Controllers\MoneySettingsController::class, 'move'])->whereNumber('company')->name('money.move');
     });
 
 // ============================================

@@ -472,6 +472,15 @@
               </a>
             </li>
             
+            @if(auth()->check() && auth()->user()->hasRole('sysadmin'))
+            <li>
+              <a href="{{ route('system.money') }}" class="group flex items-center gap-3 rounded-lg px-3 py-2 text-theme-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300">
+                <svg class="fill-gray-500 group-hover:fill-gray-700 dark:fill-gray-400" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.75A1.75 1.75 0 0 1 4.75 5h14.5A1.75 1.75 0 0 1 21 6.75v10.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25V6.75Zm1.5 0v10.5c0 .14.11.25.25.25h14.5a.25.25 0 0 0 .25-.25V6.75a.25.25 0 0 0-.25-.25H4.75a.25.25 0 0 0-.25.25ZM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 1.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg>
+                Money settings
+              </a>
+            </li>
+            @endif
+
             {{-- Check if user is admin --}}
             @if(auth()->check() && auth()->user()->hasRole('admin'))
             <li>
