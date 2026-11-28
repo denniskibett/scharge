@@ -214,6 +214,8 @@
                 </div>
             </form>
 
+            @include('crm.partials.negotiated-price')
+
             {{-- People --}}
             <section class="{{ $card }} space-y-3" x-data="{ open: {{ $errors->any() && old('_form') === 'contact' ? 'true' : 'false' }} }" aria-labelledby="people">
                 <div class="flex items-center justify-between"><h2 id="people" class="{{ $h }}">People</h2><button type="button" @click="open = !open" class="text-sm font-medium text-brand-500">+ Add person</button></div>
