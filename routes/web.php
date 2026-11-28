@@ -364,6 +364,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/money', [App\Http\Controllers\MoneySettingsController::class, 'index'])->name('money');
         Route::post('/money', [App\Http\Controllers\MoneySettingsController::class, 'update'])->name('money.update');
         Route::post('/money/{company}/notice', [App\Http\Controllers\MoneySettingsController::class, 'notice'])->whereNumber('company')->middleware('throttle:20,60,money-notice')->name('money.notice');
+        Route::post('/money/{company}/cash', [App\Http\Controllers\MoneySettingsController::class, 'cash'])->whereNumber('company')->name('money.cash');
         Route::post('/money/{company}/move', [App\Http\Controllers\MoneySettingsController::class, 'move'])->whereNumber('company')->name('money.move');
     });
 
