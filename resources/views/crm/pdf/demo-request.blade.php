@@ -34,6 +34,7 @@
     <tr><td class="k">When</td><td>{{ \Illuminate\Support\Carbon::parse($f->detail('contact.date'))->format('l j F Y') }}, {{ $f->detail('contact.window') }} (Nairobi)</td></tr>
     <tr><td class="k">How</td><td>{{ $f->detail('contact.channel') }}</td></tr>
     <tr><td class="k">Bills and collects today</td><td>{{ $f->detail('billing_now') ?: '-' }}</td></tr>
+    <tr><td class="k">Would like to pay</td><td>{{ match ($f->detail('package')) { null, '' => '-', 'all_in' => config('packages.all_in.label').' (all-in)', 'unsure' => 'Not sure yet: suggest one', default => (config('packages.packages.'.$f->detail('package').'.label') ?? $f->detail('package')).' (+KES '.config('packages.packages.'.$f->detail('package').'.per_unit').' a unit)' } }}</td></tr>
   </table>
 
   <h2>Properties ({{ count($props) }} · {{ number_format((int) $f->detail('units')) }} units)</h2>

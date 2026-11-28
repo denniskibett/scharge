@@ -66,7 +66,7 @@ function packageBuilder(b) {
   };
 }
 </script>
-<div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]" x-data="packageBuilder(@js($b))" x-cloak>
+<div id="package" class="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]" x-data="packageBuilder(@js($b))" x-cloak>
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">How you pay for scharge</h3>
