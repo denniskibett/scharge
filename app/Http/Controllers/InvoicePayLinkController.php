@@ -25,7 +25,7 @@ class InvoicePayLinkController extends Controller
         $tenant = $invoice->tenancy?->tenant;
         $phone = $data['phone'] ?? $tenant?->user?->phone ?? $tenant?->phone ?? null;
 
-        $viaSharet = ! Integrations::daraja($invoice->owningCompanyId()) && SharetCollections::available();
+        $viaSharet = ! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && SharetCollections::available();
         try {
             $url = $viaSharet
                 ? $collections->payLink($invoice, null, $phone)->pay_url

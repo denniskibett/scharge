@@ -16,6 +16,24 @@ use Illuminate\Support\Facades\DB;
  */
 class BillingController extends Controller
 {
+    /** Settle now: the company's admin or accountant sends what is available without waiting for the next sweep. */
+    public function settleNow()
+    {
+        $user = auth()->user();
+        abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can settle.');
+        $companyId = Modules::companyOf($user);
+        abort_unless($companyId, 403);
+        $r = collect(app(\App\Services\Sharet\SharetPayouts::class)->sweep('now-'.now('Africa/Nairobi')->format('ymdHi'), false, (int) $companyId))->first();
+        if (! $r) {
+            return back()->with('error', 'Nothing to settle right now.');
+        }
+        $ok = in_array($r['status'] ?? '', ['paid', 'paying'], true);
+
+        return back()->with($ok ? 'success' : 'error', $ok
+            ? 'Settling KES '.number_format((float) ($r['net'] ?? 0)).' now. You will get an email when it lands.'
+            : ($r['message'] ?? 'Could not settle now.'));
+    }
+
     public function index()
     {
         $user = auth()->user();

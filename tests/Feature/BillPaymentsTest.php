@@ -13,6 +13,7 @@ use App\Support\CompanyAccess;
 use App\Support\Modules;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -206,5 +207,75 @@ class BillPaymentsTest extends RentSchemaTestCase
         app(SharetPayouts::class)->sweep('2026-11-20T08');
         $this->assertNull(BillingPayment::first()->sweep_id);
         $this->assertSame(2990.0, BillPayments::wallet($this->co)['available']);
+    }
+
+    private function payoutTo(): void
+    {
+        CompanyIntegration::create(['company_id' => $this->co, 'provider' => 'sharet_payouts', 'enabled' => true, 'credentials' => ['mode' => 'rail', 'payout_type' => 'mpesa', 'phone' => '0712345678']]);
+        Integrations::forget($this->co, 'sharet_payouts');
+    }
+
+    public function test_the_sweep_takes_the_unpaid_bill_from_collections_and_settles_the_rest(): void
+    {
+        Mail::fake();
+        $this->collected(10000);
+        $this->payoutTo();
+        $result = app(SharetPayouts::class)->sweep('2026-11-20T10');
+
+        $this->assertSame('paid', DB::table('subscription_invoices')->where('id', $this->invoice)->value('status'), 'the bill came off collections');
+        $this->assertTrue((bool) (BillingPayment::first()->raw['auto'] ?? false));
+        // 10,000 - 250 fee - 6,760 bill = 2,990 settled
+        $this->assertSame('2990.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame('paid', $result[0]['status']);
+        $this->assertSame(0.0, BillPayments::wallet($this->co)['available']);
+    }
+
+    public function test_a_small_collection_part_pays_the_bill_and_the_next_one_finishes_it(): void
+    {
+        Mail::fake();
+        $this->payoutTo();
+        $this->collected(3000);   // 3,000 - 75 fee = 2,925 goes to the bill, nothing to pay out
+        $first = app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame([0.0, 'paid'], [$first[0]['net'], $first[0]['status']]);
+        $this->assertSame('pending', DB::table('subscription_invoices')->where('id', $this->invoice)->value('status'), 'still 3,835 to go');
+        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/payments')), 'no payout');
+
+        $this->collected(10000);  // 10,000 - 250 = 9,750: 3,835 finishes the bill, 5,915 settled
+        app(SharetPayouts::class)->sweep('2026-11-20T12');
+        $this->assertSame('paid', DB::table('subscription_invoices')->where('id', $this->invoice)->value('status'));
+        $this->assertSame('5915.00', collect($this->sharetCalls)->last()->data()['amount']);
+    }
+
+    public function test_per_payment_charges_apply_only_once_the_rate_card_is_confirmed(): void
+    {
+        $this->collected(5000);
+        $this->assertSame(4875.0, BillPayments::wallet($this->co)['available'], 'placeholder costs: the old 2.5% fee stays');
+        config(['settlement.charges.rate_card_confirmed' => true]);
+        // one 5,000 payment: network cost 57 + 50% markup = 85.50
+        $this->assertSame(85.5, \App\Services\Settlement::charge(5000));
+        $this->assertSame(4914.0, BillPayments::wallet($this->co)['available']);
+    }
+
+    public function test_settle_now_sends_what_is_available_at_once(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
+        $this->collected(10000);
+        $this->payoutTo();
+        $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/settle-now')->assertRedirect('/billing')->assertSessionHas('success');
+        $this->assertSame('9750.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->actingAs($this->user($this->co, 'property_manager'))->post('/billing/settle-now')->assertForbidden();
+    }
+
+    public function test_everyone_but_white_label_collects_on_scharge_rails_once_switched_on(): void
+    {
+        CompanyIntegration::create(['company_id' => $this->co, 'provider' => 'mpesa_daraja', 'enabled' => true, 'credentials' => ['consumer_key' => 'k', 'consumer_secret' => 's', 'shortcode' => '123456', 'passkey' => 'p']]);
+        Integrations::forget($this->co, 'mpesa_daraja');
+        if (! Integrations::daraja($this->co)) {
+            $this->markTestSkipped('Daraja row shape differs in this schema');
+        }
+        $this->assertTrue(\App\Services\Settlement::collectsOwn($this->co), 'switch off: own Paybill as today');
+        config(['settlement.rails_for_all' => true]);
+        $this->assertFalse(\App\Services\Settlement::collectsOwn($this->co), 'switched on: scharge rails');
     }
 }

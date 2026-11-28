@@ -77,16 +77,26 @@ class BillPayments
         if (! $env || ! self::installed()) {
             return ['gross' => 0.0, 'fee' => 0.0, 'debits' => 0.0, 'available' => 0.0, 'fee_percent' => $feePercent, 'environment' => $env];
         }
-        $gross = (float) self::unsweptCollections($companyId, $env)->sum('amount');
+        $rows = self::unsweptCollections($companyId, $env)->pluck('amount');
         $debits = (float) self::unsweptDebits($companyId, $env)->sum('amount');
 
-        return self::split($gross, $debits, $feePercent) + ['environment' => $env];
+        return self::split((float) $rows->sum(), $debits, $feePercent, self::chargesFor($rows)) + ['environment' => $env];
     }
 
-    /** gross → fee, debits, available (the payout rule: round down to whole shillings, the cents stay with the fee). */
-    public static function split(float $gross, float $debits, float $feePercent): array
+    /** Transaction charges for these collection amounts (network cost + markup), or null for the old flat fee %. */
+    public static function chargesFor(iterable $amounts): ?float
     {
-        $available = max(0.0, floor($gross - $gross * $feePercent / 100 - $debits));
+        return \App\Services\Settlement::chargesEnabled() ? \App\Services\Settlement::charges($amounts) : null;
+    }
+
+    /**
+     * gross → fee, debits, available (the payout rule: round down to whole shillings, the cents stay with the fee).
+     * $feeAmount = per-payment transaction charges (Settlement); null = the flat fee %.
+     */
+    public static function split(float $gross, float $debits, float $feePercent, ?float $feeAmount = null): array
+    {
+        $fee = $feeAmount ?? $gross * $feePercent / 100;
+        $available = max(0.0, floor($gross - $fee - $debits));
 
         return ['gross' => $gross, 'fee' => round(max(0, $gross - $debits - $available), 2), 'debits' => $debits, 'available' => $available, 'fee_percent' => $feePercent];
     }
@@ -160,8 +170,8 @@ class BillPayments
             // Same rows the payout locks, so a payout and a wallet payment never both spend the same rent.
             $ids = self::unsweptCollections($companyId, $env)->lockForUpdate()->pluck('id');
             $debitIds = self::unsweptDebits($companyId, $env)->lockForUpdate()->pluck('id');
-            $wallet = self::split((float) SharetPaymentRequest::whereIn('id', $ids)->sum('amount'),
-                (float) BillingPayment::whereIn('id', $debitIds)->sum('amount'), self::feePercent());
+            $amounts = SharetPaymentRequest::whereIn('id', $ids)->pluck('amount');
+            $wallet = self::split((float) $amounts->sum(), (float) BillingPayment::whereIn('id', $debitIds)->sum('amount'), self::feePercent(), self::chargesFor($amounts));
             $amount = round((float) $bill->amount, 2);
             if ($wallet['available'] < $amount) {
                 throw new \RuntimeException('Your wallet has KES '.number_format($wallet['available']).' available, less than this bill. Pay with Sharet Pay instead.');
@@ -216,6 +226,48 @@ class BillPayments
         self::flush();
 
         return $row;
+    }
+
+    /**
+     * Take unpaid scharge bills from collections being settled (config settlement.deduct_subscription): oldest first,
+     * part payments allowed, a bill marked paid once covered. Runs inside the sweep's transaction; returns what was taken.
+     *
+     * @return array{total: float, rows: array<int, BillingPayment>}
+     */
+    public function deductFromCollections(int $companyId, string $env, float $available): array
+    {
+        $taken = 0.0;
+        $rows = [];
+        if (! self::installed() || ! config('settlement.deduct_subscription') || $available < 1) {
+            return ['total' => 0.0, 'rows' => []];
+        }
+        $bills = DB::table('subscription_invoices as i')->join('company_subscriptions as s', 's.id', '=', 'i.company_subscription_id')
+            ->where('s.company_id', $companyId)->whereIn('i.status', ['pending', 'failed'])->whereRaw('UPPER(i.currency) = ?', ['KES'])
+            ->orderBy('i.due_date')->orderBy('i.id')->lockForUpdate()->get(['i.id', 'i.amount']);
+        foreach ($bills as $bill) {
+            $paid = (float) BillingPayment::where('subscription_invoice_id', $bill->id)->where('status', 'paid')->sum('amount');
+            $due = round((float) $bill->amount - $paid, 2);
+            $take = min(floor($available - $taken), $due);
+            if ($take < 1) {
+                continue;
+            }
+            $row = BillingPayment::create([
+                'company_id' => $companyId, 'subscription_invoice_id' => $bill->id, 'method' => 'wallet', 'amount' => $take,
+                'currency' => 'KES', 'status' => 'paid', 'environment' => $env, 'paid_at' => now(),
+                'raw' => ['auto' => true, 'from' => 'collections', 'part' => $take < $due],
+            ]);
+            $taken += $take;
+            $rows[] = $row;
+            if ($paid + $take >= (float) $bill->amount - 0.01) {
+                $this->settle($row);
+            }
+            if ($available - $taken < 1) {
+                break;
+            }
+        }
+        self::flush();
+
+        return ['total' => round($taken, 2), 'rows' => $rows];
     }
 
     /** Mark the bill paid. A second payment for a bill that is already paid is kept on the ledger and logged for scharge. */

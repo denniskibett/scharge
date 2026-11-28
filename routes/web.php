@@ -430,6 +430,7 @@ Route::prefix('users')->name('admin.users.')->middleware(['access:team', 'role:s
     // scharge's bills for this company; the one page open while an unpaid bill locks the company (App\Support\BillingLock).
     Route::get('/billing', [App\Http\Controllers\BillingController::class, 'index'])->name('billing.index');
     Route::post('/billing/package', [App\Http\Controllers\PackageController::class, 'save'])->middleware('throttle:10,1,billing-package')->name('billing.package');
+    Route::post('/billing/settle-now', [App\Http\Controllers\BillingController::class, 'settleNow'])->middleware('throttle:3,60,billing-settle-now')->name('billing.settle-now');
     Route::get('/billing/{invoice}', [App\Http\Controllers\BillingController::class, 'show'])->whereNumber('invoice')->name('billing.invoice');
     Route::get('/billing/{invoice}/pdf', [App\Http\Controllers\BillingController::class, 'pdf'])->whereNumber('invoice')->name('billing.invoice.pdf');
     Route::post('/billing/{invoice}/vat', [App\Http\Controllers\BillingController::class, 'toggleVat'])->whereNumber('invoice')->middleware('role:sysadmin')->name('billing.invoice.vat');

@@ -168,7 +168,7 @@ class BillNotifier
     public function payLink(Invoice $invoice): string
     {
         try {
-            if (! Integrations::daraja($invoice->owningCompanyId()) && SharetCollections::available()) {
+            if (! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && SharetCollections::available()) {
                 return app(SharetCollections::class)->payLink($invoice, null, $invoice->tenancy?->tenant?->user?->phone)->pay_url;
             }
         } catch (\Throwable $e) {
