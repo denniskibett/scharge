@@ -8,7 +8,7 @@ namespace App\Support;
  * then detail and FAQs. Used by the guide pages, sitemap.xml, llms.txt and FAQPage/Article JSON-LD.
  *
  * Keep facts true to the product and pricing (resources/views/welcome.blade.php #pricing-data):
- * apartments KES 40 to 1,000 per unit a month in ten area bands (40 / 60 / 80 / 100 / 150 / 200 / 250 / 300 / 500 / 1,000),
+ * apartments KES 40 to 100 per unit a month in four area bands (40 / 60 / 80 / 100),
  * short stays KES 1,500 / 1,000 / 700 / 400 per listing, offices and warehouses priced like apartments,
  * free up to 5 units, then a KES 1,000 minimum per account; 25% off units 101-500, 50% off above 500; vacant units half price.
  */
@@ -37,16 +37,10 @@ class Guides
 </ul>'],
                     ['How scharge prices it', '<p>One flat price per unit per month, set by property type and the area band the property is in, the same whatever rent you charge:</p>
 <table><thead><tr><th>Area band</th><th>Examples</th><th>Apartments, per unit</th></tr></thead><tbody>
-<tr><td>Ultra-prime</td><td>Muthaiga, Runda, Rosslyn, Karen estates</td><td>KES 1,000</td></tr>
-<tr><td>Prime</td><td>Westlands, Kilimani, Upper Hill, Riverside</td><td>KES 500</td></tr>
-<tr><td>Upmarket</td><td>Kileleshwa, Lavington, Spring Valley</td><td>KES 300</td></tr>
-<tr><td>Upper-mid</td><td>Lang’ata, Parklands, Nyali</td><td>KES 250</td></tr>
-<tr><td>Mid-upper</td><td>South C, Syokimau, Thindigua</td><td>KES 200</td></tr>
-<tr><td>Mid-market</td><td>South B, Buruburu, Kasarani</td><td>KES 150</td></tr>
-<tr><td>Lower-mid</td><td>Ruaka, Embakasi, Donholm</td><td>KES 100</td></tr>
-<tr><td>Value</td><td>Ruiru, Juja, Thika</td><td>KES 80</td></tr>
-<tr><td>Budget</td><td>Kahawa, Githurai, Ngong</td><td>KES 60</td></tr>
-<tr><td>Affordable</td><td>Kitengela, Rongai, Umoja, Kayole</td><td>KES 40</td></tr>
+<tr><td>Prime</td><td>Westlands, Kilimani, Kileleshwa, Lavington, Karen, Nyali</td><td>KES 100</td></tr>
+<tr><td>Mid-market</td><td>South B, South C, Lang’ata, Syokimau, Ruaka, Kasarani</td><td>KES 80</td></tr>
+<tr><td>Value</td><td>Ruiru, Juja, Thika, Embakasi, Kahawa</td><td>KES 60</td></tr>
+<tr><td>Affordable</td><td>Kitengela, Rongai, Umoja, Kayole, Githurai</td><td>KES 40</td></tr>
 </tbody></table>
 <p>Free up to 5 units, then a minimum of KES 1,000 a month per account. Units 101 to 500 are 25% off and every unit above 500 is half price. Vacant units are billed at half price. Moving your tenant list from Excel or another system is free.</p>'],
                     ['Who it suits', '<p>Individual landlords with one block, family-owned estates, property management agencies with hundreds of units, developers handing over new apartments, and Airbnb hosts who also have long lets. Residential apartments in Kileleshwa, Kilimani, Lavington, Lang’ata, Upper Hill, Westlands, Ruaka and Ruiru are our core market; short stays, offices and warehouses run on the same account.</p>'],
@@ -54,7 +48,7 @@ class Guides
                 'faqs' => [
                     ['Can tenants pay rent with M-Pesa?', 'Yes. Tenants pay to your Paybill (house number as the account number), your Till, or by M-Pesa prompt on their phone. Card and bank transfer also work.'],
                     ['Does scharge hold my rent money?', 'No. Money goes straight into your own M-Pesa or bank account. scharge matches and receipts each payment but never holds it.'],
-                    ['How much does rent collection software cost in Kenya?', 'On scharge, from KES 40 to KES 1,000 per apartment unit a month depending on the area (most blocks pay KES 60 to 250), free up to 5 units and then a KES 1,000 minimum per account, with lower rates above 100 units. Vacant units are half price.'],
+                    ['How much does rent collection software cost in Kenya?', 'On scharge, from KES 40 to KES 100 per apartment unit a month depending on the area, free up to 5 units and then a KES 1,000 minimum per account, with lower rates above 100 units. Vacant units are half price.'],
                     ['Can I move my tenants from Excel?', 'Yes, free. Send the sheet and we set up units, tenants, rents and opening balances.'],
                 ],
                 'cta' => ['Price my property', 'home', '#pricing'],
@@ -139,13 +133,13 @@ class Guides
                 'title' => 'Property management software for Nairobi apartments: Kileleshwa, Kilimani, Westlands, Ruaka | scharge',
                 'h1' => 'Property management software for apartments in Kileleshwa, Kilimani, Lavington, Westlands, Upper Hill, Lang’ata, Ruaka and Ruiru',
                 'description' => 'Rent, water and service charge collection on M-Pesa for apartment blocks in Kileleshwa, Kilimani, Lavington, Lang’ata, Upper Hill, Westlands, Ruaka and Ruiru. Prices per unit by area.',
-                'answer' => 'scharge is property management software built in Nairobi for apartment blocks. It collects rent, water and service charge on the landlord’s own M-Pesa Paybill, matches payments to units, sends SMS receipts and reminders, and reports to owners. Per-unit prices follow the area: KES 500 in prime areas such as Westlands, Kilimani and Upper Hill; KES 300 in upmarket areas such as Kileleshwa, Lavington and Lang’ata; KES 150 in mid-market areas such as Ruaka; KES 40 in affordable areas such as Ruiru.',
+                'answer' => 'scharge is property management software built in Nairobi for apartment blocks. It collects rent, water and service charge on the landlord’s own M-Pesa Paybill, matches payments to units, sends SMS receipts and reminders, and reports to owners. Per-unit prices follow the area: KES 100 in prime areas such as Westlands, Kilimani, Kileleshwa and Lavington; KES 80 in mid-market areas such as South B, Lang’ata and Ruaka; KES 60 in value areas such as Ruiru, Juja and Thika; KES 40 in affordable areas such as Kitengela and Rongai.',
                 'sections' => [
                     ['By area', '<table><thead><tr><th>Area</th><th>Typical property</th><th>Price band</th></tr></thead><tbody>
-<tr><td>Kilimani, Westlands, Upper Hill</td><td>High-rise 1–3 bedroom apartments, serviced apartments, short stays</td><td>Prime: KES 500 per unit</td></tr>
-<tr><td>Kileleshwa, Lavington, Lang’ata</td><td>Mid-rise family apartments, maisonettes in gated compounds</td><td>Upmarket: KES 300 per unit</td></tr>
-<tr><td>Ruaka</td><td>Dense 1–2 bedroom blocks near the bypass</td><td>Lower-mid: KES 100 per unit</td></tr>
-<tr><td>Ruiru</td><td>Bedsitters, 1 bedroom blocks, student housing</td><td>Lower-mid: KES 80 per unit</td></tr>
+<tr><td>Kilimani, Westlands, Upper Hill</td><td>High-rise 1–3 bedroom apartments, serviced apartments, short stays</td><td>Prime: KES 100 per unit</td></tr>
+<tr><td>Kileleshwa, Lavington, Lang’ata</td><td>Mid-rise family apartments, maisonettes in gated compounds</td><td>Prime: KES 100 per unit</td></tr>
+<tr><td>Ruaka</td><td>Dense 1–2 bedroom blocks near the bypass</td><td>Mid-market: KES 80 per unit</td></tr>
+<tr><td>Ruiru</td><td>Bedsitters, 1 bedroom blocks, student housing</td><td>Value: KES 60 per unit</td></tr>
 </tbody></table><p>Free up to 5 units, then a KES 1,000 minimum per account; vacant units half price; lower rates above 100 units. Short-stay units, offices and warehouses in the same portfolio are priced by their own type.</p>'],
                     ['What managers in these areas use most', '<ul><li>Water billing from sub-meters (common in Kileleshwa, Kilimani and Ruaka blocks with boreholes and bowsers).</li><li>Service charge for lifts, generators and security in high-rises.</li><li>Vacancy listings with every cost shown, at <a href="/listings">Open listings</a>.</li><li>Short-stay calendars for units run as Airbnbs in Kilimani and Westlands.</li></ul>'],
                 ],
