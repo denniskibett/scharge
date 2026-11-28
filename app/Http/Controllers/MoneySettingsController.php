@@ -25,6 +25,8 @@ class MoneySettingsController extends Controller
             'saved' => CompanyIntegration::whereNull('company_id')->where('provider', PlatformSettings::PROVIDER)->first(),
             'ownPaybill' => self::ownPaybill(),
             'noDestination' => self::noDestination(),
+            'onCash' => self::onCashList(),
+            'customers' => Company::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -95,6 +97,33 @@ class MoneySettingsController extends Controller
         return back()->with('success', $back ? $c->name.' collects on its own Paybill again.' : $c->name.' now collects on scharge\'s rails and is settled every slot.');
     }
 
+    /** Put a client on cash (rent collected by hand, nothing settled by scharge) or back on system payments. */
+    public function cash(Request $request, int $company)
+    {
+        $c = Company::withoutGlobalScopes()->findOrFail($company);
+        $back = $request->input('to') === 'system';
+        Settlement::mark($c->id, ['cash_at' => $back ? null : now()->toIso8601String(), 'cash_by' => $request->user()->id, 'cash_reason' => $back ? null : $request->input('reason')], $request->user()->id);
+
+        return back()->with('success', $back ? $c->name.' is back on system payments.' : $c->name.' is on cash: settlements skip it and its scharge bills are paid by hand.');
+    }
+
+    /** Clients on cash, with any real payments that have come through scharge since. */
+    public static function onCashList(): array
+    {
+        $out = [];
+        foreach (CompanyIntegration::where('provider', 'settlement')->whereNotNull('company_id')->get() as $row) {
+            if (! $row->get('cash_at') || ! ($c = Company::withoutGlobalScopes()->find($row->company_id))) {
+                continue;
+            }
+            $since = \Illuminate\Support\Carbon::parse($row->get('cash_at'));
+            $paid = \Illuminate\Support\Facades\Schema::hasTable('sharet_payment_requests')
+                ? DB::table('sharet_payment_requests')->where('company_id', $c->id)->where('status', 'paid')->where('paid_at', '>=', $since)->selectRaw('count(*) n, coalesce(sum(amount), 0) s')->first() : null;
+            $out[] = ['company' => $c, 'since' => $since, 'reason' => $row->get('cash_reason'), 'payments' => (int) ($paid->n ?? 0), 'amount' => (float) ($paid->s ?? 0)];
+        }
+
+        return $out;
+    }
+
     /** Clients with their own Daraja (own Paybill) who are not white label: candidates to move onto scharge's rails. */
     public static function ownPaybill(): array
     {
@@ -126,7 +155,7 @@ class MoneySettingsController extends Controller
             ->groupBy('company_id')->selectRaw('company_id, sum(amount) as waiting, count(*) as n')->get();
         $out = [];
         foreach ($rows as $r) {
-            if (! self::destinationSet((int) $r->company_id)) {
+            if (! self::destinationSet((int) $r->company_id) && ! Settlement::onCash((int) $r->company_id)) {
                 $out[] = ['company' => Company::withoutGlobalScopes()->find($r->company_id), 'waiting' => (float) $r->waiting, 'n' => (int) $r->n];
             }
         }

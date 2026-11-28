@@ -60,6 +60,11 @@ class SharetPayouts
             ->distinct()->pluck('company_id');
 
         foreach ($companyIds as $companyId) {
+            if (\App\Services\Settlement::onCash((int) $companyId)) {   // staff put them on cash (System › Money): nothing is settled
+                $results[] = ['company_id' => $companyId, 'status' => 'skipped', 'message' => 'On cash'];
+
+                continue;
+            }
             $settings = Integrations::for($companyId, 'sharet_payouts');
             $to = self::destination($settings);
             $pending = BillPayments::unsweptCollections($companyId, $client->environment);

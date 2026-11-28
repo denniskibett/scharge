@@ -29,11 +29,30 @@
         <ul class="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-800">
             @foreach ($noDestination as $r)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2"><span><b>{{ $r['company']->name }}</b> · {{ $kes($r['waiting']) }} waiting ({{ $r['n'] }} payments)</span>
-                    <a href="{{ route('integrations.index', ['company' => $r['company']->id]) }}#sharet_payouts" class="{{ $ghost }}">Set payout destination</a></li>
+                    <span class="flex gap-2"><a href="{{ route('integrations.index', ['company' => $r['company']->id]) }}#sharet_payouts" class="{{ $ghost }}">Set payout destination</a>
+                    <form method="POST" action="{{ route('system.money.cash', $r['company']->id) }}">@csrf<button class="{{ $ghost }}">Put on cash</button></form></span></li>
             @endforeach
         </ul>
     </section>
     @endif
+
+    <section class="{{ $card }} space-y-3">
+        <h2 class="{{ $h }}">On cash</h2>
+        <p class="text-sm text-gray-500">Clients whose rent is collected by hand and recorded in scharge. Settlements skip them, and their scharge bills are marked paid by hand (Subscriptions › Invoices › Mark paid). When real payments start coming through scharge, move them back.</p>
+        @foreach ($onCash as $r)
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-3 text-sm dark:border-gray-800">
+                <div><b>{{ $r['company']->name }}</b> · on cash since {{ $r['since']->tz('Africa/Nairobi')->format('j M Y') }}@if ($r['reason']) · {{ $r['reason'] }}@endif
+                    <div class="text-xs {{ $r['payments'] ? 'font-medium text-green-600' : 'text-gray-500' }}">{{ $r['payments'] ? $r['payments'].' payment'.($r['payments'] > 1 ? 's' : '').' through scharge since ('.$kes($r['amount']).'): ready to move back?' : 'No payments through scharge since.' }}</div></div>
+                <form method="POST" action="{{ route('system.money.cash', $r['company']->id) }}" onsubmit="return confirm('Put {{ addslashes($r['company']->name) }} back on system payments?')">@csrf<input type="hidden" name="to" value="system"><button class="{{ $ghost }}">Back to system payments</button></form>
+            </div>
+        @endforeach
+        <form method="POST" x-data="{ id: '' }" :action="'{{ url('/system/money') }}/' + id + '/cash'" class="flex flex-wrap gap-2">
+            @csrf
+            <select x-model="id" class="{{ $field }}" style="max-width:20rem"><option value="">Choose a client…</option>@foreach ($customers as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select>
+            <input name="reason" placeholder="Why (optional)" class="{{ $field }}" style="max-width:16rem">
+            <button class="{{ $ghost }}" :disabled="!id">Put on cash</button>
+        </form>
+    </section>
 
     <form method="POST" action="{{ route('system.money.update') }}" class="space-y-6">
         @csrf

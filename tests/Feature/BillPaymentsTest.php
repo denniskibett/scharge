@@ -509,4 +509,21 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->collected(8000);
         $this->actingAs($this->user(null, 'sysadmin'))->get('/system/money')->assertSee('no payout destination')->assertSee('KES 8,000 waiting', false);
     }
+
+    public function test_a_client_on_cash_is_skipped_by_settlements_until_moved_back(): void
+    {
+        $this->collected(8000);
+        $this->payoutTo();
+        $staff = $this->user(null, 'sysadmin');
+        $this->travel(1)->minutes();
+        $this->actingAs($staff)->post("/system/money/{$this->co}/cash", ['reason' => 'until real system payments'])->assertRedirect();
+        $this->assertTrue(\App\Services\Settlement::onCash($this->co));
+        $this->assertSame('On cash', app(SharetPayouts::class)->sweep('2026-11-20T10')[0]['message']);
+        $this->actingAs($staff)->get('/system/money')->assertSee('on cash since')->assertSee('No payments through scharge since');
+        $this->travel(1)->minutes();
+        $this->collected(5000);
+        $this->actingAs($staff)->get('/system/money')->assertSee('ready to move back');
+        $this->actingAs($staff)->post("/system/money/{$this->co}/cash", ['to' => 'system'])->assertRedirect();
+        $this->assertFalse(\App\Services\Settlement::onCash($this->co));
+    }
 }

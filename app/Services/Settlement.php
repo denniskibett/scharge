@@ -48,6 +48,12 @@ class Settlement
         return (bool) self::state($companyId)?->get('moved_at');
     }
 
+    /** Staff put this client on cash (System › Money): rent is collected by hand and recorded, nothing is settled by scharge. */
+    public static function onCash(int $companyId): bool
+    {
+        return (bool) self::state($companyId)?->get('cash_at');
+    }
+
     public static function mark(int $companyId, array $values, ?int $userId): void
     {
         $row = \App\Models\CompanyIntegration::firstOrNew(['company_id' => $companyId, 'provider' => 'settlement']);
