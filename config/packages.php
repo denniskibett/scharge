@@ -77,19 +77,24 @@ return [
     // package builder both read it, so there is one list. Vacant or unlisted units are half price; minimum per property.
     'price_list' => [
         'types' => [
-            ['name' => 'Apartments', 'unit' => 'unit', 'rates' => [350, 300, 150, 40]],
-            ['name' => 'Airbnb & serviced', 'unit' => 'listing', 'rates' => [1500, 1000, 700, 400]],
-            ['name' => 'Hotels', 'unit' => 'room', 'rates' => [800, 600, 400, 250]],
-            ['name' => 'Offices', 'unit' => 'suite', 'rates' => [350, 300, 150, 40]],
-            ['name' => 'Warehouses', 'unit' => 'bay', 'rates' => [350, 300, 150, 40]],
+            ['name' => 'Apartments', 'unit' => 'unit', 'rates' => [1000, 500, 300, 250, 200, 150, 100, 80, 60, 40]],
+            ['name' => 'Airbnb & serviced', 'unit' => 'listing', 'rates' => [2500, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400]],
+            ['name' => 'Hotels', 'unit' => 'room', 'rates' => [1500, 800, 700, 600, 500, 450, 400, 320, 280, 250]],
+            ['name' => 'Offices', 'unit' => 'suite', 'rates' => [1000, 500, 300, 250, 200, 150, 100, 80, 60, 40]],
+            ['name' => 'Warehouses', 'unit' => 'bay', 'rates' => [1000, 500, 300, 250, 200, 150, 100, 80, 60, 40]],
         ],
         'bands' => [
-            ['name' => 'Prime', 'eg' => 'e.g. Westlands, Kilimani, Karen, Upper Hill'],
-            ['name' => 'Upmarket', 'eg' => 'e.g. Kileleshwa, Lang’ata, Syokimau, Nyali'],
-            ['name' => 'Mid-market', 'eg' => 'e.g. Ruaka, Kasarani, South B, Thindigua'],
-            ['name' => 'Affordable', 'eg' => 'e.g. Kitengela, Ruiru, Rongai, Umoja'],
+            ['name' => 'Ultra-prime', 'eg' => 'e.g. Muthaiga, Runda, Rosslyn, Karen estates'],
+            ['name' => 'Prime', 'eg' => 'e.g. Westlands, Kilimani, Upper Hill, Riverside'],
+            ['name' => 'Upmarket', 'eg' => 'e.g. Kileleshwa, Lavington, Spring Valley'],
+            ['name' => 'Upper-mid', 'eg' => 'e.g. Lang’ata, Parklands, Nyali, Kileleshwa East'],
+            ['name' => 'Mid-upper', 'eg' => 'e.g. South C, Syokimau, Thindigua'],
+            ['name' => 'Mid-market', 'eg' => 'e.g. South B, Buruburu, Kasarani'],
+            ['name' => 'Lower-mid', 'eg' => 'e.g. Ruaka, Embakasi, Donholm'],
+            ['name' => 'Value', 'eg' => 'e.g. Ruiru, Juja, Thika'],
+            ['name' => 'Budget', 'eg' => 'e.g. Kahawa, Githurai, Ngong'],
+            ['name' => 'Affordable', 'eg' => 'e.g. Kitengela, Rongai, Umoja, Kayole'],
         ],
-        // Free up to free_units units; above that the whole bill is at least `minimum` per account (not per property).
         'minimum' => 1000,
         'free_units' => 5,
         // Volume rates on the area price: [up to this many units, share of the price]. Last band has no limit.

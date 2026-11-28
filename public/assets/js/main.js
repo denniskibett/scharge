@@ -114,7 +114,7 @@
   var P = data('pricing-data');
   var calc = $('#calc');
   if (P && calc) {
-    var st = { type: 0, band: 2, units: 60, vacant: 4, yearly: true, pkg: 'essentials' };
+    var st = { type: 0, band: 5, units: 60, vacant: 4, yearly: true, pkg: 'essentials' };
     var unitsEl = $('#units'), vacEl = $('#vacant'), yearEl = $('#yearly');
     function render() {
       var T = P.types[st.type], rate = T.rates[st.band];
