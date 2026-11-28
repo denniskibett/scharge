@@ -34,6 +34,8 @@
     <tr><td class="k">When</td><td>{{ \Illuminate\Support\Carbon::parse($f->detail('contact.date'))->format('l j F Y') }}, {{ $f->detail('contact.window') }} (Nairobi)</td></tr>
     <tr><td class="k">How</td><td>{{ $f->detail('contact.channel') }}</td></tr>
     <tr><td class="k">Bills and collects today</td><td>{{ $f->detail('billing_now') ?: '-' }}</td></tr>
+    @php $pt = config('packages.price_list.types.'.(int) $f->detail('price_type', 0)); $pb = config('packages.price_list.bands.'.(int) $f->detail('price_band', 0)); @endphp
+    @if ($f->detail('price_band') !== null && $pt && $pb)<tr><td class="k">Their area (price builder)</td><td>{{ $pt['name'] }}, {{ $pb['name'] }}: KES {{ number_format($pt['rates'][(int) $f->detail('price_band')]) }} per {{ $pt['unit'] }} a month{{ $f->detail('vacant_units') ? ' · '.$f->detail('vacant_units').' vacant now' : '' }}</td></tr>@endif
     <tr><td class="k">Would like to pay</td><td>{{ match ($f->detail('package')) { null, '' => '-', 'all_in' => config('packages.all_in.label').' (all-in)', 'unsure' => 'Not sure yet: suggest one', default => (config('packages.packages.'.$f->detail('package').'.label') ?? $f->detail('package')).' (+KES '.config('packages.packages.'.$f->detail('package').'.per_unit').' a unit)' } }}</td></tr>
   </table>
 

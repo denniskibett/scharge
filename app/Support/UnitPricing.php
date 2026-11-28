@@ -73,9 +73,12 @@ class UnitPricing
      *
      * @return array{price: float, in_use: int, vacant: int, discount: float, vacant_rate: float, amount: float, lines: array<int, array{month:string, units:int, rate:float, amount:float}>}
      */
-    public static function month(int $companyId, float $price, ?Carbon $at = null): array
+    public static function month(int $companyId, float $price, ?Carbon $at = null, bool $allLet = false): array
     {
         ['in_use' => $inUse, 'vacant' => $vacant] = self::unitCounts($companyId);
+        if ($allLet) {   // the most they would pay: every house let, none at the vacant rate
+            [$inUse, $vacant] = [$inUse + $vacant, 0];
+        }
         $discount = self::vacantDiscount(self::clientSince($companyId), $at);
         $package = Packages::forCompany($companyId);
         $price = round($price, 2);

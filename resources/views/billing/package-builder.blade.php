@@ -12,10 +12,13 @@ function packageBuilder(b) {
     unitWord(one) { const u = this.price === null ? this.priceList.types[this.type].unit : 'unit'; return one || this.units() === 1 ? u : u + 's'; },
     basePrice() { return this.price !== null ? this.price : this.priceList.types[this.type].rates[this.band]; },
     units() { return this.inUse + this.vacant > 0 ? this.inUse + this.vacant : (this.manualUnits || 0); },
-    weighted() { const used = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0); return used + this.vacant * (100 - this.vacantRate) / 100; },
+    // full = every house let (the most they would pay); otherwise vacant houses at the vacant rate.
+    used(full) { const u = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0); return full ? u + this.vacant : u; },
+    vac(full) { return full ? 0 : this.vacant; },
+    weighted(full) { return this.used(full) + this.vac(full) * (100 - this.vacantRate) / 100; },
     // Area price with volume rates (in use first, then vacant at half price).
-    areaFee() {
-      const used = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0), all = used + this.vacant, vol = this.priceList.volume || [[100, 1], [500, 0.75], [null, 0.5]];
+    areaFee(full) {
+      const used = this.used(full), all = used + this.vac(full), vol = this.priceList.volume || [[100, 1], [500, 0.75], [null, 0.5]];
       let sum = 0;
       for (let u = 1; u <= all; u++) { let f = 1; for (const [upTo, share] of vol) { if (upTo === null || u <= upTo) { f = share; break; } } sum += this.basePrice() * f * (u <= used ? 1 : (100 - this.vacantRate) / 100); }
       return sum;
@@ -24,10 +27,11 @@ function packageBuilder(b) {
     finish(total) { const n = this.units(); if (n > 0 && n <= (this.priceList.free_units || 0)) return 0; return Math.max(this.priceList.minimum || 0, total); },
     addonPerUnit(key, mods) { const p = this.packages[key]; return mods.filter(m => !p.modules.includes(m)).reduce((s, m) => s + (this.addons[m] || 0), 0); },
     // Single modules: KES per unit, minimum per business per month.
-    addonFee(key, mods) { const others = mods.filter(m => m !== 'assistant'), per = this.addonPerUnit(key, others); return per > 0 ? Math.max(this.addonMinimum, this.weighted() * per) : 0; },
-    aiFee(key, mods) { return mods.includes('assistant') && !this.packages[key].modules.includes('assistant') ? Math.max(this.aiMinimum, this.weighted() * (this.addons.assistant || 10)) : 0; },
-    buildFee(key, mods) { return this.finish(this.areaFee() + this.weighted() * this.packages[key].per_unit + this.addonFee(key, mods) + this.aiFee(key, mods)); },
-    allInFee() { return this.finish(this.areaFee() + this.weighted() * this.allInText.per_unit); },
+    addonFee(key, mods, full) { const others = mods.filter(m => m !== 'assistant'), per = this.addonPerUnit(key, others); return per > 0 ? Math.max(this.addonMinimum, this.weighted(full) * per) : 0; },
+    aiFee(key, mods, full) { return mods.includes('assistant') && !this.packages[key].modules.includes('assistant') ? Math.max(this.aiMinimum, this.weighted(full) * (this.addons.assistant || 10)) : 0; },
+    buildFee(key, mods, full) { return this.finish(this.areaFee(full) + this.weighted(full) * this.packages[key].per_unit + this.addonFee(key, mods, full) + this.aiFee(key, mods, full)); },
+    allInFee(full) { return this.finish(this.areaFee(full) + this.weighted(full) * this.allInText.per_unit); },
+    maxTotal() { if (this.mode === 'all_in') return this.allInFee(true); const b = this.best(); return this.buildFee(b.key, b.addons, true); },
     best() {
       let best = null;
       for (const [key, p] of Object.entries(this.packages)) {
@@ -187,7 +191,8 @@ function packageBuilder(b) {
       </div>
       <div class="text-right">
         <div class="text-2xl font-semibold text-gray-800 dark:text-white/90" x-text="kes(total())"></div>
-        <div class="text-xs text-gray-500">a month, from your next bill</div>
+        <div class="text-xs text-gray-500" x-text="vacant ? 'a month now, with ' + vacant + ' vacant at half price' : 'a month, from your next bill'"></div>
+        <div class="mt-1 text-xs text-gray-600 dark:text-gray-300" x-show="vacant" x-text="'With every house let: KES ' + fmt(maxTotal()) + ' a month (the most you would pay)'"></div>
       </div>
     </div>
     <ul class="mt-3 space-y-1 text-xs">
