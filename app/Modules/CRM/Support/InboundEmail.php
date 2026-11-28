@@ -76,10 +76,13 @@ class InboundEmail
         return $text !== '' ? $text : trim($this->text);
     }
 
-    /** Asked us to stop emailing them. */
+    /** Asked us to stop emailing them. Our emails say: reply "stop" and we won't email you again, so a reply that opens with "stop" counts. */
     public function optOut(): bool
     {
-        return (bool) preg_match('/\b(unsubscribe|remove me|take me off|stop (emailing|sending|contacting)|do not (email|contact)|don\'t (email|contact))\b/i', $this->subject.' '.mb_substr($this->fresh(), 0, 600));
+        $fresh = mb_substr($this->fresh(), 0, 600);
+
+        return (bool) preg_match('/\b(unsubscribe|remove me|remove us|take me off|take us off|stop (emailing|sending|contacting)|do not (email|contact)|don\'t (email|contact))\b/i', $this->subject.' '.$fresh)
+            || (bool) preg_match('/^\W*(stop|unsubscribe)\b/i', ltrim($fresh));
     }
 
     private static function split(string $raw): array
