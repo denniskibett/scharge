@@ -30,7 +30,7 @@
       <div class="rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-white/[0.03] dark:text-gray-400" style="max-width: 24rem">
         <p class="font-semibold text-gray-800 dark:text-white/90">What it costs</p>
         <p class="mt-1">Apartments {{ $kes($price['apartments'][3]) }} to {{ $kes($price['apartments'][0]) }} per unit a month, by area. Short stays from {{ $kes($price['short_stays'][3]) }} per listing; offices from {{ $kes($price['offices'][3]) }} per suite.</p>
-        <p class="mt-1">Minimum {{ $kes($price['minimum']) }} per property. Vacant units half price. Moving your data in is free.</p>
+        <p class="mt-1">Free up to {{ config('packages.price_list.free_units', 5) }} units, then a minimum of {{ $kes($price['minimum']) }} a month per account. Lower rates above 100 units, vacant units half price, moving your data in is free.</p>
       </div>
     </div>
     @unless ($page)

@@ -84,17 +84,15 @@ class OnboardingGuide
         if ($p !== null) {
             return $p;
         }
-        $p = ['apartments' => [500, 300, 150, 40], 'short_stays' => [1500, 1000, 700, 400], 'offices' => [2000, 1500, 1000, 600], 'minimum' => 1500];
-        $html = @file_get_contents(resource_path('views/welcome.blade.php'));
-        if ($html && preg_match('#<script type="application/json" id="pricing-data">(.*?)</script>#s', $html, $m) && ($d = json_decode($m[1], true))) {
-            $rates = collect($d['types'] ?? [])->mapWithKeys(fn ($t) => [$t['name'] => $t['rates']]);
-            $p = [
-                'apartments' => $rates['Apartments'] ?? $p['apartments'],
-                'short_stays' => $rates['Airbnb & serviced'] ?? $p['short_stays'],
-                'offices' => $rates['Offices'] ?? $p['offices'],
-                'minimum' => $d['minimum'] ?? $p['minimum'],
-            ];
-        }
+        // The one price list (config/packages.php), also used by the homepage and the package builder.
+        $d = (array) config('packages.price_list');
+        $rates = collect($d['types'] ?? [])->mapWithKeys(fn ($t) => [$t['name'] => $t['rates']]);
+        $p = [
+            'apartments' => $rates['Apartments'] ?? [350, 300, 150, 40],
+            'short_stays' => $rates['Airbnb & serviced'] ?? [1500, 1000, 700, 400],
+            'offices' => $rates['Offices'] ?? [350, 300, 150, 40],
+            'minimum' => $d['minimum'] ?? 1000,
+        ];
 
         return $p;
     }

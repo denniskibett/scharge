@@ -64,6 +64,8 @@ return [
 
     // Single modules (add-ons, AI included) cost KES per unit with a minimum per business per month; AI is shown per user.
     'addon_minimum' => 2000,
+    // The AI assistant as a single module (on Msingi or Kukua): KES per unit with its own, lower minimum; shown per unit.
+    'ai_minimum' => 500,
 
     // What each kind of client is offered first (companies.kind; hotels and commercial come from their CRM class).
     'recommended' => [
@@ -75,11 +77,11 @@ return [
     // package builder both read it, so there is one list. Vacant or unlisted units are half price; minimum per property.
     'price_list' => [
         'types' => [
-            ['name' => 'Apartments', 'unit' => 'unit', 'rates' => [500, 300, 150, 40]],
+            ['name' => 'Apartments', 'unit' => 'unit', 'rates' => [350, 300, 150, 40]],
             ['name' => 'Airbnb & serviced', 'unit' => 'listing', 'rates' => [1500, 1000, 700, 400]],
             ['name' => 'Hotels', 'unit' => 'room', 'rates' => [800, 600, 400, 250]],
-            ['name' => 'Offices', 'unit' => 'suite', 'rates' => [2000, 1500, 1000, 600]],
-            ['name' => 'Warehouses', 'unit' => 'bay', 'rates' => [2000, 1600, 1200, 800]],
+            ['name' => 'Offices', 'unit' => 'suite', 'rates' => [350, 300, 150, 40]],
+            ['name' => 'Warehouses', 'unit' => 'bay', 'rates' => [350, 300, 150, 40]],
         ],
         'bands' => [
             ['name' => 'Prime', 'eg' => 'e.g. Westlands, Kilimani, Karen, Upper Hill'],
@@ -87,7 +89,11 @@ return [
             ['name' => 'Mid-market', 'eg' => 'e.g. Ruaka, Kasarani, South B, Thindigua'],
             ['name' => 'Affordable', 'eg' => 'e.g. Kitengela, Ruiru, Rongai, Umoja'],
         ],
-        'minimum' => 1500,
+        // Free up to free_units units; above that the whole bill is at least `minimum` per account (not per property).
+        'minimum' => 1000,
+        'free_units' => 5,
+        // Volume rates on the area price: [up to this many units, share of the price]. Last band has no limit.
+        'volume' => [[100, 1.0], [500, 0.75], [null, 0.5]],
     ],
 
     'default' => 'essentials',

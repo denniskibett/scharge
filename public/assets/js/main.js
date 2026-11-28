@@ -120,18 +120,23 @@
       var T = P.types[st.type], rate = T.rates[st.band];
       var maxVac = Math.floor(st.units * 0.6); if (st.vacant > maxVac) st.vacant = maxVac;
       vacEl.max = maxVac; vacEl.value = st.vacant; unitsEl.value = st.units;
-      var disc = st.units >= 300 ? 0.2 : st.units >= 100 ? 0.1 : 0;
       var PK = P.packages && P.packages[st.pkg];
-      var raw = ((st.units - st.vacant) + st.vacant * 0.5) * (rate + (PK ? PK.per_unit : 0)) * (1 - disc);
-      var monthly = Math.max(P.minimum, raw), annual = st.yearly ? monthly * 10 : monthly * 12;
+      // Volume rates on the area price (first 100 full, 101-500 at 75%, above 500 at 50%); vacant units half price.
+      var vol = P.volume || [[100, 1], [500, 0.75], [null, 0.5]], area = 0, inUse = st.units - st.vacant;
+      for (var u = 1; u <= st.units; u++) { var f = 1; for (var v = 0; v < vol.length; v++) { if (vol[v][0] === null || u <= vol[v][0]) { f = vol[v][1]; break; } } area += rate * f * (u <= inUse ? 1 : 0.5); }
+      var weighted = inUse + st.vacant * 0.5, extra = weighted * (PK ? PK.per_unit : 0);
+      var disc = weighted && rate ? 1 - area / (weighted * rate) : 0;
+      var free = st.units <= (P.free_units || 5);
+      var raw = free ? 0 : area + extra;
+      var monthly = free ? 0 : Math.max(P.minimum, raw), annual = st.yearly ? monthly * 10 : monthly * 12;
       $('#units-out').textContent = st.units; $('#vacant-out').textContent = st.vacant; $('#unit-word').textContent = T.unit + 's';
-      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc ? ', ' + disc * 100 + '% volume discount' : '') + (PK ? ', ' + PK.label + (PK.per_unit ? ' (+KES ' + PK.per_unit + ' per ' + T.unit + ')' : '') : '');
+      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc > 0.001 ? ', ' + Math.round(disc * 100) + '% volume rate' : '') + (PK ? ', ' + PK.label + (PK.per_unit ? ' (+KES ' + PK.per_unit + ' per ' + T.unit + ')' : '') : '');
       $$('[data-pkg]', calc).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.pkg === st.pkg ? 'true' : 'false'); });
       if ($('#pkg-blurb')) $('#pkg-blurb').textContent = PK ? PK.blurb : '';
       var m = $('#monthly'), txt = 'KES ' + fmt(monthly);
       if (m.textContent && m.textContent !== txt) { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
       m.textContent = txt;
-      $('#bill').textContent = (st.yearly ? 'Billed KES ' + fmt(annual) + ' a year (2 months free)' : 'Billed monthly, KES ' + fmt(annual) + ' a year') + (raw < P.minimum ? '. Minimum applies.' : '');
+      $('#bill').textContent = free ? 'Free for up to ' + (P.free_units || 5) + ' units.' : (st.yearly ? 'Billed KES ' + fmt(annual) + ' a year (2 months free)' : 'Billed monthly, KES ' + fmt(annual) + ' a year') + (raw < P.minimum ? '. Minimum KES ' + fmt(P.minimum) + ' a month applies.' : '');
       $$('[data-type]', calc).forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.type === st.type ? 'true' : 'false'); });
       $$('[data-band]', calc).forEach(function (b) { var k = +b.dataset.band; b.setAttribute('aria-pressed', k === st.band ? 'true' : 'false'); $('.band-rate', b).textContent = 'KES ' + fmt(T.rates[k]); });
       $$('#price-table td[data-t]').forEach(function (td) { var on = +td.dataset.t === st.type && +td.dataset.b === st.band; td.innerHTML = on ? '<span class="cell-on">' + fmt(P.types[+td.dataset.t].rates[+td.dataset.b]) + '</span>' : fmt(P.types[+td.dataset.t].rates[+td.dataset.b]); });

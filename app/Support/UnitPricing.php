@@ -88,6 +88,11 @@ class UnitPricing
             $lines[] = ['month' => 'Vacant units'.($discount > 0 ? ' ('.rtrim(rtrim(number_format($discount, 1), '0'), '.').'% off)' : ''),
                 'units' => $vacant, 'rate' => $vacantRate, 'amount' => round($vacant * $vacantRate, 2)];
         }
+        // Volume rates on the area price: units counted in use first, then vacant (config packages.price_list.volume).
+        $off = self::volumeOff($inUse, $vacant, $price, $vacantRate);
+        if ($off > 0) {
+            $lines[] = ['month' => 'Volume rate (25% off units 101-500, 50% off above 500)', 'units' => 0, 'rate' => 0, 'amount' => -$off];
+        }
 
         // How the client pays (Packages): the bundle or Kila Kitu per unit, and single modules (minimum per business).
         if ($package['chosen']) {
@@ -97,13 +102,49 @@ class UnitPricing
                 $per = $package['bundle_per_unit'];
                 $lines[] = ['month' => $name.' (KES '.number_format($per).' per unit'.($vacant ? ', vacant at the vacant rate' : '').')', 'units' => 0, 'rate' => 0, 'amount' => $fee['bundle']];
             }
+            $others = array_values(array_diff($package['addons'], ['assistant']));
             if ($fee['addons'] > 0) {
-                $lines[] = ['month' => 'Single modules: '.implode(', ', array_map(fn ($m) => Modules::label($m), $package['addons']))
-                    .' (KES '.number_format($package['addon_per_unit']).' per unit'.($fee['addons_minimum'] ? ', minimum KES '.number_format(Packages::addonMinimum()).' a month' : '').')', 'units' => 0, 'rate' => 0, 'amount' => $fee['addons']];
+                $lines[] = ['month' => 'Single modules: '.implode(', ', array_map(fn ($m) => Modules::label($m), $others))
+                    .' (KES '.number_format(Packages::addonPerUnit((string) $package['key'], $others)).' per unit'.($fee['addons_minimum'] ? ', minimum KES '.number_format(Packages::addonMinimum()).' a month' : '').')', 'units' => 0, 'rate' => 0, 'amount' => $fee['addons']];
             }
+            if ($fee['ai'] > 0) {
+                $lines[] = ['month' => 'AI assistant (KES '.number_format((float) (Packages::addons()['assistant'] ?? 10)).' per unit'.($fee['ai_minimum'] ? ', minimum KES '.number_format(Packages::aiMinimum()).' a month' : '').')', 'units' => 0, 'rate' => 0, 'amount' => $fee['ai']];
+            }
+        }
+
+        // Free for small accounts; a minimum per account above that (config packages.price_list).
+        $sub = round(array_sum(array_column($lines, 'amount')), 2);
+        $free = (int) config('packages.price_list.free_units', 0);
+        $minimum = (float) config('packages.price_list.minimum', 0);
+        if ($free > 0 && $inUse + $vacant > 0 && $inUse + $vacant <= $free && $sub > 0) {
+            $lines[] = ['month' => 'Free for up to '.$free.' units', 'units' => 0, 'rate' => 0, 'amount' => -$sub];
+        } elseif ($minimum > 0 && $inUse + $vacant > $free && $sub > 0 && $sub < $minimum) {
+            $lines[] = ['month' => 'Minimum KES '.number_format($minimum).' a month per account', 'units' => 0, 'rate' => 0, 'amount' => round($minimum - $sub, 2)];
         }
 
         return ['price' => $price, 'in_use' => $inUse, 'vacant' => $vacant, 'discount' => $discount, 'vacant_rate' => $vacantRate,
             'amount' => round(array_sum(array_column($lines, 'amount')), 2), 'lines' => $lines, 'package' => $package];
+    }
+
+    /** How much the volume rates take off the area-price lines. */
+    public static function volumeOff(int $inUse, int $vacant, float $price, float $vacantRate): float
+    {
+        $bands = (array) config('packages.price_list.volume', []);
+        if (! $bands || $inUse + $vacant <= (int) ($bands[0][0] ?? PHP_INT_MAX)) {
+            return 0.0;
+        }
+        $off = 0.0;
+        for ($u = 1; $u <= $inUse + $vacant; $u++) {
+            $share = 1.0;
+            foreach ($bands as [$upTo, $f]) {
+                if ($upTo === null || $u <= $upTo) {
+                    $share = (float) $f;
+                    break;
+                }
+            }
+            $off += ($u <= $inUse ? $price : $vacantRate) * (1 - $share);
+        }
+
+        return round($off, 2);
     }
 }

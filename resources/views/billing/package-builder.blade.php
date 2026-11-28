@@ -13,12 +13,21 @@ function packageBuilder(b) {
     basePrice() { return this.price !== null ? this.price : this.priceList.types[this.type].rates[this.band]; },
     units() { return this.inUse + this.vacant > 0 ? this.inUse + this.vacant : (this.manualUnits || 0); },
     weighted() { const used = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0); return used + this.vacant * (100 - this.vacantRate) / 100; },
-    areaFee() { return this.weighted() * this.basePrice(); },
+    // Area price with volume rates (in use first, then vacant at half price).
+    areaFee() {
+      const used = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0), all = used + this.vacant, vol = this.priceList.volume || [[100, 1], [500, 0.75], [null, 0.5]];
+      let sum = 0;
+      for (let u = 1; u <= all; u++) { let f = 1; for (const [upTo, share] of vol) { if (upTo === null || u <= upTo) { f = share; break; } } sum += this.basePrice() * f * (u <= used ? 1 : (100 - this.vacantRate) / 100); }
+      return sum;
+    },
+    // Free up to N units; a minimum per account above that.
+    finish(total) { const n = this.units(); if (n > 0 && n <= (this.priceList.free_units || 0)) return 0; return Math.max(this.priceList.minimum || 0, total); },
     addonPerUnit(key, mods) { const p = this.packages[key]; return mods.filter(m => !p.modules.includes(m)).reduce((s, m) => s + (this.addons[m] || 0), 0); },
     // Single modules: KES per unit, minimum per business per month.
-    addonFee(key, mods) { const per = this.addonPerUnit(key, mods); return per > 0 ? Math.max(this.addonMinimum, this.weighted() * per) : 0; },
-    buildFee(key, mods) { return this.areaFee() + this.weighted() * this.packages[key].per_unit + this.addonFee(key, mods); },
-    allInFee() { return this.weighted() * (this.basePrice() + this.allInText.per_unit); },
+    addonFee(key, mods) { const others = mods.filter(m => m !== 'assistant'), per = this.addonPerUnit(key, others); return per > 0 ? Math.max(this.addonMinimum, this.weighted() * per) : 0; },
+    aiFee(key, mods) { return mods.includes('assistant') && !this.packages[key].modules.includes('assistant') ? Math.max(this.aiMinimum, this.weighted() * (this.addons.assistant || 10)) : 0; },
+    buildFee(key, mods) { return this.finish(this.areaFee() + this.weighted() * this.packages[key].per_unit + this.addonFee(key, mods) + this.aiFee(key, mods)); },
+    allInFee() { return this.finish(this.areaFee() + this.weighted() * this.allInText.per_unit); },
     best() {
       let best = null;
       for (const [key, p] of Object.entries(this.packages)) {
@@ -33,7 +42,7 @@ function packageBuilder(b) {
     nowTotal() {
       if (this.current.mode === 'all_in') return this.allInFee();
       if (this.current.mode === 'build') return this.buildFee(this.current.key, this.current.addons);
-      return this.areaFee();
+      return this.finish(this.areaFee());
     },
     tier() { let name = ''; for (const [price, n] of Object.entries(this.tiers)) { if (Number(price) <= this.basePrice()) name = n; } return name; },
     get nowLabel() {
@@ -50,12 +59,18 @@ function packageBuilder(b) {
       if (Math.abs(d) < 1) return 'Same as you pay now.';
       return (d > 0 ? '<span class="text-amber-700">KES ' + this.fmt(d) + ' more</span>' : '<span class="text-emerald-700">KES ' + this.fmt(-d) + ' less</span>') + ' a month than now.';
     },
-    minimumNote() { const b = this.best(); const per = this.addonPerUnit(b.key, b.addons); return this.mode === 'build' && per > 0 && this.weighted() * per < this.addonMinimum ? 'Single modules have a minimum of KES ' + this.fmt(this.addonMinimum) + ' a month per business.' : ''; },
+    minimumNote() {
+      const n = this.units(); if (n > 0 && n <= (this.priceList.free_units || 0)) return 'Free: up to ' + this.priceList.free_units + ' units cost nothing.';
+      const b = this.best(), per = this.addonPerUnit(b.key, b.addons.filter(m => m !== 'assistant'));
+      const notes = [];
+      if (this.mode === 'build' && per > 0 && this.weighted() * per < this.addonMinimum) notes.push('Single modules have a minimum of KES ' + this.fmt(this.addonMinimum) + ' a month per business.');
+      if (n > 100) notes.push('Volume rates applied: 25% off units 101 to 500, 50% off above 500.');
+      return notes.join(' ');
+    },
     aiLine() {
-      if (this.mode === 'all_in' || this.packages[this.best().key].modules.includes('assistant')) return 'AI assistant included for all ' + this.users + ' user' + (this.users > 1 ? 's' : '') + '.';
+      if (this.mode === 'all_in' || this.packages[this.best().key].modules.includes('assistant')) return 'AI assistant included.';
       const b = this.best(); if (!b.addons.includes('assistant')) return '';
-      const per = this.addonPerUnit(b.key, b.addons), share = per ? this.addonFee(b.key, b.addons) * (this.addons.assistant / per) : 0;
-      return 'AI assistant ≈ KES ' + this.fmt(share / this.users) + ' per user a month (' + this.users + ' user' + (this.users > 1 ? 's' : '') + ').';
+      return 'AI assistant: KES ' + (this.addons.assistant || 10) + ' per unit, minimum KES ' + this.fmt(this.aiMinimum) + ' a month (KES ' + this.fmt(this.aiFee(b.key, b.addons)) + ' for your units).';
     },
     allInTip() {
       const all = this.allInFee(), b = this.best();

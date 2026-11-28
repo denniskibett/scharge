@@ -53,17 +53,19 @@ class PackagesTest extends RentSchemaTestCase
 
     public function test_single_modules_have_a_minimum_per_business(): void
     {
-        $small = Packages::fee('build', 'essentials', ['assistant'], 10, 0);
-        $this->assertSame(2000.0, $small['addons'], '10 units x KES 10 is under the minimum');
+        $small = Packages::fee('build', 'essentials', ['gate'], 10, 0);
+        $this->assertSame(2000.0, $small['addons'], '10 units x KES 15 is under the KES 2,000 minimum');
         $this->assertTrue($small['addons_minimum']);
-        $big = Packages::fee('build', 'essentials', ['assistant'], 400, 0);
-        $this->assertSame(4000.0, $big['addons'], '400 units x KES 10 is over it');
-        $this->assertSame(0.0, Packages::fee('build', 'complete', ['assistant'], 10, 0)['addons'], 'AI is in Kamili: no add-on');
+        $this->assertSame(6000.0, Packages::fee('build', 'essentials', ['gate'], 400, 0)['addons'], '400 units x KES 15 is over it');
+        $ai = Packages::fee('build', 'essentials', ['assistant'], 10, 0);
+        $this->assertSame([0.0, 500.0, true], [$ai['addons'], $ai['ai'], $ai['ai_minimum']], 'AI on its own: KES 500 minimum, not 2,000');
+        $this->assertSame(0.0, Packages::fee('build', 'complete', ['assistant'], 10, 0)['ai'], 'AI is in Kamili: no charge');
     }
 
     public function test_jenga_yako_switches_the_modules_and_the_next_bill_carries_bundle_and_modules(): void
     {
         Mail::fake();
+        config(['packages.price_list.free_units' => 0, 'packages.price_list.minimum' => 0]); // two test units: look at the package lines alone
         $company = Company::find($this->co);
         $before = UnitPricing::month($this->co, 100);
         $this->assertCount(1, $before['lines'], 'nothing chosen: area price only');
@@ -85,6 +87,7 @@ class PackagesTest extends RentSchemaTestCase
     public function test_kila_kitu_is_the_area_price_plus_60_with_everything(): void
     {
         Mail::fake();
+        config(['packages.price_list.free_units' => 0, 'packages.price_list.minimum' => 0]);
         Packages::save(Company::find($this->co), 'all_in', null, [], null);
         Modules::flush();
         foreach (Packages::choosable() as $m) {
@@ -110,5 +113,23 @@ class PackagesTest extends RentSchemaTestCase
         $this->actingAs($make('caretaker'))->post('/billing/package', ['mode' => 'build', 'modules' => ['rent_automation']])->assertForbidden();
         $this->actingAs($make('admin'))->post('/billing/package', ['mode' => 'build', 'modules' => Packages::all()['growth']['modules']])->assertRedirect(route('billing.index'));
         $this->assertSame('growth', Packages::forCompany($this->co)['key']);
+    }
+
+    public function test_volume_rates_free_small_accounts_and_a_minimum_per_account(): void
+    {
+        // 200 units at KES 150: 100 full + 100 at 75% = 26,250 instead of 30,000
+        $this->assertSame(3750.0, UnitPricing::volumeOff(200, 0, 150, 75));
+        // 600 units at KES 40: 100 full, 400 at 75%, 100 at 50% = 4,000 + 12,000 + 2,000 = 18,000 (off 6,000 of 24,000)
+        $this->assertSame(6000.0, UnitPricing::volumeOff(600, 0, 40, 20));
+        $this->assertSame(0.0, UnitPricing::volumeOff(100, 0, 150, 75), 'no discount up to 100 units');
+
+        $two = UnitPricing::month($this->co, 100);   // 2 units: free
+        $this->assertSame(0.0, $two['amount']);
+        $this->assertSame('Free for up to 5 units', end($two['lines'])['month']);
+
+        config(['packages.price_list.free_units' => 1]);
+        $min = UnitPricing::month($this->co, 100);   // 2 units x 100 = 200: lifted to the account minimum
+        $this->assertSame(1000.0, $min['amount']);
+        $this->assertStringContainsString('Minimum KES 1,000 a month per account', end($min['lines'])['month']);
     }
 }
