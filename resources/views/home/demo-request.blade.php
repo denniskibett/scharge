@@ -160,7 +160,21 @@
                     <label class="dr-chip"><input type="radio" name="package" value="all_in" data-per-unit="" @checked($val('package') === 'all_in')> <span><b>{{ config('packages.all_in.label') }}</b> everything<br><span class="muted small">One all-in price per unit</span></span></label>
                     <label class="dr-chip"><input type="radio" name="package" value="unsure" data-per-unit="" @checked($val('package') === 'unsure')> <span><b>Not sure yet</b><br><span class="muted small">We'll suggest one in the demo</span></span></label>
                 </div>
-                <p class="small" id="dr-pkg-est" style="margin:8px 0 0"></p>
+                <div class="dr-grid" style="margin-top:10px">
+                    <label class="dr-field">Property type
+                        <select name="price_type" id="dr-ptype">@foreach (config('packages.price_list.types') as $ti => $t)<option value="{{ $ti }}" @selected((string) $val('price_type', '0') === (string) $ti)>{{ $t['name'] }}</option>@endforeach</select></label>
+                    <label class="dr-field">Area
+                        <select name="price_band" id="dr-pband">@foreach (config('packages.price_list.bands') as $bi => $bd)<option value="{{ $bi }}" @selected((string) $val('price_band', (string) (count(config('packages.price_list.bands')) - 1)) === (string) $bi)>{{ $bd['name'] }} ({{ \Illuminate\Support\Str::after($bd['eg'], 'e.g. ') }})</option>@endforeach</select></label>
+                    <label class="dr-field">How many are vacant now? <span class="muted" style="font-weight:400">(optional)</span>
+                        <input name="vacant_units" id="dr-vacant" type="number" min="0" max="100000" value="{{ $val('vacant_units') }}" inputmode="numeric" placeholder="0"></label>
+                </div>
+                <div id="dr-price" class="dr-company" style="border-style:solid;margin-top:10px;display:none">
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end">
+                        <div><span class="muted small">Your estimate</span><br><b id="dr-price-pkg"></b><br><span class="small muted" id="dr-price-rate"></span></div>
+                        <div style="text-align:right"><b id="dr-price-now" style="font-size:1.4rem"></b><br><span class="small muted" id="dr-price-now-note"></span><br><span class="small" id="dr-price-max"></span></div>
+                    </div>
+                    <p class="small muted" id="dr-price-tip" style="margin:8px 0 0"></p>
+                </div>
             </fieldset>
         </div>
 
@@ -260,16 +274,39 @@
   show(current, false);
 })();
 
-  // How would you like to pay: + KES per unit x the units they entered
+  // Price builder on the demo form: the same rules as billing (config packages): area price by type and area, volume
+  // rates, free up to N units, a minimum per account, vacant at half price; a bundle or Kila Kitu per unit on top.
   (function () {
-    var out = document.getElementById('dr-pkg-est');
-    if (!out) return;
+    var P = {!! json_encode(['price_list' => config('packages.price_list'), 'packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'per_unit' => $p['per_unit']]), 'all_in' => config('packages.all_in.per_unit'), 'all_in_label' => config('packages.all_in.label')], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
+    var box = document.getElementById('dr-price');
+    if (!box) return;
+    var fmt = function (n) { return 'KES ' + Math.round(n).toLocaleString('en-KE'); };
+    function fee(rate, perUnit, inUse, vacant) {
+      var vol = P.price_list.volume || [[100, 1]], all = inUse + vacant, area = 0;
+      for (var u = 1; u <= all; u++) { var f = 1; for (var i = 0; i < vol.length; i++) { if (vol[i][0] === null || u <= vol[i][0]) { f = vol[i][1]; break; } } area += rate * f * (u <= inUse ? 1 : 0.5); }
+      var total = area + (inUse + vacant * 0.5) * perUnit;
+      if (all > 0 && all <= (P.price_list.free_units || 0)) return 0;
+      return Math.max(P.price_list.minimum || 0, total);
+    }
     function upd() {
-      var r = document.querySelector('input[name="package"]:checked');
-      var units = parseInt((document.getElementById('dr-sum') || {}).textContent || '0', 10) || 0;
-      if (!r || r.dataset.perUnit === '') { out.textContent = ''; return; }
-      var x = parseInt(r.dataset.perUnit, 10) || 0;
-      out.textContent = x ? '+ KES ' + x + ' × ' + units + ' units = KES ' + (x * units).toLocaleString('en-KE') + ' a month on top of your area price.' : 'Included in your area price.';
+      var units = parseInt((document.getElementById('dr-sum') || {}).textContent.replace(/[^0-9]/g, '') || '0', 10) || 0;
+      var t = P.price_list.types[+document.getElementById('dr-ptype').value] || P.price_list.types[0];
+      var rate = t.rates[+document.getElementById('dr-pband').value] || 0;
+      var vacant = Math.min(units, Math.max(0, parseInt(document.getElementById('dr-vacant').value || '0', 10) || 0)), inUse = units - vacant;
+      var r = document.querySelector('input[name="package"]:checked'), key = r ? r.value : 'essentials';
+      if (key === 'unsure') key = 'essentials';
+      var per = key === 'all_in' ? P.all_in : (P.packages[key] ? P.packages[key].per_unit : 0);
+      var label = key === 'all_in' ? P.all_in_label + ' (everything)' : (P.packages[key] ? P.packages[key].label : 'Msingi');
+      if (!units) { box.style.display = 'none'; return; }
+      box.style.display = '';
+      var now = fee(rate, per, inUse, vacant), max = fee(rate, per, units, 0);
+      document.getElementById('dr-price-pkg').textContent = label + ' · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
+      document.getElementById('dr-price-rate').textContent = fmt(rate) + ' per ' + t.unit + ' a month for your area' + (per ? ' + ' + fmt(per) + ' for ' + label : '');
+      document.getElementById('dr-price-now').textContent = now ? fmt(now) + ' a month' : 'Free';
+      document.getElementById('dr-price-now-note').textContent = now ? (vacant ? 'now, with ' + vacant + ' vacant at half price' : 'a month') : 'up to ' + P.price_list.free_units + ' ' + t.unit + 's cost nothing';
+      document.getElementById('dr-price-max').textContent = vacant && max ? 'The most you would pay, with every ' + t.unit + ' let: ' + fmt(max) : '';
+      var all = fee(rate, P.all_in, inUse, vacant);
+      document.getElementById('dr-price-tip').textContent = (units > 100 ? 'Lower rates applied above 100 ' + t.unit + 's. ' : '') + (key !== 'all_in' && per < P.all_in ? 'Everything, AI included (' + P.all_in_label + '): ' + fmt(all) + ' a month.' : '') + ' Your account manager confirms your price in the demo; no setup fee.';
     }
     document.addEventListener('change', upd); document.addEventListener('input', upd); upd();
   })();

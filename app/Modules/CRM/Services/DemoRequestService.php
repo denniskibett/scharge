@@ -187,6 +187,7 @@ class DemoRequestService
                 'mix' => $mix,
                 'property_class' => self::propertyClass($mix),
                 'billing_now' => $data['billing_now'] ?? null, 'package' => $data['package'] ?? null,
+                'price_type' => $data['price_type'] ?? null, 'price_band' => $data['price_band'] ?? null, 'vacant_units' => $data['vacant_units'] ?? null,
                 'contact' => ['date' => $data['contact_date'], 'window' => $data['contact_window'], 'channel' => $data['channel']],
                 'project_type' => self::ROLES[$data['role']] ?? null,
             ];
