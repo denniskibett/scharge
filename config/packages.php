@@ -54,11 +54,16 @@ return [
         'assistant' => 10,
     ],
 
-    // Kila Kitu: the old plans (subscription_plans, by id) offered as all-in tiers, everything in scharge included.
+    // Kila Kitu: everything in scharge, the client's own area price + KES 60 per unit. Cheaper than Jina Lako (+90) or
+    // Kamili with add-ons (+100), dearer than Kukua or Kamili, so the bundles look cheap and Kila Kitu is the best deal
+    // for everything. The original plan names label the tier that matches the area price.
     'all_in' => [
-        'label' => 'Kila Kitu', 'en' => 'All-in',
-        'blurb' => 'Everything in scharge at one price per unit, like our original plans. No add-ons to think about.',
+        'label' => 'Kila Kitu', 'en' => 'All-in', 'per_unit' => 60,
+        'blurb' => 'Everything in scharge, AI included, at your area price plus KES 60 a unit. The best deal if you want it all.',
     ],
+
+    // Single modules (add-ons, AI included) cost KES per unit with a minimum per business per month; AI is shown per user.
+    'addon_minimum' => 2000,
 
     // What each kind of client is offered first (companies.kind; hotels and commercial come from their CRM class).
     'recommended' => [

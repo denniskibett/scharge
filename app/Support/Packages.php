@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * How a client pays (config/packages.php), both in KES per unit per month:
- *   build   (Jenga Yako): base price per unit (Msingi included) + a bundle (Kukua, Kamili, Jina Lako) and/or single
- *           modules, each a fixed KES per unit on top.
- *   all_in  (Kila Kitu): one of the old plans, everything included, at that plan's price per unit.
+ * How a client pays (config/packages.php), per unit per month on top of their area price:
+ *   build   (Jenga Yako): a bundle (Msingi +0, Kukua +30, Kamili +50, Jina Lako +90 per unit) and/or single modules.
+ *           Single modules (AI included) cost KES per unit with a minimum per business per month (addon_minimum).
+ *   all_in  (Kila Kitu): everything, area price + KES 60 per unit; the original plan names label the matching tier.
  * Saving switches the modules (Modules::set) and the fee follows from the next bill (UnitPricing::month). The account
  * manager is told about every change.
  *
- * State: companies.crm_profile.package = {mode, key, addons[], plan_id, changed_at, changed_by, history[]}. A company
- * that never chose keeps what it has today (every module, its base price) until it does.
+ * State: companies.crm_profile.package = {mode, key, addons[], changed_at, changed_by, history[]}. A company that never
+ * chose keeps what it has today (every module, its area price) until it does.
  */
 class Packages
 {
@@ -30,6 +30,16 @@ class Packages
         return (array) config('packages.addons', []);
     }
 
+    public static function allInPerUnit(): float
+    {
+        return (float) config('packages.all_in.per_unit', 60);
+    }
+
+    public static function addonMinimum(): float
+    {
+        return (float) config('packages.addon_minimum', 2000);
+    }
+
     /** The modules a client can choose between (everything that is not core). */
     public static function choosable(): array
     {
@@ -38,44 +48,56 @@ class Packages
         return array_values(array_intersect(Modules::paid(), array_unique($offered)));
     }
 
-    /** Kila Kitu tiers: the old plans, everything included. @return array<int, array{name: string, per_unit: float}> */
-    public static function allInPlans(): array
+    /** The original plan name for an area price (the Kila Kitu tier label), e.g. KES 40 = Economy Residential. */
+    public static function tierName(float $areaPrice): ?string
     {
-        if (! Schema::hasTable('subscription_plans')) {
-            return [];
-        }
-        $q = DB::table('subscription_plans')->whereNotNull('price_per_unit')->where('price_per_unit', '>', 0);
-        if (Schema::hasColumn('subscription_plans', 'is_active')) {
-            $q->where('is_active', 1);
+        if (! Schema::hasTable('subscription_plans') || ! Schema::hasColumn('subscription_plans', 'price_per_unit')) {
+            return null;
         }
 
-        return $q->orderBy('price_per_unit')->get(['id', 'name', 'price_per_unit'])
-            ->mapWithKeys(fn ($p) => [(int) $p->id => ['name' => $p->name, 'per_unit' => (float) $p->price_per_unit]])->all();
+        return DB::table('subscription_plans')->where('price_per_unit', '<=', $areaPrice)->where('price_per_unit', '>', 0)
+            ->orderByDesc('price_per_unit')->value('name');
     }
 
-    /** KES per unit on top of the base for a bundle plus single modules. */
-    public static function extra(string $key, array $addons): float
+    /** KES per unit of single modules not in this bundle. */
+    public static function addonPerUnit(string $key, array $addons): float
     {
-        $pkg = self::all()[$key] ?? null;
-        if (! $pkg) {
-            return 0.0;
-        }
+        $pkg = self::all()[$key] ?? ['modules' => []];
 
-        return (float) $pkg['per_unit'] + array_sum(array_map(fn ($m) => in_array($m, $pkg['modules'], true) ? 0 : (float) (self::addons()[$m] ?? 0), array_unique($addons)));
+        return (float) array_sum(array_map(fn ($m) => in_array($m, $pkg['modules'], true) ? 0 : (float) (self::addons()[$m] ?? 0), array_unique($addons)));
     }
 
     /**
-     * @return array{mode: ?string, key: ?string, addons: array<string>, plan_id: ?int, plan: ?array, modules: array<string>, extra: float, chosen: bool}
+     * What a choice adds to the area-price fee, in KES a month, for these units (vacant units at the vacant rate).
+     *
+     * @return array{bundle: float, addons: float, addons_minimum: bool, total: float}
+     */
+    public static function fee(string $mode, ?string $key, array $addons, int $inUse, int $vacant, float $vacantDiscount = 50): array
+    {
+        $weighted = $inUse + $vacant * (100 - $vacantDiscount) / 100;
+        if ($mode === 'all_in') {
+            $b = round($weighted * self::allInPerUnit(), 2);
+
+            return ['bundle' => $b, 'addons' => 0.0, 'addons_minimum' => false, 'total' => $b];
+        }
+        $bundle = round($weighted * (float) (self::all()[$key]['per_unit'] ?? 0), 2);
+        $per = self::addonPerUnit((string) $key, $addons);
+        $raw = round($weighted * $per, 2);
+        $add = $per > 0 ? max(self::addonMinimum(), $raw) : 0.0;
+
+        return ['bundle' => $bundle, 'addons' => $add, 'addons_minimum' => $per > 0 && $raw < self::addonMinimum(), 'total' => $bundle + $add];
+    }
+
+    /**
+     * @return array{mode: ?string, key: ?string, addons: array<string>, modules: array<string>, bundle_per_unit: float, addon_per_unit: float, chosen: bool}
      */
     public static function forCompany(int $companyId): array
     {
         $profile = json_decode((string) DB::table('companies')->where('id', $companyId)->value('crm_profile'), true) ?: [];
         $saved = (array) ($profile['package'] ?? []);
-        $none = ['mode' => null, 'key' => null, 'addons' => [], 'plan_id' => null, 'plan' => null, 'modules' => Modules::paid(), 'extra' => 0.0, 'chosen' => false];
+        $none = ['mode' => null, 'key' => null, 'addons' => [], 'modules' => Modules::paid(), 'bundle_per_unit' => 0.0, 'addon_per_unit' => 0.0, 'chosen' => false];
         if (($saved['mode'] ?? null) === 'all_in') {
-            $plan = Schema::hasTable('subscription_plans') ? DB::table('subscription_plans')->where('id', (int) ($saved['plan_id'] ?? 0))->first(['id', 'name', 'price_per_unit']) : null;
-
-            return $plan ? array_merge($none, ['mode' => 'all_in', 'plan_id' => (int) $plan->id, 'plan' => ['name' => $plan->name, 'per_unit' => (float) $plan->price_per_unit], 'chosen' => true]) : $none;
+            return array_merge($none, ['mode' => 'all_in', 'bundle_per_unit' => self::allInPerUnit(), 'chosen' => true]);
         }
         if (empty($saved['key']) || ! isset(self::all()[$saved['key']])) {
             return $none;
@@ -83,11 +105,12 @@ class Packages
         $addons = array_values(array_diff((array) ($saved['addons'] ?? []), self::all()[$saved['key']]['modules']));
 
         return array_merge($none, ['mode' => 'build', 'key' => $saved['key'], 'addons' => $addons,
-            'modules' => array_values(array_unique(array_merge(self::all()[$saved['key']]['modules'], $addons))), 'extra' => self::extra($saved['key'], $addons), 'chosen' => true]);
+            'modules' => array_values(array_unique(array_merge(self::all()[$saved['key']]['modules'], $addons))),
+            'bundle_per_unit' => (float) self::all()[$saved['key']]['per_unit'], 'addon_per_unit' => self::addonPerUnit($saved['key'], $addons), 'chosen' => true]);
     }
 
-    /** The cheapest bundle plus single modules that gives these modules. @return array{key: string, addons: array<string>, extra: float} */
-    public static function cheapest(array $modules): array
+    /** The cheapest way to get these modules for these units: a bundle plus single modules, or Kila Kitu. */
+    public static function cheapest(array $modules, int $inUse, int $vacant = 0): array
     {
         $best = null;
         foreach (self::all() as $key => $pkg) {
@@ -95,13 +118,17 @@ class Packages
             if (array_diff($missing, array_keys(self::addons()))) {
                 continue;
             }
-            $x = self::extra($key, $missing);
-            if (! $best || $x < $best['extra']) {
-                $best = ['key' => $key, 'addons' => $missing, 'extra' => $x];
+            $f = self::fee('build', $key, $missing, $inUse, $vacant)['total'];
+            if (! $best || $f < $best['fee']) {
+                $best = ['mode' => 'build', 'key' => $key, 'addons' => $missing, 'fee' => $f];
             }
         }
+        $all = self::fee('all_in', null, [], $inUse, $vacant)['total'];
+        if (! $best || $all < $best['fee']) {
+            $best = ['mode' => 'all_in', 'key' => null, 'addons' => [], 'fee' => $all];
+        }
 
-        return $best ?? ['key' => 'white_label', 'addons' => [], 'extra' => (float) (self::all()['white_label']['per_unit'] ?? 90)];
+        return $best;
     }
 
     /** The bundle offered first to this kind of client. */
@@ -120,7 +147,7 @@ class Packages
     public static function label(array $s): string
     {
         if (($s['mode'] ?? null) === 'all_in') {
-            return config('packages.all_in.label', 'Kila Kitu').' ('.($s['plan']['name'] ?? '').', KES '.number_format((float) ($s['plan']['per_unit'] ?? 0)).' per unit)';
+            return config('packages.all_in.label', 'Kila Kitu').' (everything, +KES '.number_format(self::allInPerUnit()).' a unit)';
         }
         if (empty($s['key'])) {
             return 'every module (nothing chosen yet)';
@@ -130,21 +157,21 @@ class Packages
     }
 
     /** Save the choice: modules on or off now, the new fee from the next bill, the account manager told. */
-    public static function save(Company $company, string $mode, ?string $key, array $addons, ?int $planId, ?int $userId): array
+    public static function save(Company $company, string $mode, ?string $key, array $addons, ?int $userId): array
     {
         abort_unless(in_array($mode, ['build', 'all_in'], true), 422, 'Choose Jenga Yako or Kila Kitu.');
         if ($mode === 'all_in') {
-            abort_unless($planId && isset(self::allInPlans()[$planId]), 422, 'Pick a Kila Kitu plan.');
             $modules = self::choosable();
-            $record = ['mode' => 'all_in', 'plan_id' => $planId];
+            $record = ['mode' => 'all_in'];
+            $note = config('packages.all_in.label');
         } else {
             abort_unless($key && isset(self::all()[$key]), 422, 'Unknown bundle.');
             $addons = array_values(array_diff(array_intersect(array_unique($addons), array_keys(self::addons())), self::all()[$key]['modules']));
             $modules = array_values(array_unique(array_merge(self::all()[$key]['modules'], $addons)));
             $record = ['mode' => 'build', 'key' => $key, 'addons' => $addons];
+            $note = self::all()[$key]['label'];
         }
         $before = self::forCompany($company->id);
-        $note = $mode === 'all_in' ? config('packages.all_in.label') : self::all()[$key]['label'];
         foreach (self::choosable() as $m) {
             $want = in_array($m, $modules, true) ? 'on' : 'off';
             $st = Modules::states($company->id)[$m] ?? [];
@@ -155,7 +182,7 @@ class Packages
         $profile = $company->fresh()->crm_profile ?? [];
         $history = (array) ($profile['package']['history'] ?? []);
         if ($before['chosen']) {
-            $history[] = array_intersect_key($before, array_flip(['mode', 'key', 'addons', 'plan_id'])) + ['until' => now()->toDateTimeString()];
+            $history[] = array_intersect_key($before, array_flip(['mode', 'key', 'addons'])) + ['until' => now()->toDateTimeString()];
         }
         $profile['package'] = $record + ['changed_at' => now()->toDateTimeString(), 'changed_by' => $userId, 'history' => array_slice($history, -20)];
         $company->forceFill(['crm_profile' => $profile])->saveQuietly();
@@ -169,8 +196,7 @@ class Packages
     private static function tell(Company $company, array $before, array $after, ?int $userId): void
     {
         $who = $userId ? (DB::table('users')->where('id', $userId)->value('name') ?? 'Someone') : 'Someone';
-        $text = $who.' changed how '.$company->name.' pays: from '.self::label($before).' to '.self::label($after)
-            .($after['mode'] === 'build' && $after['extra'] > 0 ? ' (+KES '.number_format($after['extra']).' per unit on the base price)' : '').'. The new fee applies from the next bill.';
+        $text = $who.' changed how '.$company->name.' pays: from '.self::label($before).' to '.self::label($after).'. The new fee applies from the next bill.';
         app(\App\Modules\CRM\Services\ContactService::class)->log($company, 'note', 'Package changed: '.self::label($after), $text, [], null, $userId);
         $manager = $company->owner_id ? \App\Models\User::find($company->owner_id) : null;
         if ($manager && $manager->mailboxes()) {

@@ -33,8 +33,11 @@ class PackageController extends Controller
             'vacant' => $counts['vacant'],
             'expected' => (int) ($company?->crm_profile['estimated_units'] ?? 0),
             'vacantRate' => 50,
-            'allIn' => Packages::allInPlans(),
             'allInText' => config('packages.all_in'),
+            'addonMinimum' => Packages::addonMinimum(),
+            'users' => max(1, (int) \Illuminate\Support\Facades\DB::table('users')->where('company_id', $companyId)->count()),
+            'tiers' => \Illuminate\Support\Facades\Schema::hasColumn('subscription_plans', 'price_per_unit')
+                ? \Illuminate\Support\Facades\DB::table('subscription_plans')->where('price_per_unit', '>', 0)->orderBy('price_per_unit')->pluck('name', 'price_per_unit')->all() : [],
             // African pricing: bills are in KES; clients outside Kenya also see their own currency.
             'currency' => $cur = \App\Support\Currency::forCompany($companyId),
             'fx' => $cur !== 'KES' ? (float) (\App\Support\FxRates::rate('KES', $cur) ?? 0) : 1.0,
@@ -50,14 +53,26 @@ class PackageController extends Controller
         $data = $request->validate([
             'mode' => ['required', Rule::in(['build', 'all_in'])],
             'modules' => ['array'], 'modules.*' => [Rule::in(Packages::choosable())],
-            'plan_id' => ['nullable', 'required_if:mode,all_in', 'integer', Rule::in(array_keys(Packages::allInPlans()))],
         ]);
         $company = Company::findOrFail($companyId);
         if ($data['mode'] === 'all_in') {
-            $after = Packages::save($company, 'all_in', null, [], (int) $data['plan_id'], $user->id);
+            $after = Packages::save($company, 'all_in', null, [], $user->id);
         } else {
-            $best = Packages::cheapest(array_values(array_unique($data['modules'] ?? [])));
-            $after = Packages::save($company, 'build', $best['key'], $best['addons'], null, $user->id);
+            // The cheapest bundle plus single modules for what they ticked (Kila Kitu is offered separately).
+            $counts = UnitPricing::unitCounts($companyId);
+            $wanted = array_values(array_unique($data['modules'] ?? []));
+            $best = null;
+            foreach (Packages::all() as $key => $pkg) {
+                $missing = array_values(array_diff($wanted, $pkg['modules']));
+                if (array_diff($missing, array_keys(Packages::addons()))) {
+                    continue;
+                }
+                $f = Packages::fee('build', $key, $missing, max(1, $counts['in_use']), $counts['vacant'])['total'];
+                if (! $best || $f < $best[2]) {
+                    $best = [$key, $missing, $f];
+                }
+            }
+            $after = Packages::save($company, 'build', $best[0], $best[1], $user->id);
         }
 
         return redirect()->route('billing.index')->with('success', 'Sawa! You are now on '.Packages::label($after).'. Your modules are ready to use, and the new fee applies from your next bill.');

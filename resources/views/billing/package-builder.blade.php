@@ -5,7 +5,6 @@ function packageBuilder(b) {
   return {
     ...b,
     mode: b.current.mode === 'all_in' ? 'all_in' : 'build',
-    planId: b.current.plan_id || Number(Object.keys(b.allIn)[0] || 0),
     type: 0, band: 3, manualUnits: b.expected || 10,
     selected: [...(b.current.mode === 'build' ? b.current.modules : b.packages[b.recommended].modules)].filter(m => b.modules[m]),
     fmt(n) { return Math.round(n).toLocaleString('en-KE'); },
@@ -13,31 +12,37 @@ function packageBuilder(b) {
     unitWord(one) { const u = this.price === null ? this.priceList.types[this.type].unit : 'unit'; return one || this.units() === 1 ? u : u + 's'; },
     basePrice() { return this.price !== null ? this.price : this.priceList.types[this.type].rates[this.band]; },
     units() { return this.inUse + this.vacant > 0 ? this.inUse + this.vacant : (this.manualUnits || 0); },
-    used() { return this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0); },
-    // Vacant units pay the vacant rate on everything per unit.
-    fee(perUnit) { return this.used() * perUnit + this.vacant * perUnit * (100 - this.vacantRate) / 100; },
-    extra(key, mods) { const p = this.packages[key]; return p.per_unit + mods.filter(m => !p.modules.includes(m)).reduce((s, m) => s + (this.addons[m] || 0), 0); },
+    weighted() { const used = this.inUse + this.vacant > 0 ? this.inUse : (this.manualUnits || 0); return used + this.vacant * (100 - this.vacantRate) / 100; },
+    areaFee() { return this.weighted() * this.basePrice(); },
+    addonPerUnit(key, mods) { const p = this.packages[key]; return mods.filter(m => !p.modules.includes(m)).reduce((s, m) => s + (this.addons[m] || 0), 0); },
+    // Single modules: KES per unit, minimum per business per month.
+    addonFee(key, mods) { const per = this.addonPerUnit(key, mods); return per > 0 ? Math.max(this.addonMinimum, this.weighted() * per) : 0; },
+    buildFee(key, mods) { return this.areaFee() + this.weighted() * this.packages[key].per_unit + this.addonFee(key, mods); },
+    allInFee() { return this.weighted() * (this.basePrice() + this.allInText.per_unit); },
     best() {
       let best = null;
       for (const [key, p] of Object.entries(this.packages)) {
         const missing = this.selected.filter(m => !p.modules.includes(m));
         if (missing.some(m => this.addons[m] === undefined)) continue;
-        const x = this.extra(key, missing);
-        if (!best || x < best.extra) best = { key, addons: missing, extra: x };
+        const f = this.buildFee(key, missing);
+        if (!best || f < best.fee) best = { key, addons: missing, fee: f };
       }
-      return best || { key: 'white_label', addons: [], extra: this.packages.white_label.per_unit };
+      return best || { key: 'white_label', addons: [], fee: this.buildFee('white_label', []) };
     },
-    perUnit() { return this.mode === 'all_in' ? (this.allIn[this.planId]?.per_unit || 0) : this.basePrice() + this.best().extra; },
-    total() { return this.fee(this.perUnit()); },
-    nowPerUnit() { return this.current.mode === 'all_in' ? this.current.plan.per_unit : this.basePrice() + (this.current.mode === 'build' ? this.current.extra : 0); },
-    nowTotal() { return this.fee(this.nowPerUnit()); },
+    total() { return this.mode === 'all_in' ? this.allInFee() : this.best().fee; },
+    nowTotal() {
+      if (this.current.mode === 'all_in') return this.allInFee();
+      if (this.current.mode === 'build') return this.buildFee(this.current.key, this.current.addons);
+      return this.areaFee();
+    },
+    tier() { let name = ''; for (const [price, n] of Object.entries(this.tiers)) { if (Number(price) <= this.basePrice()) name = n; } return name; },
     get nowLabel() {
-      if (this.current.mode === 'all_in') return this.allInText.label + ' · ' + this.current.plan.name;
+      if (this.current.mode === 'all_in') return this.allInText.label + ' · everything';
       if (this.current.mode === 'build') return this.packages[this.current.key].label + (this.current.addons.length ? ' + ' + this.current.addons.length + ' module' + (this.current.addons.length > 1 ? 's' : '') : '');
       return 'Every module (nothing chosen yet)';
     },
     choiceLabel() {
-      if (this.mode === 'all_in') return this.allInText.label + ' · ' + (this.allIn[this.planId]?.name || '');
+      if (this.mode === 'all_in') return this.allInText.label + ' · everything' + (this.tier() ? ' (' + this.tier() + ')' : '');
       const b = this.best(); return this.packages[b.key].label + (b.addons.length ? ' + ' + b.addons.map(m => this.modules[m].label).join(', ') : '');
     },
     changeLine() {
@@ -45,12 +50,17 @@ function packageBuilder(b) {
       if (Math.abs(d) < 1) return 'Same as you pay now.';
       return (d > 0 ? '<span class="text-amber-700">KES ' + this.fmt(d) + ' more</span>' : '<span class="text-emerald-700">KES ' + this.fmt(-d) + ' less</span>') + ' a month than now.';
     },
+    minimumNote() { const b = this.best(); const per = this.addonPerUnit(b.key, b.addons); return this.mode === 'build' && per > 0 && this.weighted() * per < this.addonMinimum ? 'Single modules have a minimum of KES ' + this.fmt(this.addonMinimum) + ' a month per business.' : ''; },
+    aiLine() {
+      if (this.mode === 'all_in' || this.packages[this.best().key].modules.includes('assistant')) return 'AI assistant included for all ' + this.users + ' user' + (this.users > 1 ? 's' : '') + '.';
+      const b = this.best(); if (!b.addons.includes('assistant')) return '';
+      const per = this.addonPerUnit(b.key, b.addons), share = per ? this.addonFee(b.key, b.addons) * (this.addons.assistant / per) : 0;
+      return 'AI assistant ≈ KES ' + this.fmt(share / this.users) + ' per user a month (' + this.users + ' user' + (this.users > 1 ? 's' : '') + ').';
+    },
     allInTip() {
-      // Is Kila Kitu or Jenga Yako cheaper for this client?
-      const build = this.fee(this.basePrice() + this.best().extra), all = this.fee(this.allIn[this.planId]?.per_unit || 0);
-      if (!all) return '';
-      return this.mode === 'build' && all < build ? 'Tip: ' + this.allInText.label + ' (' + this.allIn[this.planId].name + ') gives you everything for KES ' + this.fmt(build - all) + ' less.'
-           : (this.mode === 'all_in' && build < all ? 'Tip: building only what you need (' + this.packages[this.best().key].label + ') would save KES ' + this.fmt(all - build) + ' a month.' : '');
+      const all = this.allInFee(), b = this.best();
+      if (this.mode === 'build' && b.addons.length + (this.packages[b.key].modules.length) >= 10 && all < b.fee) return 'Tip: ' + this.allInText.label + ' gives you everything, AI included, for KES ' + this.fmt(b.fee - all) + ' less.';
+      return '';
     },
     inBundles(m) { return Object.values(this.packages).filter(p => p.modules.includes(m)).map(p => p.label).join(', '); },
     nowModules() { return this.current.modules.filter(m => this.modules[m]); },
@@ -59,7 +69,7 @@ function packageBuilder(b) {
     turningOff() { return this.nowModules().filter(m => !this.wantModules().includes(m)); },
     changed() {
       if (!this.current.chosen || this.mode !== this.current.mode) return true;
-      if (this.mode === 'all_in') return this.planId !== this.current.plan_id;
+      if (this.mode === 'all_in') return false;
       const b = this.best(); return b.key !== this.current.key || [...b.addons].sort().join() !== [...this.current.addons].sort().join();
     },
     pick(key) { this.mode = 'build'; this.selected = [...this.packages[key].modules].filter(m => this.modules[m]); },
@@ -77,7 +87,7 @@ function packageBuilder(b) {
 
   <div class="mt-4 inline-flex rounded-xl bg-gray-100 p-1 text-sm dark:bg-gray-900" role="tablist">
     <button type="button" @click="mode = 'build'" :class="mode === 'build' ? 'bg-white shadow-sm dark:bg-gray-800' : ''" class="rounded-lg px-4 py-1.5 font-medium text-gray-800 dark:text-white/90">Jenga Yako · build your own</button>
-    <button type="button" @click="mode = 'all_in'" :class="mode === 'all_in' ? 'bg-white shadow-sm dark:bg-gray-800' : ''" class="rounded-lg px-4 py-1.5 font-medium text-gray-800 dark:text-white/90" x-show="Object.keys(allIn).length">Kila Kitu · everything</button>
+    <button type="button" @click="mode = 'all_in'" :class="mode === 'all_in' ? 'bg-white shadow-sm dark:bg-gray-800' : ''" class="rounded-lg px-4 py-1.5 font-medium text-gray-800 dark:text-white/90">Kila Kitu · everything</button>
   </div>
 
   <template x-if="price === null && mode === 'build'">
@@ -105,7 +115,7 @@ function packageBuilder(b) {
             <span x-show="key === recommended" class="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-500/15">For you</span>
           </div>
           <div class="mt-1 text-sm font-medium text-gray-700 dark:text-gray-200" x-text="p.per_unit ? '+ KES ' + p.per_unit + ' per unit' : 'Included in the base'"></div>
-          <div class="text-lg font-semibold text-gray-800 dark:text-white/90" x-text="'KES ' + fmt(fee(basePrice() + p.per_unit))"></div>
+          <div class="text-lg font-semibold text-gray-800 dark:text-white/90" x-text="'KES ' + fmt(buildFee(key, []))"></div>
           <div class="text-xs text-gray-500">a month for your units</div>
           <p class="mt-2 text-xs text-gray-600 dark:text-gray-400" x-text="p.blurb"></p>
         </button>
@@ -120,7 +130,7 @@ function packageBuilder(b) {
           <span class="min-w-0">
             <span class="block text-sm font-medium text-gray-800 dark:text-white/90" x-text="m.label"></span>
             <span class="block text-xs text-gray-500 dark:text-gray-400" x-text="m.blurb"></span>
-            <span class="block text-[11px] font-medium text-gray-500" x-text="packages.essentials.modules.includes(key) ? 'In Msingi: no extra charge' : '+ KES ' + addons[key] + ' per unit a month · or in ' + inBundles(key)"></span>
+            <span class="block text-[11px] font-medium text-gray-500" x-text="packages.essentials.modules.includes(key) ? 'In Msingi: no extra charge' : '+ KES ' + addons[key] + ' per unit a month (single modules from KES ' + fmt(addonMinimum) + ') · or in ' + inBundles(key)"></span>
           </span>
         </label>
       </template>
@@ -129,16 +139,24 @@ function packageBuilder(b) {
 
   {{-- Kila Kitu --}}
   <div x-show="mode === 'all_in'" class="mt-4">
-    <p class="text-sm text-gray-600 dark:text-gray-300" x-text="allInText.blurb"></p>
-    <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-      <template x-for="(p, id) in allIn" :key="id">
-        <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3" :class="Number(id) === planId ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-500/10' : 'border-gray-200 dark:border-gray-700'">
-          <span class="flex items-center gap-3"><input type="radio" name="plan_pick" :value="id" @change="planId = Number(id)" :checked="Number(id) === planId">
-            <span><span class="block text-sm font-medium text-gray-800 dark:text-white/90" x-text="p.name"></span><span class="block text-xs text-gray-500">Everything included</span></span></span>
-          <span class="text-right"><span class="block text-sm font-semibold text-gray-800 dark:text-white/90" x-text="'KES ' + fmt(p.per_unit) + ' / unit'"></span><span class="block text-xs text-gray-500" x-text="'KES ' + fmt(fee(p.per_unit)) + ' a month'"></span></span>
-        </label>
-      </template>
+    <div class="rounded-xl border border-brand-500 bg-brand-50/40 p-4 dark:bg-brand-500/10">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold text-gray-800 dark:text-white/90"><span x-text="allInText.label"></span> <span class="text-xs font-normal text-gray-500" x-text="tier() ? '· ' + tier() : ''"></span></div>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-300" x-text="allInText.blurb"></p>
+          <p class="mt-1 text-xs text-gray-500" x-text="'Your area price KES ' + fmt(basePrice()) + ' + KES ' + allInText.per_unit + ' = KES ' + fmt(basePrice() + allInText.per_unit) + ' per unit, every module and the AI assistant included.'"></p>
+        </div>
+        <div class="text-right"><div class="text-lg font-semibold text-gray-800 dark:text-white/90" x-text="'KES ' + fmt(allInFee())"></div><div class="text-xs text-gray-500">a month for your units</div></div>
+      </div>
     </div>
+    <template x-if="price === null">
+      <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label class="text-sm text-gray-600 dark:text-gray-300">Property type
+          <select x-model.number="type" class="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-transparent px-2 text-sm dark:border-gray-700 dark:bg-gray-900"><template x-for="(t, i) in priceList.types" :key="i"><option :value="i" x-text="t.name"></option></template></select></label>
+        <label class="text-sm text-gray-600 dark:text-gray-300">Area
+          <select x-model.number="band" class="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-transparent px-2 text-sm dark:border-gray-700 dark:bg-gray-900"><template x-for="(bd, i) in priceList.bands" :key="i"><option :value="i" x-text="bd.name"></option></template></select></label>
+      </div>
+    </template>
   </div>
 
   {{-- Decision --}}
@@ -149,10 +167,12 @@ function packageBuilder(b) {
         <div class="text-base font-semibold text-gray-800 dark:text-white/90" x-text="choiceLabel()"></div>
         <div class="text-sm text-gray-600 dark:text-gray-300" x-html="changeLine()"></div>
         <div class="mt-1 text-xs font-medium text-brand-600" x-text="allInTip()"></div>
+        <div class="mt-1 text-xs text-gray-600 dark:text-gray-300" x-text="aiLine()"></div>
+        <div class="text-xs text-gray-500" x-text="minimumNote()"></div>
       </div>
       <div class="text-right">
         <div class="text-2xl font-semibold text-gray-800 dark:text-white/90" x-text="kes(total())"></div>
-        <div class="text-xs text-gray-500" x-text="'a month · KES ' + fmt(perUnit()) + ' per unit · from your next bill'"></div>
+        <div class="text-xs text-gray-500">a month, from your next bill</div>
       </div>
     </div>
     <ul class="mt-3 space-y-1 text-xs">
@@ -162,7 +182,6 @@ function packageBuilder(b) {
     <form method="POST" action="{{ route('billing.package') }}" class="mt-4" @submit="if (turningOff().length && !confirm('Switch off ' + turningOff().map(m => modules[m].label).join(', ') + '? Your data is kept and you can switch back any time.')) $event.preventDefault()">
       @csrf
       <input type="hidden" name="mode" :value="mode">
-      <input type="hidden" name="plan_id" :value="mode === 'all_in' ? planId : ''">
       <template x-for="m in selected" :key="'h' + m"><input type="hidden" name="modules[]" :value="m"></template>
       <button class="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50" :disabled="!changed()">Save how I pay</button>
       <span class="ml-2 text-xs text-gray-500" x-show="!changed()">No change yet.</span>
