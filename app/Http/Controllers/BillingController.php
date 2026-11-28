@@ -23,8 +23,10 @@ class BillingController extends Controller
         abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can settle.');
         $companyId = Modules::companyOf($user);
         abort_unless($companyId, 403);
-        if (config('settlement.weekdays_only', true) && now('Africa/Nairobi')->isWeekend()) {
-            return back()->with('error', 'Settlements run Monday to Friday. What you have collected goes out on Monday morning.');
+        $now = now('Africa/Nairobi');
+        [$from, $to] = config('settlement.hours.'.$now->dayOfWeekIso) ?? [null, null];
+        if ($from === null || $now->hour < $from || $now->hour >= $to + 1 || ($now->hour === $to && $now->minute > 0)) {
+            return back()->with('error', 'Settlements run Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00. What you have collected goes out at the next settlement.');
         }
         $r = collect(app(\App\Services\Sharet\SharetPayouts::class)->sweep('now-'.now('Africa/Nairobi')->format('ymdHi'), false, (int) $companyId))->first();
         if (! $r) {

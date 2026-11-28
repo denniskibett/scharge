@@ -262,7 +262,7 @@ class BillPaymentsTest extends RentSchemaTestCase
         DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
         $this->collected(10000);
         $this->payoutTo();
-        \Illuminate\Support\Carbon::setTestNow('2026-11-30 10:00:00');   // a Monday
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-11-30 10:00:00', 'Africa/Nairobi'));   // a Monday
         $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/settle-now')->assertRedirect('/billing')->assertSessionHas('success');
         $this->assertSame('9750.00', collect($this->sharetCalls)->last()->data()['amount']);
         $this->actingAs($this->user($this->co, 'property_manager'))->post('/billing/settle-now')->assertForbidden();
@@ -280,13 +280,18 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertFalse(\App\Services\Settlement::collectsOwn($this->co), 'switched on: scharge rails');
     }
 
-    public function test_no_settlement_at_the_weekend(): void
+    public function test_settle_now_only_inside_settlement_hours(): void
     {
         DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid']);
         $this->collected(10000);
         $this->payoutTo();
-        \Illuminate\Support\Carbon::setTestNow('2026-11-28 10:00:00');   // a Saturday
-        $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/settle-now')->assertSessionHas('error');
-        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/payments')));
+        $admin = $this->user($this->co, 'admin');
+        foreach (['2026-11-29 10:00:00' => 'Sunday', '2026-11-28 13:00:00' => 'Saturday afternoon', '2026-11-30 17:30:00' => 'Monday evening', '2026-11-30 07:45:00' => 'Monday early'] as $when => $what) {
+            \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse($when, 'Africa/Nairobi'));
+            $this->actingAs($admin)->from('/billing')->post('/billing/settle-now')->assertSessionHas('error');
+        }
+        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/payments')), 'nothing settled outside hours');
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-11-28 11:00:00', 'Africa/Nairobi'));   // Saturday morning
+        $this->actingAs($admin)->from('/billing')->post('/billing/settle-now')->assertSessionHas('success');
     }
 }
