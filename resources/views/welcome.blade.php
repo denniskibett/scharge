@@ -10,7 +10,7 @@
 @section('content')
 @php
 $faqs = [
-    ['How is my price worked out?', 'Property type, the area band your property is in, and the number of units. One flat price per unit per month by area, from KES 40 in places like Kitengela to KES 500 in Westlands (KES 1,000 in Muthaiga or Runda), the same whatever rent you charge. Up to 5 units is free; units 101 to 500 are 25% off and above 500 half price.'],
+    ['How is my price worked out?', 'Property type, the area band your property is in, and the number of units. One flat price per unit per month by area, from KES 40 in places like Kitengela to KES 100 in Westlands or Kilimani, the same whatever rent you charge. Up to 5 units is free; units 101 to 500 are 25% off and above 500 half price.'],
     ['Do I pay for empty units?', 'Vacant or unlisted units are billed at half price, so listings, deposits and history stay live.'],
     ['I have apartments and an Airbnb. One account?', 'Yes. Each property is priced by its own type and area, on one bill and one dashboard.'],
     ['Do you work outside Kenya?', 'We are live in Kenya today, with Uganda, Tanzania and Rwanda next. If you manage property elsewhere in Africa, <a href="#africa">join the waitlist</a> and we will set you up first when we launch in your country. Properties in different countries can sit on one account.'],

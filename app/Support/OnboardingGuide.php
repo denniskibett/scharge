@@ -88,9 +88,9 @@ class OnboardingGuide
         $d = (array) config('packages.price_list');
         $rates = collect($d['types'] ?? [])->mapWithKeys(fn ($t) => [$t['name'] => $t['rates']]);
         $p = [
-            'apartments' => $rates['Apartments'] ?? [1000, 500, 300, 250, 200, 150, 100, 80, 60, 40],
+            'apartments' => $rates['Apartments'] ?? [100, 80, 60, 40],
             'short_stays' => $rates['Airbnb & serviced'] ?? [1500, 1000, 700, 400],
-            'offices' => $rates['Offices'] ?? [1000, 500, 300, 250, 200, 150, 100, 80, 60, 40],
+            'offices' => $rates['Offices'] ?? [100, 80, 60, 40],
             'minimum' => $d['minimum'] ?? 1000,
         ];
 
