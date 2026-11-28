@@ -38,11 +38,15 @@ Schedule::command('sharet:sync')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Rail-mode settlements to landlords every config('settlement.sweep_every_hours') hours, weekdays only (easier settlement;
-// weekend collections go out on Monday). Charges and any unpaid scharge bill come off first (SharetPayouts); landlords can
-// also press Settle now in between on weekdays. Does nothing until Sharet is set up.
+// Rail-mode settlements to landlords during working hours (config settlement.hours): every 2 hours, Monday to Friday
+// 08:00-16:00 and Saturday 08:00-12:00 Nairobi; Sunday collections go out on Monday. Charges and any unpaid scharge bill
+// come off first (SharetPayouts); landlords can also press Settle now inside those hours. Does nothing until Sharet is set up.
 Schedule::command('payments:sweep')
-    ->cron('0 */'.max(1, (int) config('settlement.sweep_every_hours', 2)).' * * 1-5')
+    ->cron('0 8-16/2 * * 1-5')
+    ->withoutOverlapping()
+    ->onOneServer();
+Schedule::command('payments:sweep')
+    ->cron('0 8-12/2 * * 6')
     ->withoutOverlapping()
     ->onOneServer();
 
