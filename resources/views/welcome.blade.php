@@ -133,17 +133,22 @@ $faqs = [
 <input id="units" type="range" min="1" max="600" step="1" value="60">
 <label class="range-label" for="vacant"><span>Vacant or unlisted (half price)</span><b id="vacant-out">4</b></label>
 <input id="vacant" type="range" min="0" max="36" step="1" value="4">
-<b>4. Package</b><div class="chip-row" id="pkg-chips">@foreach (config('packages.packages') as $pk => $pp)<button type="button" class="chip" data-pkg="{{ $pk }}" aria-pressed="false">{{ $pp['label'] }}{{ $pp['uplift'] ? ' +'.$pp['uplift'].'%' : '' }}</button>@endforeach</div><p class="small muted" id="pkg-blurb" style="margin:-4px 0 6px"></p>
+<b>4. Package</b><div class="chip-row" id="pkg-chips">@foreach (config('packages.packages') as $pk => $pp)<button type="button" class="chip" data-pkg="{{ $pk }}" aria-pressed="false">{{ $pp['label'] }}{{ $pp['per_unit'] ? ' +KES '.$pp['per_unit'] : '' }}</button>@endforeach</div><p class="small muted" id="pkg-blurb" style="margin:-4px 0 6px"></p>
 <label class="check"><span>Pay yearly: 12 months for the price of 10</span><input id="yearly" type="checkbox" checked></label>
 <div class="result" aria-live="polite"><span class="small muted" id="summary"></span><span class="amount" id="monthly"></span><span class="small muted">per month</span><span class="small muted" id="bill"></span><a class="btn btn--light" href="{{ route('home.developers') }}#talk" style="align-self:flex-start;margin-top:6px">Send me this quote</a></div>
 </div>
 <div class="stack" style="flex:1 1 420px">
 <div class="table-wrap"><table id="price-table"><caption class="visually-hidden">Price list, KES per unit per month</caption><thead><tr><th>Type</th><th class="num">Prime</th><th class="num">Upmarket</th><th class="num">Mid-market</th><th class="num">Affordable</th></tr></thead><tbody><tr><th scope="row">Apartments<br><span class="small muted">per unit</span></th><td class="num" data-t="0" data-b="0">500</td><td class="num" data-t="0" data-b="1">300</td><td class="num" data-t="0" data-b="2">150</td><td class="num" data-t="0" data-b="3">40</td></tr><tr><th scope="row">Airbnb &amp; serviced<br><span class="small muted">per listing</span></th><td class="num" data-t="1" data-b="0">1,500</td><td class="num" data-t="1" data-b="1">1,000</td><td class="num" data-t="1" data-b="2">700</td><td class="num" data-t="1" data-b="3">400</td></tr><tr><th scope="row">Hotels<br><span class="small muted">per room</span></th><td class="num" data-t="2" data-b="0">800</td><td class="num" data-t="2" data-b="1">600</td><td class="num" data-t="2" data-b="2">400</td><td class="num" data-t="2" data-b="3">250</td></tr><tr><th scope="row">Offices<br><span class="small muted">per suite</span></th><td class="num" data-t="3" data-b="0">2,000</td><td class="num" data-t="3" data-b="1">1,500</td><td class="num" data-t="3" data-b="2">1,000</td><td class="num" data-t="3" data-b="3">600</td></tr><tr><th scope="row">Warehouses<br><span class="small muted">per bay</span></th><td class="num" data-t="4" data-b="0">2,000</td><td class="num" data-t="4" data-b="1">1,600</td><td class="num" data-t="4" data-b="2">1,200</td><td class="num" data-t="4" data-b="3">800</td></tr></tbody></table></div>
-@php $pkgs = config('packages.packages'); $cat = \App\Support\Modules::CATALOGUE; $mods = \App\Support\Packages::choosable(); @endphp
-<div class="table-wrap" id="packages"><table><caption style="text-align:left;font-weight:600;padding-bottom:6px">What's in each package</caption><thead><tr><th>Module</th>@foreach ($pkgs as $pp)<th class="num">{{ $pp['label'] }}<br><span class="small muted">{{ $pp['uplift'] ? '+'.$pp['uplift'].'%' : 'base price' }}</span></th>@endforeach</tr></thead><tbody>
-<tr><th scope="row">Properties, tenants, invoices, M-Pesa, team</th>@foreach ($pkgs as $pp)<td class="num">&#10003;</td>@endforeach</tr>
-@foreach ($mods as $m)<tr><th scope="row">{{ $cat[$m]['label'] }}</th>@foreach ($pkgs as $pp)<td class="num">{!! in_array($m, $pp['modules'], true) ? '&#10003;' : '<span class="small muted">+'.(config('packages.addons.'.$m) ?? '').'%</span>' !!}</td>@endforeach</tr>@endforeach
-</tbody></table><p class="small muted" style="margin-top:6px">Build your own: start from any package and add single modules for the % shown. Your dashboard shows the exact monthly fee for your units before you change anything.</p></div>
+@php $pkgs = config('packages.packages'); $cat = \App\Support\Modules::CATALOGUE; $mods = \App\Support\Packages::choosable(); $allIn = \App\Support\Packages::allInPlans(); @endphp
+<div class="table-wrap" id="packages"><table><caption style="text-align:left;font-weight:600;padding-bottom:6px">Jenga Yako: build what you need, KES per unit per month on top of your price</caption><thead><tr><th>Module</th>@foreach ($pkgs as $pp)<th class="num">{{ $pp['label'] }}<br><span class="small muted">{{ $pp['en'] }} · {{ $pp['per_unit'] ? '+KES '.$pp['per_unit'] : 'included' }}</span></th>@endforeach</tr></thead><tbody>
+<tr><th scope="row">Properties, tenants, invoices, M-Pesa Paybill &amp; Till, team</th>@foreach ($pkgs as $pp)<td class="num">&#10003;</td>@endforeach</tr>
+@foreach ($mods as $m)<tr><th scope="row">{{ $cat[$m]['label'] }}</th>@foreach ($pkgs as $pp)<td class="num">{!! in_array($m, $pp['modules'], true) ? '&#10003;' : '<span class="small muted">+KES '.(config('packages.addons.'.$m) ?? '').'</span>' !!}</td>@endforeach</tr>@endforeach
+</tbody></table><p class="small muted" style="margin-top:6px">Start from Msingi and add single modules, or take a bundle: Kukua costs KES 30 a unit instead of 40 for its modules one by one. Your dashboard shows the exact monthly fee for your own units before you change anything.</p></div>
+@if ($allIn)
+<div class="table-wrap"><table><caption style="text-align:left;font-weight:600;padding-bottom:6px">{{ config('packages.all_in.label') }}: everything in scharge, one price per unit</caption><thead><tr><th>Plan</th><th class="num">KES per unit a month</th></tr></thead><tbody>
+@foreach ($allIn as $ap)<tr><th scope="row">{{ $ap['name'] }}</th><td class="num">{{ number_format($ap['per_unit']) }}</td></tr>@endforeach
+</tbody></table><p class="small muted" style="margin-top:6px">{{ config('packages.all_in.blurb') }} Pay monthly by M-Pesa, or yearly and get 2 months free.</p></div>
+@endif
 <div class="card"><h3>Included on every plan</h3><p>M-Pesa and bank collection, automatic reminders, receipts, repairs, owner statements, Excel export. Tenants, guests and field staff never pay.</p></div>
 <div class="card"><h3>Volume and developers</h3><p>10% off from 100 units, 20% off from 300. Developers get 3 months free on each new block handed over through scharge. Minimum KES 1,500 per property.</p></div>
 </div></div>
@@ -162,7 +167,7 @@ $faqs = [
 @endsection
 
 @push('page_data')
-<script type="application/json" id="pricing-data">{!! json_encode(config('packages.price_list') + ['packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'uplift' => $p['uplift'], 'blurb' => $p['blurb']])] + ['audienceType' => [0, 0, 0, 1, 2, 3, 4, 0]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+<script type="application/json" id="pricing-data">{!! json_encode(config('packages.price_list') + ['packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'en' => $p['en'], 'per_unit' => $p['per_unit'], 'blurb' => $p['blurb']])] + ['audienceType' => [0, 0, 0, 1, 2, 3, 4, 0]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @push('jsonld')

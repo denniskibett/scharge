@@ -37,37 +37,55 @@ class PackagesTest extends RentSchemaTestCase
         $this->co = $this->company('Danaff', [['rent_amount' => 25000], ['rent_amount' => 25000]], automation: false)['company'];
     }
 
-    public function test_each_package_is_cheaper_than_its_modules_one_by_one_and_the_builder_finds_the_cheapest(): void
+    public function test_each_bundle_is_cheaper_than_its_modules_one_by_one_and_the_builder_finds_the_cheapest(): void
     {
         $p = Packages::all();
         foreach (['growth', 'complete', 'white_label'] as $key) {
             $extra = array_diff($p[$key]['modules'], $p['essentials']['modules']);
-            $this->assertLessThan(array_sum(array_map(fn ($m) => Packages::addons()[$m], $extra)), $p[$key]['uplift'], $key.' must beat buying its modules one by one');
+            $this->assertLessThan(array_sum(array_map(fn ($m) => Packages::addons()[$m], $extra)), $p[$key]['per_unit'], $key.' must beat buying its modules one by one');
         }
-        $this->assertSame(['key' => 'essentials', 'addons' => ['gate'], 'uplift' => 15.0], Packages::cheapest(array_merge($p['essentials']['modules'], ['gate'])));
+        $this->assertSame(['key' => 'essentials', 'addons' => ['gate'], 'extra' => 15.0], Packages::cheapest(array_merge($p['essentials']['modules'], ['gate'])));
         $this->assertSame('growth', Packages::cheapest($p['growth']['modules'])['key']);
-        $this->assertSame('complete', Packages::cheapest(array_merge($p['growth']['modules'], ['gate', 'integrations']))['key'], 'two add-ons on Growth cost more than Complete');
-        $this->assertSame('white_label', Packages::cheapest($p['white_label']['modules'])['key'], 'White label beats Complete plus website and API');
+        $this->assertSame('complete', Packages::cheapest(array_merge($p['growth']['modules'], ['gate', 'integrations']))['key'], 'two modules on Kukua cost more than Kamili');
+        $this->assertSame('white_label', Packages::cheapest($p['white_label']['modules'])['key']);
     }
 
-    public function test_saving_switches_the_modules_and_the_next_bill_carries_the_package(): void
+    public function test_jenga_yako_switches_the_modules_and_adds_kes_per_unit_to_the_next_bill(): void
     {
         Mail::fake();
         $company = Company::find($this->co);
-        $before = UnitPricing::month($this->co, 100)['amount'];
-        $this->assertCount(1, UnitPricing::month($this->co, 100)['lines'], 'no package chosen: no uplift line');
+        $before = UnitPricing::month($this->co, 100);
+        $this->assertCount(1, $before['lines'], 'nothing chosen: base price only');
 
-        Packages::save($company, 'growth', ['gate'], null);
+        Packages::save($company, 'build', 'growth', ['gate'], null, null);
         Modules::flush();
         $this->assertTrue(Modules::on($this->co, 'maintenance'));
-        $this->assertTrue(Modules::on($this->co, 'gate'), 'the add-on');
-        $this->assertFalse(Modules::on($this->co, 'website'), 'not in Growth');
-        $this->assertSame(['key' => 'growth', 'addons' => ['gate'], 'uplift' => 40.0], array_intersect_key(Packages::forCompany($this->co), array_flip(['key', 'addons', 'uplift'])));
+        $this->assertTrue(Modules::on($this->co, 'gate'), 'the single module');
+        $this->assertFalse(Modules::on($this->co, 'website'), 'not in Kukua');
+        $now = Packages::forCompany($this->co);
+        $this->assertSame(['build', 'growth', ['gate'], 45.0], [$now['mode'], $now['key'], $now['addons'], $now['extra']]);
 
         $month = UnitPricing::month($this->co, 100);
-        $this->assertEqualsWithDelta($before * 1.40, $month['amount'], 0.01);
-        $this->assertStringContainsString('Growth + 1 add-on package (+40%)', end($month['lines'])['month']);
-        $this->assertTrue(DB::table('crm_follow_ups')->where('company_id', $this->co)->where('title', 'like', 'Package changed:%')->exists(), 'the account manager sees it on the CRM thread');
+        $this->assertEqualsWithDelta($before['amount'] + 2 * 45, $month['amount'], 0.01, 'two units in use at +KES 45 each');
+        $this->assertStringContainsString('Kukua + 1 module (KES 45 per unit)', end($month['lines'])['month']);
+        $this->assertTrue(DB::table('crm_follow_ups')->where('company_id', $this->co)->where('title', 'like', 'Package changed:%')->exists());
+    }
+
+    public function test_kila_kitu_is_the_old_plan_price_with_everything(): void
+    {
+        Mail::fake();
+        Schema::table('subscription_plans', fn (Blueprint $t) => [$t->decimal('price_per_unit', 10, 2)->nullable(), $t->boolean('is_active')->default(true)]);
+        $planId = DB::table('subscription_plans')->insertGetId(['name' => 'Standard Residential', 'price_per_unit' => 60, 'is_active' => 1]);
+
+        Packages::save(Company::find($this->co), 'all_in', null, [], $planId, null);
+        Modules::flush();
+        foreach (Packages::choosable() as $m) {
+            $this->assertTrue(Modules::on($this->co, $m), $m.' is in Kila Kitu');
+        }
+        $month = UnitPricing::month($this->co, 100);
+        $this->assertSame(60.0, $month['price'], 'the plan price replaces the base');
+        $this->assertStringContainsString('Kila Kitu (Standard Residential)', $month['lines'][0]['month']);
+        $this->assertCount(1, $month['lines'], 'no add-on lines in all-in');
     }
 
     public function test_only_the_admin_or_accountant_can_change_it(): void
@@ -82,8 +100,8 @@ class PackagesTest extends RentSchemaTestCase
 
             return \App\Models\User::find($id);
         };
-        $this->actingAs($make('caretaker'))->post('/billing/package', ['modules' => ['rent_automation']])->assertForbidden();
-        $this->actingAs($make('admin'))->post('/billing/package', ['modules' => Packages::all()['growth']['modules']])->assertRedirect(route('billing.index'));
+        $this->actingAs($make('caretaker'))->post('/billing/package', ['mode' => 'build', 'modules' => ['rent_automation']])->assertForbidden();
+        $this->actingAs($make('admin'))->post('/billing/package', ['mode' => 'build', 'modules' => Packages::all()['growth']['modules']])->assertRedirect(route('billing.index'));
         $this->assertSame('growth', Packages::forCompany($this->co)['key']);
     }
 }

@@ -77,24 +77,34 @@ class UnitPricing
     {
         ['in_use' => $inUse, 'vacant' => $vacant] = self::unitCounts($companyId);
         $discount = self::vacantDiscount(self::clientSince($companyId), $at);
+        // Kila Kitu (all-in): the old plan's price per unit, everything included, replaces the base price.
+        $allIn = Packages::forCompany($companyId);
+        if ($allIn['mode'] === 'all_in' && ($allIn['plan']['per_unit'] ?? 0) > 0) {
+            $price = (float) $allIn['plan']['per_unit'];
+        }
         $price = round($price, 2);
         $vacantRate = round($price * (100 - $discount) / 100, 2);
         $lines = [];
         if ($inUse) {
-            $lines[] = ['month' => 'Units in use', 'units' => $inUse, 'rate' => $price, 'amount' => round($inUse * $price, 2)];
+            $lines[] = ['month' => $allIn['mode'] === 'all_in' ? config('packages.all_in.label', 'Kila Kitu').' ('.$allIn['plan']['name'].'): units in use' : 'Units in use', 'units' => $inUse, 'rate' => $price, 'amount' => round($inUse * $price, 2)];
         }
         if ($vacant) {
             $lines[] = ['month' => 'Vacant units'.($discount > 0 ? ' ('.rtrim(rtrim(number_format($discount, 1), '0'), '.').'% off)' : ''),
                 'units' => $vacant, 'rate' => $vacantRate, 'amount' => round($vacant * $vacantRate, 2)];
         }
 
-        // The client's package (Packages): a % on top of the base fee, shown as its own line. No package chosen = no uplift.
+        // How the client pays (Packages): a Jenga Yako bundle or modules add KES per unit as their own lines.
         $package = Packages::forCompany($companyId);
-        $base = round(array_sum(array_column($lines, 'amount')), 2);
-        if ($package['chosen'] && $package['uplift'] > 0 && $base > 0) {
-            $all = Packages::all();
-            $name = $all[$package['key']]['label'].($package['addons'] ? ' + '.count($package['addons']).' add-on'.(count($package['addons']) === 1 ? '' : 's') : '');
-            $lines[] = ['month' => $name.' package (+'.rtrim(rtrim(number_format($package['uplift'], 1), '0'), '.').'%)', 'units' => 0, 'rate' => 0, 'amount' => round($base * $package['uplift'] / 100, 2)];
+        if ($package['mode'] === 'build' && $package['extra'] > 0) {
+            $name = Packages::all()[$package['key']]['label'].($package['addons'] ? ' + '.count($package['addons']).' module'.(count($package['addons']) === 1 ? '' : 's') : '');
+            $x = round($package['extra'], 2);
+            if ($inUse) {
+                $lines[] = ['month' => $name.' (KES '.number_format($x).' per unit)', 'units' => $inUse, 'rate' => $x, 'amount' => round($inUse * $x, 2)];
+            }
+            if ($vacant) {
+                $vx = round($x * (100 - $discount) / 100, 2);
+                $lines[] = ['month' => $name.', vacant units', 'units' => $vacant, 'rate' => $vx, 'amount' => round($vacant * $vx, 2)];
+            }
         }
 
         return ['price' => $price, 'in_use' => $inUse, 'vacant' => $vacant, 'discount' => $discount, 'vacant_rate' => $vacantRate,
