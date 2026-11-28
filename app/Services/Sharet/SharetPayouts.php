@@ -100,6 +100,8 @@ class SharetPayouts
                     (float) \App\Models\BillingPayment::whereIn('id', $debitIds)->sum('amount'), $feePercent, BillPayments::chargesFor($amounts));
                 // The scharge subscription comes off the month's first collections until it is covered (part payments allowed).
                 $payable = max(0.0, floor($split['available'] - (float) app(BillPayments::class)->previewDeduction($companyId, $split['available'])));
+                // A rent advance instalment that is due comes off next (RentAdvance), before the transaction charge.
+                $payable = max(0.0, $payable - min($payable, \App\Services\RentAdvance::dueNow($companyId)));
                 // The transaction charge on this payout: Sharet's real cost (quote API) + our markup; half to a Sharet business account.
                 $charge = 0.0;
                 if (\App\Services\Settlement::chargesEnabled() && $payable >= 1) {
@@ -112,15 +114,19 @@ class SharetPayouts
                     $charge = min($payable, $q['charge']);
                 }
                 $bills = app(BillPayments::class)->deductFromCollections($companyId, $env, $split['available']);
-                $net = max(0.0, floor($split['available'] - $bills['total'] - $charge));
-                if ($net < $minimum && $bills['total'] < 1) {
-                    return false;
+                $advance = \App\Services\RentAdvance::deductFromCollections($companyId, $split['available'] - $bills['total']);
+                $net = max(0.0, floor($split['available'] - $bills['total'] - $advance - $charge));
+                if ($net < $minimum && $bills['total'] < 1 && $advance < 1) {
+                    return false;   // (the transaction rolls back, so nothing was taken)
                 }
                 $sweep = SharetSweep::create([
                     'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => round($split['fee'] + $charge, 2), 'net' => $net,
                     'destination' => $to, 'status' => 'paying',
                 ]);
                 SharetPaymentRequest::whereIn('id', $ids)->update(['sweep_id' => $sweep->id]);
+                if ($advance > 0) {
+                    DB::table('rent_advance_repayments')->where('company_id', $companyId)->whereNull('sweep_id')->update(['sweep_id' => $sweep->id]);
+                }
                 $debitIds = $debitIds->merge(collect($bills['rows'])->pluck('id'));
                 if ($debitIds->isNotEmpty()) {
                     \App\Models\BillingPayment::whereIn('id', $debitIds)->update(['sweep_id' => $sweep->id]);
@@ -178,6 +184,14 @@ class SharetPayouts
             if (BillPayments::installed()) {
                 \App\Models\BillingPayment::where('sweep_id', $sweep->id)->update(['sweep_id' => null]);
             }
+            // Advance instalments taken from this settlement are given back: they come off the next one instead.
+            if (\App\Services\RentAdvance::installed()) {
+                foreach (DB::table('rent_advance_repayments')->where('sweep_id', $sweep->id)->get() as $rp) {
+                    $repaid = (float) DB::table('rent_advances')->where('id', $rp->rent_advance_id)->value('repaid');
+                    DB::table('rent_advances')->where('id', $rp->rent_advance_id)->update(['repaid' => max(0, round($repaid - (float) $rp->amount, 2)), 'status' => 'disbursed', 'repaid_at' => null, 'updated_at' => now()]);
+                }
+                DB::table('rent_advance_repayments')->where('sweep_id', $sweep->id)->delete();
+            }
             Log::warning('Sharet sweep payout failed', ['sweep_id' => $sweep->id, 'company_id' => $sweep->company_id, 'failure' => $failure]);
         }
     }
@@ -215,6 +229,10 @@ class SharetPayouts
         ];
         if ($bills > 0) {
             $lines[] = 'scharge subscription: '.$kes($bills);
+        }
+        $adv = \App\Services\RentAdvance::installed() ? (float) DB::table('rent_advance_repayments')->where('sweep_id', $sweep->id)->sum('amount') : 0.0;
+        if ($adv > 0) {
+            $lines[] = 'Rent advance instalment: '.$kes($adv);
         }
         $lines[] = 'Settled to '.$to.': '.$kes($sweep->net);
         try {

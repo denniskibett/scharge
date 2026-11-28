@@ -60,6 +60,17 @@ class BillPaymentsTest extends RentSchemaTestCase
             $t->unsignedBigInteger('sweep_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->timestamp('paid_at')->nullable(), $t->timestamp('expires_at')->nullable(),
             $t->json('raw')->nullable(), $t->timestamps()]);
 
+        foreach (['rent_advances', 'rent_advance_repayments'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        // Same columns as database/schema/2026_11_28_rent_advances.sql.
+        Schema::create('rent_advances', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->decimal('amount', 12, 2), $t->decimal('rate_monthly', 5, 2), $t->unsignedTinyInteger('term_months'),
+            $t->decimal('interest', 12, 2), $t->decimal('total', 12, 2), $t->decimal('instalment', 12, 2), $t->decimal('repaid', 12, 2)->default(0), $t->string('status')->default('requested'),
+            $t->decimal('limit_at_request', 12, 2)->nullable(), $t->json('basis')->nullable(), $t->unsignedBigInteger('requested_by')->nullable(), $t->unsignedBigInteger('decided_by')->nullable(),
+            $t->timestamp('decided_at')->nullable(), $t->string('decline_reason')->nullable(), $t->timestamp('disbursed_at')->nullable(), $t->string('disbursed_ref')->nullable(),
+            $t->timestamp('repaid_at')->nullable(), $t->timestamps()]);
+        Schema::create('rent_advance_repayments', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('rent_advance_id'), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('sweep_id')->nullable(), $t->decimal('amount', 12, 2), $t->timestamps()]);
+
         config(['billing.lock_enabled' => true, 'billing.lock_from' => null]);
         CompanyIntegration::create(['company_id' => null, 'provider' => 'sharet', 'enabled' => true,
             'credentials' => ['api_key' => 'sk_test_abc', 'base_url' => 'https://sharet.example.test/api/v1', 'webhook_secret' => 'whsec_test', 'fee_percent' => 2.5, 'sweep_minimum' => 100]]);
@@ -338,5 +349,90 @@ class BillPaymentsTest extends RentSchemaTestCase
         $row = $row->fresh();
         $this->assertSame(['SH-777', 'active', 'rail', 'mpesa'], [$row->get('sharet_account'), $row->get('connection_status'), $row->get('mode'), $row->get('payout_type')], 'rent keeps settling to their M-Pesa');
         $this->assertTrue(\App\Services\Sharet\SharetBusiness::status($this->co)['connected']);
+    }
+
+    /** Paid rail collections in each of the last $months full months. */
+    private function history(int $months, float $each): void
+    {
+        for ($k = 1; $k <= $months; $k++) {
+            $at = now('Africa/Nairobi')->startOfMonth()->subMonthsNoOverflow($k)->addDays(5)->utc();
+            DB::table('sharet_payment_requests')->insert(['sharet_id' => uniqid('pr_old_'), 'company_id' => $this->co, 'environment' => 'test', 'mode' => 'rail',
+                'amount' => $each, 'status' => 'paid', 'paid_at' => $at, 'sweep_id' => 1, 'created_at' => $at, 'updated_at' => $at]);
+        }
+    }
+
+    private function disbursedAdvance(float $amount, int $monthsAgo): int
+    {
+        $q = \App\Services\RentAdvance::quote($amount);
+
+        return DB::table('rent_advances')->insertGetId(['company_id' => $this->co, 'amount' => $amount, 'rate_monthly' => $q['rate'], 'term_months' => $q['term'], 'interest' => $q['interest'],
+            'total' => $q['total'], 'instalment' => $q['instalment'], 'status' => 'disbursed', 'disbursed_at' => now()->subMonthsNoOverflow($monthsAgo)->subDay(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_a_rent_advance_costs_nine_percent_a_month_simple_on_the_principal(): void
+    {
+        $q = \App\Services\RentAdvance::quote(100000);
+        $this->assertSame([27000.0, 127000.0, 42333.33], [$q['interest'], $q['total'], $q['instalment']]);
+    }
+
+    public function test_the_advance_limit_grows_with_months_of_collections_through_scharge(): void
+    {
+        $this->history(2, 100000);
+        $e = \App\Services\RentAdvance::eligibility($this->co);
+        $this->assertFalse($e['eligible'], 'two months is not enough');
+
+        DB::table('sharet_payment_requests')->delete();
+        $this->history(3, 100000);
+        $this->assertSame([true, 30, 30000.0], array_values(array_intersect_key(\App\Services\RentAdvance::eligibility($this->co), array_flip(['eligible', 'share', 'limit']))));
+
+        DB::table('sharet_payment_requests')->delete();
+        $this->history(5, 100000);
+        $this->assertSame(60000.0, \App\Services\RentAdvance::eligibility($this->co)['limit']);
+    }
+
+    public function test_the_landlord_asks_for_an_advance_and_staff_decide(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->fresh();
+        $this->history(3, 100000);
+        $this->actingAs($this->user($this->co, 'caretaker'))->post('/billing/advance', ['amount' => 20000])->assertForbidden();
+        $this->actingAs($this->user($this->co, 'admin'))->post('/billing/advance', ['amount' => 50000])->assertStatus(422);   // over the 30,000 limit
+        $this->actingAs($this->user($this->co, 'admin'))->from('/billing')->post('/billing/advance', ['amount' => 20000])->assertRedirect('/billing');
+        $a = DB::table('rent_advances')->first();
+        $this->assertSame(['requested', 25400.0, 8466.67], [$a->status, (float) $a->total, (float) $a->instalment]);
+        $this->assertFalse(\App\Services\RentAdvance::eligibility($this->co)['eligible'], 'one at a time');
+
+        \App\Services\RentAdvance::decide($a->id, 'approved', null);
+        \App\Services\RentAdvance::decide($a->id, 'disbursed', null, null, 'SH-PAY-1');
+        $this->assertSame(['disbursed', 'SH-PAY-1'], [DB::table('rent_advances')->value('status'), DB::table('rent_advances')->value('disbursed_ref')]);
+        $this->assertSame(0.0, \App\Services\RentAdvance::dueNow($this->co), 'the first instalment is a month after payout');
+    }
+
+    public function test_the_monthly_instalment_comes_off_the_settlement(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $id = $this->disbursedAdvance(30000, 1);   // 38,100 total, 12,700 a month, one instalment due
+        $this->collected(50000);
+        $this->payoutTo();
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // 50,000 - 1,250 fee - 12,700 instalment = 36,050
+        $this->assertSame('36050.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame(12700.0, (float) DB::table('rent_advances')->where('id', $id)->value('repaid'));
+        $this->assertNotNull(DB::table('rent_advance_repayments')->value('sweep_id'));
+    }
+
+    public function test_a_failed_payout_puts_the_instalment_back(): void
+    {
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $id = $this->disbursedAdvance(30000, 1);
+        $this->collected(50000);
+        $this->payoutTo();
+        $this->failPayouts = true;
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame(0.0, (float) DB::table('rent_advances')->where('id', $id)->value('repaid'));
+        $this->assertSame(0, DB::table('rent_advance_repayments')->count());
+        $this->assertSame(12700.0, \App\Services\RentAdvance::dueNow($this->co));
     }
 }
