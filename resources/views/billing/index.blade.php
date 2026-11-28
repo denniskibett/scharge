@@ -127,13 +127,13 @@
           {{ collect(['Rent collected, not yet paid out '.$money($wallet['gross']),
             $wallet['fee'] > 0 ? (\App\Services\Settlement::chargesEnabled() ? 'transaction charges '.$money($wallet['fee']) : 'scharge fee ('.rtrim(rtrim(number_format($wallet['fee_percent'], 2), '0'), '.').'%) '.$money($wallet['fee'])) : null,
             $wallet['debits'] > 0 ? 'bills paid from wallet '.$money($wallet['debits']) : null])->filter()->implode(' · ') }}.
-          Any unpaid scharge bill comes off first; what is left is settled every {{ config('settlement.sweep_every_hours', 2) }} hours to the M-Pesa number, paybill, till or bank set in Integrations › Rent collection & payouts.
+          Any unpaid scharge bill comes off first; what is left is settled every {{ config('settlement.sweep_every_hours', 2) }} hours, Monday to Friday (weekend collections go out on Monday), to the M-Pesa number, paybill, till or bank set in Integrations › Rent collection & payouts.
         </p>
         @if ($wallet['gross'] > 0)
           <form method="POST" action="{{ route('billing.settle-now') }}" class="mt-3" onsubmit="this.querySelector('button').disabled = true">
             @csrf
             <button class="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">Settle now</button>
-            <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">Don't wait for the next settlement: send what is available now.</span>
+            <span class="ml-2 text-xs text-gray-500 dark:text-gray-400">Don't wait for the next settlement: send what is available now (Monday to Friday).</span>
           </form>
         @endif
         @if ($ledger)
