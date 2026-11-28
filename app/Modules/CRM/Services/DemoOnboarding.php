@@ -62,6 +62,13 @@ class DemoOnboarding
         // 2. The person who booked the demo becomes the account's admin.
         $user = $this->login($company, $problems);
 
+        // Their bundle from the demo form (how they would like to pay): the modules match it from day one.
+        $want = $company->profile('package_interest');
+        if ($want && isset(\App\Support\Packages::all()[$want]) && \Illuminate\Support\Facades\Schema::hasTable('company_modules')) {
+            \App\Support\Packages::save($company, 'build', $want, [], null, $by?->id);
+            $company = $company->fresh();
+        }
+
         // 3. Properties from the demo form, through the registry.
         $props = $this->properties($company, $problems);
 

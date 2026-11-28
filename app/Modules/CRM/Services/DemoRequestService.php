@@ -170,6 +170,9 @@ class DemoRequestService
             if (isset($shared['kra_pin'])) {
                 $shared['kra_pin'] = strtoupper($shared['kra_pin']);
             }
+            if (! empty($data['package'])) {
+                $profile['package_interest'] = $data['package']; // how they would like to pay (demo form); applied when their account is set up
+            }
             if ($shared) {
                 $profile['company_details'] = array_merge((array) ($profile['company_details'] ?? []), $shared, ['shared_at' => now()->toDateTimeString()]);
             }
@@ -183,7 +186,7 @@ class DemoRequestService
                 'units' => $totalUnits,
                 'mix' => $mix,
                 'property_class' => self::propertyClass($mix),
-                'billing_now' => $data['billing_now'] ?? null,
+                'billing_now' => $data['billing_now'] ?? null, 'package' => $data['package'] ?? null,
                 'contact' => ['date' => $data['contact_date'], 'window' => $data['contact_window'], 'channel' => $data['channel']],
                 'project_type' => self::ROLES[$data['role']] ?? null,
             ];

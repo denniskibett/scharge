@@ -150,6 +150,18 @@
             <label class="dr-field">How do you bill and collect today?
                 <select name="billing_now"><option value="">Choose…</option>@foreach (Demo::BILLING_NOW as $b)<option value="{{ $b }}" @selected($val('billing_now') === $b)>{{ $b }}</option>@endforeach</select>
             </label>
+            <fieldset class="dr-company" style="border-style:solid">
+                <legend style="padding:0 6px"><b>How would you like to pay?</b> <span class="muted" style="font-weight:400">(optional, change it any time)</span></legend>
+                <p class="muted small" style="margin:4px 0 8px">One price per unit per month, paid by M-Pesa. Your area price already includes Msingi: bills by SMS, M-Pesa matched to the right unit, water bills, reminders, listings and the app.</p>
+                <div class="dr-chips">
+                    @foreach (config('packages.packages') as $pk => $pp)
+                        <label class="dr-chip"><input type="radio" name="package" value="{{ $pk }}" data-per-unit="{{ $pp['per_unit'] }}" @checked($val('package') === $pk)> <span><b>{{ $pp['label'] }}</b> {{ $pp['per_unit'] ? '+KES '.$pp['per_unit'].' a unit' : 'included' }}<br><span class="muted small">{{ \Illuminate\Support\Str::before($pp['blurb'], ':') }}</span></span></label>
+                    @endforeach
+                    <label class="dr-chip"><input type="radio" name="package" value="all_in" data-per-unit="" @checked($val('package') === 'all_in')> <span><b>{{ config('packages.all_in.label') }}</b> everything<br><span class="muted small">One all-in price per unit</span></span></label>
+                    <label class="dr-chip"><input type="radio" name="package" value="unsure" data-per-unit="" @checked($val('package') === 'unsure')> <span><b>Not sure yet</b><br><span class="muted small">We'll suggest one in the demo</span></span></label>
+                </div>
+                <p class="small" id="dr-pkg-est" style="margin:8px 0 0"></p>
+            </fieldset>
         </div>
 
         <div class="stack dr-step" data-step="4" style="gap:10px" role="group" aria-labelledby="dr-h4">
@@ -247,5 +259,19 @@
   form.addEventListener('submit', function (e) { if (current !== steps.length) { e.preventDefault(); next.click(); } });
   show(current, false);
 })();
+
+  // How would you like to pay: + KES per unit x the units they entered
+  (function () {
+    var out = document.getElementById('dr-pkg-est');
+    if (!out) return;
+    function upd() {
+      var r = document.querySelector('input[name="package"]:checked');
+      var units = parseInt((document.getElementById('dr-sum') || {}).textContent || '0', 10) || 0;
+      if (!r || r.dataset.perUnit === '') { out.textContent = ''; return; }
+      var x = parseInt(r.dataset.perUnit, 10) || 0;
+      out.textContent = x ? '+ KES ' + x + ' × ' + units + ' units = KES ' + (x * units).toLocaleString('en-KE') + ' a month on top of your area price.' : 'Included in your area price.';
+    }
+    document.addEventListener('change', upd); document.addEventListener('input', upd); upd();
+  })();
 </script>
 @endpush

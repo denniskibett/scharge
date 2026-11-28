@@ -41,6 +41,9 @@
 
     <!-- ADMIN DASHBOARD -->
     @auth
+    @if(auth()->user()->company_id && auth()->user()->hasAnyRole(\App\Support\BillingLock::PAYERS) && ! auth()->user()->hasAnyRole(\App\Support\Modules::STAFF_ROLES))
+        @include('partials.dashboard.package-card')
+    @endif
     @if(auth()->user()->hasRole('admin'))
         @include('partials.dashboard.admin', [
             'stats' => $stats ?? [],

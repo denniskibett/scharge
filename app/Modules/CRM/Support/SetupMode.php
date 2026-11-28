@@ -31,13 +31,11 @@ class SetupMode
         if (! $companyId) {
             return false;
         }
-        if (! array_key_exists($companyId, self::$cache)) {
-            $profile = json_decode((string) DB::table('companies')->where('id', $companyId)->value('crm_profile'), true) ?: [];
-            $setup = $profile['setup'] ?? [];
-            self::$cache[$companyId] = ($setup['mode'] ?? null) === 'managed' && empty($setup['finished_at']);
-        }
+        // Read fresh each time (one row, once per request): a cache could outlive a finished setup in a long-running worker.
+        $profile = json_decode((string) DB::table('companies')->where('id', $companyId)->value('crm_profile'), true) ?: [];
+        $setup = $profile['setup'] ?? [];
 
-        return self::$cache[$companyId];
+        return ($setup['mode'] ?? null) === 'managed' && empty($setup['finished_at']);
     }
 
     public static function flush(): void
