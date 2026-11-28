@@ -270,6 +270,8 @@ class ContactService
         }
         if ($stage === 'won') {   // a customer from now on: whoever won it looks after it, else the least loaded account manager
             \App\Modules\CRM\Support\Onboarding::assignOwner($company, $authorId);
+            // A price agreed with them (NegotiatedPrice) becomes their billing price now.
+            \App\Modules\CRM\Support\NegotiatedPrice::apply($company->fresh());
         }
 
         $label = fn ($s) => Company::CRM_STAGES[$s] ?? ucfirst((string) $s);

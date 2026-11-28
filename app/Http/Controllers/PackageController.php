@@ -27,7 +27,9 @@ class PackageController extends Controller
             'core' => collect($catalogue)->filter(fn ($m) => ! empty($m['core']))->map(fn ($m) => $m['label'])->values()->all(),
             'current' => Packages::forCompany($companyId),
             'recommended' => Packages::recommended($company),
-            'price' => $company?->price_per_unit !== null ? (float) $company->price_per_unit : null,
+            // Their billing price, else a price agreed with their account manager (NegotiatedPrice), else the price list.
+            'price' => $company?->price_per_unit !== null ? (float) $company->price_per_unit
+                : (in_array($company?->crm_profile['negotiated']['status'] ?? null, ['agreed', 'approved'], true) ? (float) $company->crm_profile['negotiated']['price'] : null),
             'priceList' => config('packages.price_list'),
             'inUse' => $counts['in_use'],
             'vacant' => $counts['vacant'],

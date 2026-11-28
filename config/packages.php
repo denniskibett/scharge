@@ -101,5 +101,9 @@ return [
         'volume' => [[100, 1.0], [500, 0.75], [null, 0.5]],
     ],
 
+    // Room to negotiate (App\\Modules\\CRM\\Support\\NegotiatedPrice): once a deal is serious, account managers agree a
+    // lower price per unit; up to max_discount % below list at once, deeper with a sysadmin's approval. Applied at Won.
+    'negotiation' => ['max_discount' => 20, 'stages' => ['demo_booked', 'proposal', 'negotiation', 'won']],
+
     'default' => 'essentials',
 ];
