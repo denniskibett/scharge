@@ -5,7 +5,7 @@ function packageBuilder(b) {
   return {
     ...b,
     mode: b.current.mode === 'all_in' ? 'all_in' : 'build',
-    type: 0, band: 3, manualUnits: b.expected || 10,
+    type: 0, band: (b.priceList.bands || []).length - 1, manualUnits: b.expected || 10,
     selected: [...(b.current.mode === 'build' ? b.current.modules : b.packages[b.recommended].modules)].filter(m => b.modules[m]),
     fmt(n) { return Math.round(n).toLocaleString('en-KE'); },
     kes(n) { return 'KES ' + this.fmt(n) + (this.currency !== 'KES' && this.fx > 0 ? ' (≈ ' + this.currency + ' ' + this.fmt(n * this.fx) + ')' : ''); },
