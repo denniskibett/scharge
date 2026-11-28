@@ -45,7 +45,7 @@ class PublicInvoiceController extends Controller
         $phone = $invoice->tenancy?->tenant?->user?->phone ?? null;
 
         // Same routing as pay(): the company's own M-Pesa first, else Sharet's secure page.
-        $viaSharet = ! Integrations::daraja($invoice->owningCompanyId()) && SharetCollections::available();
+        $viaSharet = ! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && SharetCollections::available();
 
         return view('public.invoice-payment', compact('invoice', 'balanceDue', 'phone', 'viaSharet'));
     }
@@ -96,7 +96,7 @@ class PublicInvoiceController extends Controller
         //  2. otherwise, once scharge's Sharet account is set up -> a Sharet pay link
         //     (rail: scharge wallet, swept to the landlord; or the landlord's connected account);
         //  3. otherwise scharge's platform Daraja app (the original behaviour).
-        if (! Integrations::daraja($invoice->owningCompanyId()) && SharetCollections::available()) {
+        if (! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && SharetCollections::available()) {
             try {
                 $link = app(SharetCollections::class)->payLink($invoice, $amount, $phone);
 

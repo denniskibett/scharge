@@ -30,7 +30,7 @@ class CompanyLedger
                 ->each(function ($s) use (&$rows) {
                     $to = $s->destination['type'] ?? 'payout';
                     if ((float) $s->fee > 0) {
-                        $rows[] = ['at' => $s->created_at, 'label' => 'scharge fee', 'detail' => null, 'amount' => (float) $s->fee, 'direction' => 'out', 'wallet' => true];
+                        $rows[] = ['at' => $s->created_at, 'label' => \App\Services\Settlement::chargesEnabled() ? 'Transaction charges ('.$s->requests_count.' payment'.($s->requests_count == 1 ? '' : 's').')' : 'scharge fee', 'detail' => null, 'amount' => (float) $s->fee, 'direction' => 'out', 'wallet' => true];
                     }
                     $rows[] = ['at' => $s->created_at, 'label' => 'Paid out to '.self::destination($s->destination ?? []), 'detail' => $s->status === 'paying' ? 'on its way' : null,
                         'amount' => (float) $s->net, 'direction' => 'out', 'wallet' => true];
@@ -42,7 +42,7 @@ class CompanyLedger
                 ->each(function ($p) use (&$rows) {
                     $number = \DB::table('subscription_invoices')->where('id', $p->subscription_invoice_id)->value('invoice_number');
                     $rows[] = $p->method === 'wallet'
-                        ? ['at' => $p->paid_at, 'label' => 'scharge bill '.$number.' paid from wallet', 'detail' => null, 'amount' => (float) $p->amount, 'direction' => 'out', 'wallet' => true]
+                        ? ['at' => $p->paid_at, 'label' => 'scharge bill '.$number.(($p->raw['auto'] ?? false) ? ' taken from collections'.(($p->raw['part'] ?? false) ? ' (part)' : '') : ' paid from wallet'), 'detail' => null, 'amount' => (float) $p->amount, 'direction' => 'out', 'wallet' => true]
                         : ['at' => $p->paid_at, 'label' => 'scharge bill '.$number.' paid with Sharet Pay', 'detail' => $p->sharet_transaction ?: ($p->paid_via ? 'via '.$p->paid_via : null), 'amount' => (float) $p->amount, 'direction' => 'out', 'wallet' => false];
                 });
         }
@@ -50,6 +50,12 @@ class CompanyLedger
         usort($rows, fn ($a, $b) => Carbon::parse($b['at'])->timestamp <=> Carbon::parse($a['at'])->timestamp);
 
         return array_slice($rows, 0, $limit);
+    }
+
+    /** "M-Pesa 0712…", "paybill 123456", … for a payout destination. */
+    public static function destinationLabel(array $to): string
+    {
+        return self::destination($to);
     }
 
     private static function destination(array $to): string

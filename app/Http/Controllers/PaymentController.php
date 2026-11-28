@@ -483,7 +483,7 @@ class PaymentController extends Controller
         
         // Sharet is the default gateway until the client connects their own paybill (Daraja) in Integrations:
         // the tenant gets the Sharet pay link by SMS and the invoice is settled by Sharet's webhook.
-        if (! \App\Services\Integrations::daraja($invoice->owningCompanyId()) && \App\Services\Sharet\SharetCollections::available()) {
+        if (! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && \App\Services\Sharet\SharetCollections::available()) {
             try {
                 $link = app(\App\Services\Sharet\SharetCollections::class)->payLink($invoice, (float) $request->amount, $phone);
             } catch (\Throwable $e) {

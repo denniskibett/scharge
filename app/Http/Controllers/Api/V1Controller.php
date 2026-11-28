@@ -60,7 +60,7 @@ class V1Controller extends Controller
 
         $platform = Integrations::sharet();
         $platformEnv = $platform ? SharetClient::fromIntegration($platform)->environment : null;
-        if (! $platform || Integrations::daraja($invoice->owningCompanyId())) {
+        if (! $platform || \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId())) {
             // Not routed through Sharet: hand back scharge's own invoice page (M-Pesa prompt).
             return response()->json(['object' => 'pay_link', 'provider' => 'mpesa', 'url' => \App\Support\InvoiceLink::url($invoice), 'invoice' => $this->present($invoice)]);
         }

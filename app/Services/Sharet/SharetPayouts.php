@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Rail-mode sweeps: rent paid into scharge's Sharet wallet is paid out to each landlord
- * company at 08:00, 12:00 and 16:00 Africa/Nairobi, minus scharge's fee.
- * One sweep per company per slot (unique company_id + slot), so a re-run cannot pay twice.
+ * Rail-mode sweeps: rent paid into scharge's Sharet wallet is settled to each landlord company every
+ * config('settlement.sweep_every_hours') hours (or at once with Settle now), after taking, from the collections:
+ * the per-payment transaction charges (network cost + markup, Settlement) or the old flat fee %, and any unpaid scharge
+ * bill (BillPayments::deductFromCollections). One sweep per company per slot (unique company_id + slot), so a re-run
+ * cannot pay twice.
  */
 class SharetPayouts
 {
@@ -39,7 +41,7 @@ class SharetPayouts
     }
 
     /** @return array<int, array{company_id:int, status:string, net?:float, message?:string}> */
-    public function sweep(?string $slot = null, bool $dryRun = false): array
+    public function sweep(?string $slot = null, bool $dryRun = false, ?int $onlyCompany = null): array
     {
         $platform = Integrations::sharet();
         if (! $platform) {
@@ -53,6 +55,7 @@ class SharetPayouts
 
         $companyIds = SharetPaymentRequest::where('mode', 'rail')->where('status', 'paid')->whereNull('sweep_id')
             ->where('environment', $client->environment)->whereNotNull('company_id')
+            ->when($onlyCompany, fn ($q) => $q->where('company_id', $onlyCompany))
             ->distinct()->pluck('company_id');
 
         foreach ($companyIds as $companyId) {
@@ -62,14 +65,16 @@ class SharetPayouts
             $debitsQ = BillPayments::installed() ? BillPayments::unsweptDebits($companyId, $client->environment) : null;
             // Sharet pays whole shillings: round the payout down, the cents stay with the fee. Bills the company paid from
             // its scharge wallet (BillPayments) come off this payout.
-            ['gross' => $gross, 'fee' => $fee, 'debits' => $debits, 'available' => $net] = BillPayments::split((float) $pending->sum('amount'), (float) ($debitsQ?->sum('amount') ?? 0), $feePercent);
+            $amounts = (clone $pending)->pluck('amount');
+            ['gross' => $gross, 'fee' => $fee, 'debits' => $debits, 'available' => $net] = BillPayments::split((float) $amounts->sum(), (float) ($debitsQ?->sum('amount') ?? 0), $feePercent, BillPayments::chargesFor($amounts));
 
             if (! $to) {
                 $results[] = ['company_id' => $companyId, 'status' => 'skipped', 'message' => 'No payout destination set'];
 
                 continue;
             }
-            if ($net < $minimum) {
+            $owing = BillPayments::installed() && config('settlement.deduct_subscription') ? self::owing($companyId) : 0.0;
+            if ($net < $minimum && $owing < 1) {
                 $results[] = ['company_id' => $companyId, 'status' => 'skipped', 'net' => $net, 'message' => "Below the KES {$minimum} minimum; rolls over"];
 
                 continue;
@@ -80,23 +85,29 @@ class SharetPayouts
                 continue;
             }
 
-            $sweep = DB::transaction(function () use ($companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to) {
+            $env = $client->environment;
+            $sweep = DB::transaction(function () use ($companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to, $env) {
                 if (SharetSweep::where('company_id', $companyId)->where('slot', $slot)->exists()) {
                     return null;   // this slot already ran for this company
                 }
                 // Lock and recount: a wallet payment made since the first count must not be paid out as well.
                 $ids = (clone $pending)->lockForUpdate()->pluck('id');
                 $debitIds = $debitsQ ? (clone $debitsQ)->lockForUpdate()->pluck('id') : collect();
-                $split = BillPayments::split((float) SharetPaymentRequest::whereIn('id', $ids)->sum('amount'),
-                    (float) \App\Models\BillingPayment::whereIn('id', $debitIds)->sum('amount'), $feePercent);
-                if ($split['available'] < $minimum) {
+                $amounts = SharetPaymentRequest::whereIn('id', $ids)->pluck('amount');
+                $split = BillPayments::split((float) $amounts->sum(),
+                    (float) \App\Models\BillingPayment::whereIn('id', $debitIds)->sum('amount'), $feePercent, BillPayments::chargesFor($amounts));
+                // The scharge subscription comes off the month's first collections until it is covered (part payments allowed).
+                $bills = app(BillPayments::class)->deductFromCollections($companyId, $env, $split['available']);
+                $net = max(0.0, floor($split['available'] - $bills['total']));
+                if ($net < $minimum && $bills['total'] < 1) {
                     return false;
                 }
                 $sweep = SharetSweep::create([
-                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => $split['fee'], 'net' => $split['available'],
+                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => $split['fee'], 'net' => $net,
                     'destination' => $to, 'status' => 'paying',
                 ]);
                 SharetPaymentRequest::whereIn('id', $ids)->update(['sweep_id' => $sweep->id]);
+                $debitIds = $debitIds->merge(collect($bills['rows'])->pluck('id'));
                 if ($debitIds->isNotEmpty()) {
                     \App\Models\BillingPayment::whereIn('id', $debitIds)->update(['sweep_id' => $sweep->id]);
                 }
@@ -111,6 +122,12 @@ class SharetPayouts
                 continue;
             }
             $net = (float) $sweep->net;
+            if ($net < 1) {   // everything went to the scharge bill: nothing to pay out
+                $this->record($sweep, ['status' => 'paid']);
+                $results[] = ['company_id' => $companyId, 'status' => 'paid', 'net' => 0.0, 'message' => 'All collections went to the scharge bill'];
+
+                continue;
+            }
 
             $res = $client->post('/payments', [
                 'amount' => number_format($net, 2, '.', ''),
@@ -135,7 +152,11 @@ class SharetPayouts
         };
         $failure = $status === 'failed' ? mb_substr((string) (is_array($payment['failure'] ?? null) ? json_encode($payment['failure']) : ($payment['failure'] ?? 'Payout failed')), 0, 250) : null;
 
+        $was = $sweep->status;
         $sweep->update(['status' => $status, 'sharet_payment_id' => $payment['id'] ?? $sweep->sharet_payment_id, 'failure' => $failure]);
+        if ($status === 'paid' && $was !== 'paid') {
+            self::notify($sweep->fresh());
+        }
 
         if ($status === 'failed') {
             // Release the collections so the next sweep tries again.
@@ -144,6 +165,49 @@ class SharetPayouts
                 \App\Models\BillingPayment::where('sweep_id', $sweep->id)->update(['sweep_id' => null]);
             }
             Log::warning('Sharet sweep payout failed', ['sweep_id' => $sweep->id, 'company_id' => $sweep->company_id, 'failure' => $failure]);
+        }
+    }
+
+    /** What the company still owes scharge on unpaid KES bills (after part payments). */
+    public static function owing(int $companyId): float
+    {
+        $bills = DB::table('subscription_invoices as i')->join('company_subscriptions as s', 's.id', '=', 'i.company_subscription_id')
+            ->where('s.company_id', $companyId)->whereIn('i.status', ['pending', 'failed'])->pluck('i.amount', 'i.id');
+        if ($bills->isEmpty()) {
+            return 0.0;
+        }
+        $paid = \App\Models\BillingPayment::whereIn('subscription_invoice_id', $bills->keys())->where('status', 'paid')->sum('amount');
+
+        return max(0.0, round((float) $bills->sum() - (float) $paid, 2));
+    }
+
+    /** Email the company's admins what was settled and what came off (config settlement.notify). */
+    public static function notify(SharetSweep $sweep): void
+    {
+        if (! config('settlement.notify')) {
+            return;
+        }
+        $admins = DB::table('users')->join('model_has_roles', 'model_has_roles.model_id', '=', 'users.id')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('users.company_id', $sweep->company_id)->whereIn('roles.name', ['admin', 'accountant'])->whereNotNull('users.email')->pluck('users.email')->unique()->all();
+        if (! $admins) {
+            return;
+        }
+        $bills = BillPayments::installed() ? (float) \App\Models\BillingPayment::where('sweep_id', $sweep->id)->sum('amount') : 0.0;
+        $kes = fn ($v) => 'KES '.number_format((float) $v);
+        $to = \App\Support\CompanyLedger::destinationLabel((array) $sweep->destination);
+        $lines = [
+            'Collected: '.$kes($sweep->gross).' ('.$sweep->requests_count.' payment'.($sweep->requests_count == 1 ? '' : 's').')',
+            (\App\Services\Settlement::chargesEnabled() ? 'Transaction charges: ' : 'scharge fee: ').$kes($sweep->fee),
+        ];
+        if ($bills > 0) {
+            $lines[] = 'scharge subscription: '.$kes($bills);
+        }
+        $lines[] = 'Settled to '.$to.': '.$kes($sweep->net);
+        try {
+            \Illuminate\Support\Facades\Mail::raw("Your rent collections were settled.\n\n".implode("\n", $lines)."\n\nEvery line is on your Billing page: ".rtrim((string) config('app.url'), '/')."/billing",
+                fn ($m) => $m->to($admins)->subject('scharge: '.$kes($sweep->net).' settled to '.$to));
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 }
