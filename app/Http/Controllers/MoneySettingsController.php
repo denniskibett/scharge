@@ -97,14 +97,14 @@ class MoneySettingsController extends Controller
         return back()->with('success', $back ? $c->name.' collects on its own Paybill again.' : $c->name.' now collects on scharge\'s rails and is settled every slot.');
     }
 
-    /** Put a client on cash (rent collected by hand, nothing settled by scharge) or back on system payments. */
+    /** Put a client on cash (tenants pay rent and water in cash, recorded in scharge; nothing settled) or back on system payments. Their scharge bill is unaffected. */
     public function cash(Request $request, int $company)
     {
         $c = Company::withoutGlobalScopes()->findOrFail($company);
         $back = $request->input('to') === 'system';
         Settlement::mark($c->id, ['cash_at' => $back ? null : now()->toIso8601String(), 'cash_by' => $request->user()->id, 'cash_reason' => $back ? null : $request->input('reason')], $request->user()->id);
 
-        return back()->with('success', $back ? $c->name.' is back on system payments.' : $c->name.' is on cash: settlements skip it and its scharge bills are paid by hand.');
+        return back()->with('success', $back ? $c->name.' is back on system payments.' : $c->name.' is on cash: its tenants pay rent and water in cash and settlements skip it. Its scharge bill is still due on Billing.');
     }
 
     /** Clients on cash, with any real payments that have come through scharge since. */

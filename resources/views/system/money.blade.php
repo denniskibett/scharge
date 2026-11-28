@@ -38,7 +38,7 @@
 
     <section class="{{ $card }} space-y-3">
         <h2 class="{{ $h }}">On cash</h2>
-        <p class="text-sm text-gray-500">Clients whose rent is collected by hand and recorded in scharge. Settlements skip them, and their scharge bills are marked paid by hand (Subscriptions › Invoices › Mark paid). When real payments start coming through scharge, move them back.</p>
+        <p class="text-sm text-gray-500">Clients whose tenants pay rent and water in cash, recorded in scharge. Settlements skip them. Their scharge bill is not affected: it is still due and paid on Billing (Sharet Pay or wallet). When real tenant payments start coming through scharge, move them back.</p>
         @foreach ($onCash as $r)
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-3 text-sm dark:border-gray-800">
                 <div><b>{{ $r['company']->name }}</b> · on cash since {{ $r['since']->tz('Africa/Nairobi')->format('j M Y') }}@if ($r['reason']) · {{ $r['reason'] }}@endif
