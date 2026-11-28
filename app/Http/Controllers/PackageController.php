@@ -35,6 +35,7 @@ class PackageController extends Controller
             'vacantRate' => 50,
             'allInText' => config('packages.all_in'),
             'addonMinimum' => Packages::addonMinimum(),
+            'aiMinimum' => Packages::aiMinimum(),
             'users' => max(1, (int) \Illuminate\Support\Facades\DB::table('users')->where('company_id', $companyId)->count()),
             'tiers' => \Illuminate\Support\Facades\Schema::hasColumn('subscription_plans', 'price_per_unit')
                 ? \Illuminate\Support\Facades\DB::table('subscription_plans')->where('price_per_unit', '>', 0)->orderBy('price_per_unit')->pluck('name', 'price_per_unit')->all() : [],

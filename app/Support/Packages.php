@@ -40,6 +40,11 @@ class Packages
         return (float) config('packages.addon_minimum', 2000);
     }
 
+    public static function aiMinimum(): float
+    {
+        return (float) config('packages.ai_minimum', 500);
+    }
+
     /** The modules a client can choose between (everything that is not core). */
     public static function choosable(): array
     {
@@ -70,7 +75,10 @@ class Packages
     /**
      * What a choice adds to the area-price fee, in KES a month, for these units (vacant units at the vacant rate).
      *
-     * @return array{bundle: float, addons: float, addons_minimum: bool, total: float}
+     * Single modules have a minimum per business (addon_minimum); the AI assistant as a single module has its own,
+     * lower minimum (ai_minimum) and is shown per unit.
+     *
+     * @return array{bundle: float, addons: float, addons_minimum: bool, ai: float, ai_minimum: bool, total: float}
      */
     public static function fee(string $mode, ?string $key, array $addons, int $inUse, int $vacant, float $vacantDiscount = 50): array
     {
@@ -78,14 +86,18 @@ class Packages
         if ($mode === 'all_in') {
             $b = round($weighted * self::allInPerUnit(), 2);
 
-            return ['bundle' => $b, 'addons' => 0.0, 'addons_minimum' => false, 'total' => $b];
+            return ['bundle' => $b, 'addons' => 0.0, 'addons_minimum' => false, 'ai' => 0.0, 'ai_minimum' => false, 'total' => $b];
         }
         $bundle = round($weighted * (float) (self::all()[$key]['per_unit'] ?? 0), 2);
-        $per = self::addonPerUnit((string) $key, $addons);
+        $ai = in_array('assistant', $addons, true) && ! in_array('assistant', self::all()[$key]['modules'] ?? [], true);
+        $per = self::addonPerUnit((string) $key, array_values(array_diff($addons, ['assistant'])));
         $raw = round($weighted * $per, 2);
         $add = $per > 0 ? max(self::addonMinimum(), $raw) : 0.0;
+        $aiRaw = $ai ? round($weighted * (float) (self::addons()['assistant'] ?? 10), 2) : 0.0;
+        $aiFee = $ai ? max(self::aiMinimum(), $aiRaw) : 0.0;
 
-        return ['bundle' => $bundle, 'addons' => $add, 'addons_minimum' => $per > 0 && $raw < self::addonMinimum(), 'total' => $bundle + $add];
+        return ['bundle' => $bundle, 'addons' => $add, 'addons_minimum' => $per > 0 && $raw < self::addonMinimum(),
+            'ai' => $aiFee, 'ai_minimum' => $ai && $aiRaw < self::aiMinimum(), 'total' => $bundle + $add + $aiFee];
     }
 
     /**

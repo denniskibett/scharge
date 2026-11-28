@@ -17,6 +17,7 @@ class FirstBillTest extends RentSchemaTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['packages.price_list.free_units' => 0, 'packages.price_list.minimum' => 0]); // these tests price a 3-unit company
         foreach (['company_subscriptions', 'subscription_plans', 'subscription_invoices', 'company_modules', 'company_module_logs'] as $t) {
             Schema::dropIfExists($t);
         }

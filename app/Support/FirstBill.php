@@ -154,6 +154,9 @@ class FirstBill
             $price = round((float) $c->price_per_unit, 2);
             $month = UnitPricing::month($companyId, $price);
             $amount = $month['amount'];
+            if ($amount <= 0) {
+                return null; // free for small accounts (packages.price_list.free_units): nothing to bill
+            }
 
             $sub = DB::table('company_subscriptions')->where('company_id', $companyId)->orderByDesc('id')->first(['id']);
             $subId = $sub?->id;
