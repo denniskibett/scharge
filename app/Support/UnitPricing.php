@@ -88,7 +88,16 @@ class UnitPricing
                 'units' => $vacant, 'rate' => $vacantRate, 'amount' => round($vacant * $vacantRate, 2)];
         }
 
+        // The client's package (Packages): a % on top of the base fee, shown as its own line. No package chosen = no uplift.
+        $package = Packages::forCompany($companyId);
+        $base = round(array_sum(array_column($lines, 'amount')), 2);
+        if ($package['chosen'] && $package['uplift'] > 0 && $base > 0) {
+            $all = Packages::all();
+            $name = $all[$package['key']]['label'].($package['addons'] ? ' + '.count($package['addons']).' add-on'.(count($package['addons']) === 1 ? '' : 's') : '');
+            $lines[] = ['month' => $name.' package (+'.rtrim(rtrim(number_format($package['uplift'], 1), '0'), '.').'%)', 'units' => 0, 'rate' => 0, 'amount' => round($base * $package['uplift'] / 100, 2)];
+        }
+
         return ['price' => $price, 'in_use' => $inUse, 'vacant' => $vacant, 'discount' => $discount, 'vacant_rate' => $vacantRate,
-            'amount' => round(array_sum(array_column($lines, 'amount')), 2), 'lines' => $lines];
+            'amount' => round(array_sum(array_column($lines, 'amount')), 2), 'lines' => $lines, 'package' => $package];
     }
 }

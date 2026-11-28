@@ -142,6 +142,10 @@
       </div>
     @endif
 
+    @if (! empty($builder))
+      @include('billing.package-builder')
+    @endif
+
     @if ($paid->isNotEmpty())
       <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="border-b border-gray-200 px-5 py-3 dark:border-gray-800"><h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Recent payments</h3></div>

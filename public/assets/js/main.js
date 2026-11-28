@@ -114,17 +114,20 @@
   var P = data('pricing-data');
   var calc = $('#calc');
   if (P && calc) {
-    var st = { type: 0, band: 2, units: 60, vacant: 4, yearly: true };
+    var st = { type: 0, band: 2, units: 60, vacant: 4, yearly: true, pkg: 'essentials' };
     var unitsEl = $('#units'), vacEl = $('#vacant'), yearEl = $('#yearly');
     function render() {
       var T = P.types[st.type], rate = T.rates[st.band];
       var maxVac = Math.floor(st.units * 0.6); if (st.vacant > maxVac) st.vacant = maxVac;
       vacEl.max = maxVac; vacEl.value = st.vacant; unitsEl.value = st.units;
       var disc = st.units >= 300 ? 0.2 : st.units >= 100 ? 0.1 : 0;
-      var raw = ((st.units - st.vacant) + st.vacant * 0.5) * rate * (1 - disc);
+      var PK = P.packages && P.packages[st.pkg];
+      var raw = ((st.units - st.vacant) + st.vacant * 0.5) * rate * (1 - disc) * (1 + (PK ? PK.uplift : 0) / 100);
       var monthly = Math.max(P.minimum, raw), annual = st.yearly ? monthly * 10 : monthly * 12;
       $('#units-out').textContent = st.units; $('#vacant-out').textContent = st.vacant; $('#unit-word').textContent = T.unit + 's';
-      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc ? ', ' + disc * 100 + '% volume discount' : '');
+      $('#summary').textContent = T.name + ' in a ' + P.bands[st.band].name + ' area, KES ' + fmt(rate) + ' per ' + T.unit + (disc ? ', ' + disc * 100 + '% volume discount' : '') + (PK ? ', ' + PK.label + (PK.uplift ? ' (+' + PK.uplift + '%)' : '') : '');
+      $$('[data-pkg]', calc).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.pkg === st.pkg ? 'true' : 'false'); });
+      if ($('#pkg-blurb')) $('#pkg-blurb').textContent = PK ? PK.blurb : '';
       var m = $('#monthly'), txt = 'KES ' + fmt(monthly);
       if (m.textContent && m.textContent !== txt) { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
       m.textContent = txt;
@@ -135,6 +138,7 @@
     }
     $$('[data-type]', calc).forEach(function (b) { b.addEventListener('click', function () { st.type = +b.dataset.type; render(); }); });
     $$('[data-band]', calc).forEach(function (b) { b.addEventListener('click', function () { st.band = +b.dataset.band; render(); }); });
+    $$('[data-pkg]', calc).forEach(function (b) { b.addEventListener('click', function () { st.pkg = b.dataset.pkg; render(); }); });
     // The price table picks too: a cell sets both the property type and the area.
     $$('#price-table td[data-t]').forEach(function (td) {
       var t = +td.dataset.t, k = +td.dataset.b;
