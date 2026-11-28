@@ -73,7 +73,7 @@ class CrmFollowUp extends Model
 
     public function company(): BelongsTo
     {
-        return $this->belongsTo(Company::class)->withoutGlobalScope('customers');
+        return $this->belongsTo(Company::class)->withoutGlobalScopes(['customers', 'not_deleted']);
     }
 
     public function contact(): BelongsTo

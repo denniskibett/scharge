@@ -90,6 +90,14 @@
     <div class="flex flex-wrap items-start gap-6">
         {{-- LEFT: what to do, then what happened --}}
         <div class="min-w-0 space-y-6" style="flex: 999 1 560px">
+            @if ($company->deleted_at)
+                <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div><b>Removed from the CRM</b> on {{ $company->deleted_at->timezone('Africa/Nairobi')->format('j M Y') }}. {{ $company->profile('removed.reason') }} It comes back by itself if they get in touch.</div>
+                        <form method="POST" action="{{ route('crm.companies.restore', $company) }}">@csrf<button class="rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white">Restore</button></form>
+                    </div>
+                </section>
+            @endif
             @include('crm.partials.onboarding')
 
             {{-- Do next --}}
