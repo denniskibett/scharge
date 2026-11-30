@@ -56,4 +56,53 @@
         </div>
         <p class="mt-3 text-xs text-gray-500"><a class="text-brand-500" href="{{ route('system.money') }}">Money settings</a> · how each client pays, on cash, payout destinations, rent advances.</p>
     </section>
+
+    @php
+        $props = \Illuminate\Support\Facades\DB::table('properties')->leftJoin('companies', 'companies.id', '=', 'properties.company_id')
+            ->select('properties.id', 'properties.name', 'properties.company_id', 'companies.name as company')
+            ->selectSub(fn ($q) => $q->from('units')->whereColumn('units.property_id', 'properties.id')->selectRaw('count(*)'), 'units')
+            ->selectSub(fn ($q) => $q->from('units')->whereColumn('units.property_id', 'properties.id')->where('status', 'occupied')->selectRaw('count(*)'), 'occupied')
+            ->orderByDesc('units')->limit(15)->get();
+        $unpaid = \Illuminate\Support\Facades\DB::table('invoices')->leftJoin('companies', 'companies.id', '=', 'invoices.company_id')
+            ->leftJoin('properties', 'properties.id', '=', 'invoices.property_id')
+            ->where('invoices.status', '!=', 'paid')->whereRaw('invoices.total_amount > invoices.total_paid')
+            ->orderByDesc('invoices.billing_month')->limit(15)
+            ->get(['invoices.id', 'invoices.billing_month', 'invoices.total_amount', 'invoices.total_paid', 'invoices.status', 'companies.name as company', 'properties.name as property']);
+    @endphp
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="{{ $card }}">
+            <div class="flex items-center justify-between"><h2 class="{{ $h }}">Properties</h2><a href="{{ route('properties.index') }}" class="text-xs text-brand-500">All properties</a></div>
+            <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500"><tr><th class="py-2 pr-3">Property</th><th class="py-2 pr-3">Client</th><th class="py-2 pr-3">Units</th><th class="py-2 pr-3">Let</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    @forelse ($props as $p)
+                        <tr><td class="py-2 pr-3"><a class="font-medium hover:text-brand-500" href="{{ route('properties.show', $p->id) }}">{{ $p->name }}</a></td><td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $p->company ?? '—' }}</td>
+                            <td class="py-2 pr-3">{{ number_format($p->units) }}</td><td class="py-2 pr-3">{{ $p->units ? round($p->occupied / $p->units * 100) : 0 }}%</td></tr>
+                    @empty
+                        <tr><td colspan="4" class="py-3 text-gray-500">No properties yet.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="{{ $card }}">
+            <div class="flex items-center justify-between"><h2 class="{{ $h }}">Unpaid tenant bills</h2><a href="{{ route('invoices.index') }}" class="text-xs text-brand-500">All bills</a></div>
+            <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500"><tr><th class="py-2 pr-3">Bill</th><th class="py-2 pr-3">Client · property</th><th class="py-2 pr-3">Month</th><th class="py-2 pr-3">Owed</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    @forelse ($unpaid as $i)
+                        <tr><td class="py-2 pr-3"><a class="font-medium hover:text-brand-500" href="{{ route('invoices.show', $i->id) }}">#{{ $i->id }}</a></td>
+                            <td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $i->company ?? '—' }}@if ($i->property) · {{ $i->property }}@endif</td>
+                            <td class="py-2 pr-3">{{ $i->billing_month ? \Illuminate\Support\Carbon::parse($i->billing_month)->format('M Y') : '—' }}</td>
+                            <td class="py-2 pr-3 text-orange-600">{{ $kes($i->total_amount - $i->total_paid) }}</td></tr>
+                    @empty
+                        <tr><td colspan="4" class="py-3 text-gray-500">Every tenant bill is paid.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
 </div>
