@@ -46,7 +46,7 @@ class BillPaymentsTest extends RentSchemaTestCase
         Schema::create('company_module_logs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->string('module'), $t->string('to_state'), $t->timestamp('created_at')->nullable()]);
         Schema::create('sharet_payment_requests', fn (Blueprint $t) => [$t->id(), $t->string('sharet_id')->unique(), $t->unsignedBigInteger('company_id')->nullable(), $t->unsignedBigInteger('invoice_id')->nullable(),
             $t->unsignedBigInteger('tenant_id')->nullable(), $t->string('environment')->default('test'), $t->string('mode')->default('rail'), $t->string('sharet_account')->nullable(),
-            $t->decimal('amount', 12, 2), $t->string('status')->default('open'), $t->string('pay_url')->nullable(), $t->string('reference')->nullable(), $t->string('paid_via')->nullable(),
+            $t->decimal('amount', 12, 2), $t->json('lines')->nullable(), $t->string('status')->default('open'), $t->string('pay_url')->nullable(), $t->string('reference')->nullable(), $t->string('paid_via')->nullable(),
             $t->timestamp('paid_at')->nullable(), $t->timestamp('expires_at')->nullable(), $t->unsignedBigInteger('settled_payment_id')->nullable(), $t->unsignedBigInteger('sweep_id')->nullable(),
             $t->json('raw')->nullable(), $t->timestamps()]);
         Schema::create('sharet_sweeps', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->string('slot'), $t->unsignedInteger('requests_count')->default(0),
@@ -723,5 +723,41 @@ class BillPaymentsTest extends RentSchemaTestCase
         $otherCo = $this->company('Someone Else', [['rent_amount' => 1]], automation: false)['company'];
         $this->actingAs($this->user($otherCo, 'admin'))->post("/billing/settlement/accounts/{$acc}/delete")->assertNotFound();
         $this->actingAs($this->user(null, 'sysadmin'))->get("/billing/settlement?company={$this->co}")->assertOk()->assertSee('Garbage account');
+    }
+
+    public function test_a_tenant_ticks_what_they_pay_and_it_goes_exactly_there(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => false]);
+        $this->payoutTo();
+        $this->garbageAccount();
+        $tenancy = DB::table('tenancies')->where('company_id', $this->co)->value('id');
+        $inv = DB::table('invoices')->insertGetId(['tenancy_id' => $tenancy, 'invoice_type' => 'monthly', 'billing_month' => now()->startOfMonth()->toDateString(),
+            'total_amount' => 11000, 'total_paid' => 0, 'status' => 'sent', 'company_id' => $this->co]);
+        $rent = DB::table('invoice_items')->insertGetId(['invoice_id' => $inv, 'item_type' => 'rent', 'description' => 'Rent', 'amount' => 10000]);
+        $garb = DB::table('invoice_items')->insertGetId(['invoice_id' => $inv, 'item_type' => 'other', 'description' => 'Garbage collection', 'amount' => 1000]);
+
+        $invoice = \App\Modules\Payments\Models\Invoice::withoutGlobalScopes()->find($inv);
+        $this->assertSame([(string) $garb => 1000.0], \App\Services\Sharet\SharetCollections::linesFor($invoice, 1000, [$garb]));
+        $this->assertSame([(string) $rent => 10000.0, (string) $garb => 500.0], \App\Services\Sharet\SharetCollections::linesFor($invoice, 10500, [$garb, $rent]), 'fills ticked lines in bill order');
+
+        // The tenant ticked only garbage and paid 1,000: all of it is garbage, none of it rent.
+        DB::table('sharet_payment_requests')->insert(['sharet_id' => 'pr_ticked', 'company_id' => $this->co, 'invoice_id' => $inv, 'environment' => 'test', 'mode' => 'rail',
+            'amount' => 1000, 'lines' => json_encode([(string) $garb => 1000]), 'status' => 'paid', 'paid_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $parts = \App\Services\SettlementRoutes::allocate(DB::table('sharet_payment_requests')->pluck('id'));
+        $this->assertSame([['garbage', 1000.0]], array_map(fn ($p) => [$p['charge'], $p['amount']], $parts));
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame(['Garbage account'], DB::table('sharet_sweep_lines')->pluck('label')->all(), 'only the garbage account is paid');
+    }
+
+    public function test_the_pay_page_lets_the_tenant_tick_each_charge(): void
+    {
+        $tenancy = DB::table('tenancies')->where('company_id', $this->co)->value('id');
+        $inv = DB::table('invoices')->insertGetId(['tenancy_id' => $tenancy, 'invoice_type' => 'monthly', 'billing_month' => now()->startOfMonth()->toDateString(),
+            'total_amount' => 11000, 'total_paid' => 0, 'status' => 'sent', 'company_id' => $this->co]);
+        DB::table('invoice_items')->insert(['invoice_id' => $inv, 'item_type' => 'rent', 'description' => 'Rent', 'amount' => 10000]);
+        DB::table('invoice_items')->insert(['invoice_id' => $inv, 'item_type' => 'other', 'description' => 'Garbage collection', 'amount' => 1000]);
+        $this->get('/public/invoice/'.$inv.'?t='.\App\Support\InvoiceLink::token($inv))->assertOk()->assertSee('What are you paying for?')->assertSee('Garbage collection');
     }
 }

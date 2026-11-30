@@ -10,9 +10,9 @@ class SharetPaymentRequest extends Model
     protected $table = 'sharet_payment_requests';
 
     protected $fillable = ['sharet_id', 'company_id', 'invoice_id', 'tenant_id', 'environment', 'mode', 'sharet_account', 'amount',
-        'status', 'pay_url', 'reference', 'paid_via', 'paid_at', 'expires_at', 'settled_payment_id', 'sweep_id', 'raw'];
+        'status', 'pay_url', 'reference', 'paid_via', 'paid_at', 'expires_at', 'settled_payment_id', 'sweep_id', 'raw', 'lines'];
 
-    protected $casts = ['amount' => 'decimal:2', 'paid_at' => 'datetime', 'expires_at' => 'datetime', 'raw' => 'array'];
+    protected $casts = ['amount' => 'decimal:2', 'paid_at' => 'datetime', 'expires_at' => 'datetime', 'raw' => 'array', 'lines' => 'array'];
 
     public function invoice()
     {

@@ -129,16 +129,28 @@ class SettlementRoutes
             $amount = (float) $r->amount;
             $inv = $r->invoice_id ? DB::table('invoices')->where('id', $r->invoice_id)->first($invCols) : null;
             $property = ($inv->property_id ?? null) ? (int) $inv->property_id : self::propertyOfTenant($r->tenant_id, $inv?->tenancy_id);
-            $items = $inv && $hasItems ? DB::table('invoice_items')->where('invoice_id', $inv->id)->get(['item_type', 'description', 'amount', 'paid_amount', 'payment_id']) : collect();
+            $items = $inv && $hasItems ? DB::table('invoice_items')->where('invoice_id', $inv->id)->get(['id', 'item_type', 'description', 'amount', 'paid_amount', 'payment_id']) : collect();
             if ($items->isEmpty()) {
                 $add($property, 'rent', $amount);
 
                 continue;
             }
-            // 1. The bill's own matching: lines this payment paid.
+            // 1. The lines the tenant ticked when paying, then the bill's own matching (lines this payment paid).
             $left = $amount;
+            $ticked = isset($r->lines) && $r->lines ? (array) json_decode((string) $r->lines, true) : [];
+            foreach ($ticked as $itemId => $amt) {
+                $it = $items->firstWhere('id', (int) $itemId);
+                if ($it && $left > 0) {
+                    $take = min($left, (float) $amt);
+                    $add($property, self::chargeOf($it->item_type, $it->description), $take);
+                    $left = round($left - $take, 2);
+                }
+            }
+            if ($ticked) {
+                $items = $items->reject(fn ($it) => isset($ticked[(string) $it->id]))->values();
+            }
             $settled = $r->settled_payment_id ?? null;
-            if ($settled) {
+            if ($settled && ! $ticked) {
                 foreach ($items->where('payment_id', $settled) as $it) {
                     $take = min($left, (float) ($it->paid_amount ?: $it->amount));
                     $add($property, self::chargeOf($it->item_type, $it->description), $take);

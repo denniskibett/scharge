@@ -73,3 +73,9 @@ CREATE TABLE IF NOT EXISTS `sharet_sweep_lines` (
   KEY `sharet_sweep_lines_status_index` (`status`),
   KEY `sharet_sweep_lines_payment_index` (`sharet_payment_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The bill lines the tenant ticked on the pay page ({invoice_item_id: amount}), so their payment goes to exactly those
+-- charges (and their accounts) instead of being split by size. Added only if missing.
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sharet_payment_requests' AND COLUMN_NAME = 'lines');
+SET @sql := IF(@has = 0, 'ALTER TABLE `sharet_payment_requests` ADD COLUMN `lines` json DEFAULT NULL AFTER `amount`', 'SELECT ''sharet_payment_requests.lines already there'' AS note');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
