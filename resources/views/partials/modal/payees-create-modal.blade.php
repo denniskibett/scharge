@@ -30,7 +30,7 @@
 
       <form @submit.prevent="submitForm()">
         @csrf
-        <h4 class="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Add New Payee</h4>
+        <h4 class="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Add a supplier or payee</h4>
 
         <template x-if="formErrors.length > 0">
           <div class="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-400">
@@ -42,57 +42,12 @@
           </div>
         </template>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-          <div class="md:col-span-2">
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Name *</label>
-            <input x-model="formData.name" type="text" name="name" required class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter payee name" />
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Type *</label>
-            <select x-model="formData.type" name="type" required class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-              <option value="">Select Type</option>
-              <option value="staff">Staff</option>
-              <option value="vendor">Vendor</option>
-              <option value="utility">Utility</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">ID Number</label>
-            <input x-model="formData.id_number" type="text" name="id_number" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter ID number" />
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Phone</label>
-            <input x-model="formData.phone" type="text" name="phone" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter phone number" />
-          </div>
-          
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
-            <input x-model="formData.email" type="email" name="email" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter email address" />
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">KRA PIN</label>
-            <input x-model="formData.kra_pin" type="text" name="kra_pin" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter KRA PIN (e.g., A123456789Z)" />
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">NSSF Number</label>
-            <input x-model="formData.nssf_number" type="text" name="nssf_number" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter NSSF number" />
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">SHA Number</label>
-            <input x-model="formData.sha_number" type="text" name="sha_number" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" placeholder="Enter SHA number" />
-          </div>
-        </div>
+        @include('partials.modal.payees-form-fields')
 
         <div class="flex items-center justify-end w-full gap-3 mt-6">
           <button @click="closeModal()" type="button" class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 sm:w-auto">Cancel</button>
           <button type="submit" :disabled="loading" class="flex justify-center w-full px-4 py-3 text-sm font-medium text-white rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto">
-            <span x-show="!loading">Save Payee</span>
+            <span x-show="!loading">Save</span>
             <span x-show="loading" class="flex items-center gap-2">
               <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
               Saving...
@@ -110,14 +65,10 @@ document.addEventListener('alpine:init', () => {
     isOpen: false,
     loading: false,
     formData: {
-      name: '',
-      type: '',
-      phone: '',
-      email: '',
-      id_number: '',
-      kra_pin: '',
-      nssf_number: '',
-      sha_number: ''
+      name: '', type: 'vendor', contact_person: '', expense_category_id: '', phone: '', email: '', location: '',
+      id_number: '', kra_pin: '', nssf_number: '', sha_number: '',
+      payment_method: '', mpesa_number: '', paybill_number: '', paybill_account: '', till_number: '',
+      bank_name: '', bank_branch: '', bank_account: '', notes: '', is_active: true
     },
     formErrors: [],
     
@@ -125,9 +76,10 @@ document.addEventListener('alpine:init', () => {
       window.payeeCreateModal = this;
     },
     
-    openModal() {
+    openModal(type) {
       this.isOpen = true;
       this.resetForm();
+      if (type) this.formData.type = type;
       this.formErrors = [];
       this.loading = false;
       document.body.style.overflow = 'hidden';
@@ -142,15 +94,11 @@ document.addEventListener('alpine:init', () => {
     
     resetForm() {
       this.formData = {
-        name: '',
-        type: '',
-        phone: '',
-        email: '',
-        id_number: '',
-        kra_pin: '',
-        nssf_number: '',
-        sha_number: ''
-      };
+      name: '', type: 'vendor', contact_person: '', expense_category_id: '', phone: '', email: '', location: '',
+      id_number: '', kra_pin: '', nssf_number: '', sha_number: '',
+      payment_method: '', mpesa_number: '', paybill_number: '', paybill_account: '', till_number: '',
+      bank_name: '', bank_branch: '', bank_account: '', notes: '', is_active: true
+    };
       this.formErrors = [];
     },
     
@@ -159,6 +107,15 @@ document.addEventListener('alpine:init', () => {
       
       if (!this.formData.name || this.formData.name.trim() === '') {
         this.formErrors.push('Please enter a name');
+      }
+      if (this.formData.payment_method === 'paybill' && !this.formData.paybill_number) {
+        this.formErrors.push('Add the Paybill number');
+      }
+      if (this.formData.payment_method === 'till' && !this.formData.till_number) {
+        this.formErrors.push('Add the Till number');
+      }
+      if (this.formData.payment_method === 'bank' && (!this.formData.bank_name || !this.formData.bank_account)) {
+        this.formErrors.push('Pick the bank and add the account number');
       }
       
       if (!this.formData.type) {
@@ -198,14 +155,9 @@ document.addEventListener('alpine:init', () => {
         }
 
         const formData = new FormData();
-        formData.append('name', this.formData.name);
-        formData.append('type', this.formData.type);
-        formData.append('phone', this.formData.phone || '');
-        formData.append('email', this.formData.email || '');
-        formData.append('id_number', this.formData.id_number || '');
-        formData.append('kra_pin', this.formData.kra_pin || '');
-        formData.append('nssf_number', this.formData.nssf_number || '');
-        formData.append('sha_number', this.formData.sha_number || '');
+        Object.entries(this.formData).forEach(([k, v]) => {
+          formData.append(k, k === 'is_active' ? (v ? '1' : '0') : (v ?? ''));
+        });
 
         const response = await fetch('/payees', {
           method: 'POST',

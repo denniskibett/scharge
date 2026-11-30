@@ -26,6 +26,8 @@ class MoneySettingsController extends Controller
             'ownPaybill' => self::ownPaybill(),
             'noDestination' => self::noDestination(),
             'onCash' => self::onCashList(),
+            'railClients' => Company::query()->orderBy('name')->get(['id', 'name'])->filter(fn ($c) => Settlement::onRails((int) $c->id))
+                ->map(fn ($c) => ['company' => $c, 'pricing' => Settlement::pricing((int) $c->id), 'chosen' => Settlement::state((int) $c->id)?->get('pricing'), 'rate' => Settlement::unitRate((int) $c->id)])->values(),
             'customers' => Company::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -38,7 +40,7 @@ class MoneySettingsController extends Controller
             'limits' => ['required', 'array'], 'limits.*' => ['nullable', 'numeric', 'between:0,100'], 'minimum' => ['required', 'numeric', 'min:0'],
             'sweep_every_hours' => ['required', 'integer', 'between:1,12'], 'hours' => ['required', 'array'], 'hours.*.from' => ['nullable', 'integer', 'between:0,23'], 'hours.*.to' => ['nullable', 'integer', 'between:0,23'],
             'rails_for_all' => ['nullable', 'boolean'], 'charges_enabled' => ['nullable', 'boolean'], 'markup_percent' => ['required', 'numeric', 'between:0,500'],
-            'sharet_business_share' => ['required', 'numeric', 'between:0,100'], 'deduct_subscription' => ['nullable', 'boolean'], 'notify' => ['nullable', 'boolean'],
+            'sharet_business_share' => ['required', 'numeric', 'between:0,100'], 'processing_enabled' => ['nullable', 'boolean'], 'processing_percent' => ['nullable', 'numeric', 'between:0,10'], 'default_pricing' => ['nullable', 'in:collection,subscription'], 'add_transaction_charge' => ['nullable', 'boolean'], 'deduct_subscription' => ['nullable', 'boolean'], 'notify' => ['nullable', 'boolean'],
         ]);
         $terms = array_values(array_unique(array_map('intval', $d['terms'])));
         sort($terms);
@@ -65,6 +67,9 @@ class MoneySettingsController extends Controller
             'settlement.rails_for_all' => $request->boolean('rails_for_all'), 'settlement.charges.enabled' => $request->boolean('charges_enabled'),
             'settlement.charges.markup_percent' => (float) $d['markup_percent'], 'settlement.charges.sharet_business_share' => round((float) $d['sharet_business_share'] / 100, 4),
             'settlement.deduct_subscription' => $request->boolean('deduct_subscription'), 'settlement.notify' => $request->boolean('notify'),
+            'settlement.processing.enabled' => $request->boolean('processing_enabled'), 'settlement.processing.percent' => (float) ($d['processing_percent'] ?? config('settlement.processing.percent')),
+            'settlement.processing.default_pricing' => $d['default_pricing'] ?? config('settlement.processing.default_pricing'),
+            'settlement.processing.add_transaction_charge' => $request->boolean('add_transaction_charge'),
         ], $request->user()->id);
 
         return back()->with('success', 'Money settings saved. They apply from now on.');
@@ -95,6 +100,16 @@ class MoneySettingsController extends Controller
         Settlement::mark($c->id, ['moved_at' => $back ? null : now()->toIso8601String(), 'moved_by' => $request->user()->id], $request->user()->id);
 
         return back()->with('success', $back ? $c->name.' collects on its own Paybill again.' : $c->name.' now collects on scharge\'s rails and is settled every slot.');
+    }
+
+    /** Choose how a client on our rails pays: collection (processing fee), subscription (per paid unit), or the default. */
+    public function pricing(Request $request, int $company)
+    {
+        $c = Company::withoutGlobalScopes()->findOrFail($company);
+        $d = $request->validate(['pricing' => ['required', 'in:default,collection,subscription']]);
+        Settlement::mark($c->id, ['pricing' => $d['pricing'] === 'default' ? null : $d['pricing']], $request->user()->id);
+
+        return back()->with('success', $c->name.' now pays '.(Settlement::pricing($c->id) === 'subscription' ? 'the per-unit fee for each house that pays, from collections.' : 'the processing fee on what is collected.'));
     }
 
     /** Put a client on cash (tenants pay rent and water in cash, recorded in scharge; nothing settled) or back on system payments. Their scharge bill is unaffected. */
@@ -165,19 +180,7 @@ class MoneySettingsController extends Controller
 
     public static function destinationSet(int $companyId): bool
     {
-        $row = CompanyIntegration::where('company_id', $companyId)->where('provider', 'sharet_payouts')->first();
-        if (! $row) {
-            return false;
-        }
-
-        return match ($row->get('payout_type')) {
-            'mpesa' => filled($row->get('phone')),
-            'paybill' => filled($row->get('paybill')),
-            'till' => filled($row->get('till')),
-            'bank' => filled($row->get('bank')) && filled($row->get('bank_account')),
-            'sharet' => filled($row->get('sharet_account')),
-            default => false,
-        };
+        return Settlement::destinationSet($companyId);
     }
 
     public static function payers(int $companyId): array

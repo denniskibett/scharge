@@ -301,8 +301,18 @@ class DashboardController extends Controller
             'maintenance_sla_days' => SystemHelper::get('settings.maintenance.sla_days', 3),
         ];
         
+        // The two boards (App\Support\SysadminBoard): Business Dev first, then OPS. Cached 5 minutes; ?refresh=1 rebuilds.
+        if (request()->boolean('refresh')) {
+            \Illuminate\Support\Facades\Cache::forget('sysadmin_board_ops');
+            \Illuminate\Support\Facades\Cache::forget('sysadmin_board_bd');
+        }
+        $board = [
+            'bd' => \Illuminate\Support\Facades\Cache::remember('sysadmin_board_bd', 300, fn () => \App\Support\SysadminBoard::bd()),
+            'ops' => \Illuminate\Support\Facades\Cache::remember('sysadmin_board_ops', 300, fn () => \App\Support\SysadminBoard::ops()),
+        ];
+
         return view('partials.dashboard.sys-admin', compact(
-            'user', 'stats', 'companies', 'pendingUsers',
+            'board', 'user', 'stats', 'companies', 'pendingUsers',
             'systemSettings', 'subscriptionPlans', 'activeSubscriptions',
             'expiringSubscriptions', 'revenueByPlan', 'subscriptionStats',
             'maxRevenue'

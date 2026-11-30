@@ -152,8 +152,14 @@
             </label>
             <fieldset class="dr-company" style="border-style:solid">
                 <legend style="padding:0 6px"><b>How would you like to pay?</b> <span class="muted" style="font-weight:400">(optional, change it any time)</span></legend>
-                <p class="muted small" style="margin:4px 0 8px">One price per unit per month, paid by M-Pesa. Your area price already includes Msingi: bills by SMS, M-Pesa matched to the right unit, water bills, reminders, listings and the app.</p>
-                <div class="dr-chips">
+                <div class="dr-chips" style="margin:6px 0 8px">
+                    <label class="dr-chip"><input type="radio" name="pricing_model" value="rent_collection" @checked($val('pricing_model') === 'rent_collection')> <span><b>Rent collection</b> {{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect<br><span class="muted small">scharge collects rent, water, service charge and other bills through you and settles you every 2 hours. Only the processing fee: no subscription, no other charges.</span></span></label>
+                    <label class="dr-chip"><input type="radio" name="pricing_model" value="per_unit" @checked($val('pricing_model', 'per_unit') === 'per_unit')> <span><b>Per unit per month</b><br><span class="muted small">Your area price per unit, plus a small transaction charge per settlement.</span></span></label>
+                </div>
+                <label class="dr-field" id="dr-rent-row" style="display:none">Average rent per unit (KES)
+                    <input name="avg_rent" id="dr-rent" type="number" min="0" max="10000000" step="500" value="{{ $val('avg_rent') }}" inputmode="numeric" placeholder="15000"></label>
+                <p class="muted small dr-per-unit" style="margin:4px 0 8px">One price per unit per month, paid by M-Pesa. Your area price already includes Msingi: bills by SMS, M-Pesa matched to the right unit, water bills, reminders, listings and the app.</p>
+                <div class="dr-chips dr-per-unit">
                     @foreach (config('packages.packages') as $pk => $pp)
                         <label class="dr-chip"><input type="radio" name="package" value="{{ $pk }}" data-per-unit="{{ $pp['per_unit'] }}" @checked($val('package') === $pk)> <span><b>{{ $pp['label'] }}</b> {{ $pp['per_unit'] ? '+KES '.$pp['per_unit'].' a unit' : 'included' }}<br><span class="muted small">{{ \Illuminate\Support\Str::before($pp['blurb'], ':') }}</span></span></label>
                     @endforeach
@@ -277,7 +283,7 @@
   // Price builder on the demo form: the same rules as billing (config packages): area price by type and area, volume
   // rates, free up to N units, a minimum per account, vacant at half price; a bundle or Kila Kitu per unit on top.
   (function () {
-    var P = {!! json_encode(['price_list' => config('packages.price_list'), 'packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'per_unit' => $p['per_unit']]), 'all_in' => config('packages.all_in.per_unit'), 'all_in_label' => config('packages.all_in.label')], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
+    var P = {!! json_encode(['processing_percent' => (float) config('settlement.processing.percent', 0.75), 'price_list' => config('packages.price_list'), 'packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'per_unit' => $p['per_unit']]), 'all_in' => config('packages.all_in.per_unit'), 'all_in_label' => config('packages.all_in.label')], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
     var box = document.getElementById('dr-price');
     if (!box) return;
     var fmt = function (n) { return 'KES ' + Math.round(n).toLocaleString('en-KE'); };
@@ -297,8 +303,22 @@
       if (key === 'unsure') key = 'essentials';
       var per = key === 'all_in' ? P.all_in : (P.packages[key] ? P.packages[key].per_unit : 0);
       var label = key === 'all_in' ? P.all_in_label + ' (everything)' : (P.packages[key] ? P.packages[key].label : 'Msingi');
+      var pm = document.querySelector('input[name="pricing_model"]:checked'), collect = pm && pm.value === 'rent_collection';
+      document.getElementById('dr-rent-row').style.display = collect ? '' : 'none';
+      Array.prototype.forEach.call(document.querySelectorAll('.dr-per-unit'), function (e) { e.style.display = collect ? 'none' : ''; });
       if (!units) { box.style.display = 'none'; return; }
       box.style.display = '';
+      if (collect) {
+        var rent = parseInt(document.getElementById('dr-rent').value || '0', 10) || 0, pct = P.processing_percent || 0.75;
+        var collected = inUse * rent;
+        document.getElementById('dr-price-pkg').textContent = 'Rent collection · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
+        document.getElementById('dr-price-rate').textContent = pct + '% of what we collect through you: rent, water, service charge and other bills';
+        document.getElementById('dr-price-now').textContent = rent ? fmt(collected * pct / 100) + ' a month' : 'Add your average rent';
+        document.getElementById('dr-price-now-note').textContent = rent ? 'on about ' + fmt(collected) + ' collected from ' + inUse + ' let ' + t.unit + (inUse === 1 ? '' : 's') : '';
+        document.getElementById('dr-price-max').textContent = vacant && rent ? 'Vacant ' + t.unit + 's cost nothing' : '';
+        document.getElementById('dr-price-tip').textContent = 'Only the processing fee, taken at each 2-hour settlement: no subscription, no bill, no other charges. Expense management, suppliers and payroll included.';
+        return;
+      }
       var now = fee(rate, per, inUse, vacant), max = fee(rate, per, units, 0);
       document.getElementById('dr-price-pkg').textContent = label + ' · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
       document.getElementById('dr-price-rate').textContent = fmt(rate) + ' per ' + t.unit + ' a month for your area' + (per ? ' + ' + fmt(per) + ' for ' + label : '');

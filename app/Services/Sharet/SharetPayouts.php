@@ -93,7 +93,8 @@ class SharetPayouts
 
             $env = $client->environment;
             $quoteFailed = false;
-            $sweep = DB::transaction(function () use ($companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to, $env, $client, &$quoteFailed) {
+            $processing = 0.0;
+            $sweep = DB::transaction(function () use (&$processing, $companyId, $slot, $pending, $debitsQ, $feePercent, $minimum, $to, $env, $client, &$quoteFailed) {
                 if (SharetSweep::where('company_id', $companyId)->where('slot', $slot)->exists()) {
                     return null;   // this slot already ran for this company
                 }
@@ -103,13 +104,21 @@ class SharetPayouts
                 $amounts = SharetPaymentRequest::whereIn('id', $ids)->pluck('amount');
                 $split = BillPayments::split((float) $amounts->sum(),
                     (float) \App\Models\BillingPayment::whereIn('id', $debitIds)->sum('amount'), $feePercent, BillPayments::chargesFor($amounts));
+                // Collection pricing (no per-unit subscription): the processing fee on the rent collected comes off first.
+                $processing = min($split['available'], \App\Services\Settlement::processingFee($companyId, (float) $split['gross']));
+                // Subscription clients: the per-unit fee for each unit that paid, once a month.
+                [$unitFee, $unitRows] = \App\Services\Settlement::unitFees($companyId, $ids);
+                $unitFee = min(max(0.0, $split['available'] - $processing), $unitFee);
+                $processing = round($processing + $unitFee, 2);
+                $split['available'] = max(0.0, floor($split['available'] - $processing));
                 // The scharge subscription comes off the month's first collections until it is covered (part payments allowed).
                 $payable = max(0.0, floor($split['available'] - (float) app(BillPayments::class)->previewDeduction($companyId, $split['available'])));
                 // A rent advance instalment that is due comes off next (RentAdvance), before the transaction charge.
                 $payable = max(0.0, $payable - min($payable, \App\Services\RentAdvance::dueNow($companyId)));
                 // The transaction charge on this payout: Sharet's real cost (quote API) + our markup; half to a Sharet business account.
                 $charge = 0.0;
-                if (\App\Services\Settlement::chargesEnabled() && $payable >= 1) {
+                $chargeOn = \App\Services\Settlement::chargesEnabled() && (! \App\Services\Settlement::collectionPricing($companyId) || config('settlement.processing.add_transaction_charge'));
+                if ($chargeOn && $payable >= 1) {   // rent collection: the processing fee covers it
                     $q = \App\Services\Settlement::payoutCharge($client, $to, $payable);
                     if ($q === null) {
                         $quoteFailed = true;
@@ -125,10 +134,13 @@ class SharetPayouts
                     return false;   // (the transaction rolls back, so nothing was taken)
                 }
                 $sweep = SharetSweep::create([
-                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => round($split['fee'] + $charge, 2), 'net' => $net,
+                    'company_id' => $companyId, 'slot' => $slot, 'gross' => $split['gross'], 'fee' => round($split['fee'] + $processing + $charge, 2), 'net' => $net,
                     'destination' => $to, 'status' => 'paying',
                 ]);
                 SharetPaymentRequest::whereIn('id', $ids)->update(['sweep_id' => $sweep->id]);
+                foreach ($unitRows as $u) {
+                    DB::table('unit_fee_charges')->insert($u + ['sweep_id' => $sweep->id, 'created_at' => now(), 'updated_at' => now()]);
+                }
                 if ($advance > 0) {
                     DB::table('rent_advance_repayments')->where('company_id', $companyId)->whereNull('sweep_id')->update(['sweep_id' => $sweep->id]);
                 }
@@ -189,6 +201,10 @@ class SharetPayouts
             if (BillPayments::installed()) {
                 \App\Models\BillingPayment::where('sweep_id', $sweep->id)->update(['sweep_id' => null]);
             }
+            // Unit fees taken from this settlement are given back too (the units are charged on the next one).
+            if (\Illuminate\Support\Facades\Schema::hasTable('unit_fee_charges')) {
+                DB::table('unit_fee_charges')->where('sweep_id', $sweep->id)->delete();
+            }
             // Advance instalments taken from this settlement are given back: they come off the next one instead.
             if (\App\Services\RentAdvance::installed()) {
                 foreach (DB::table('rent_advance_repayments')->where('sweep_id', $sweep->id)->get() as $rp) {
@@ -230,7 +246,8 @@ class SharetPayouts
         $to = \App\Support\CompanyLedger::destinationLabel((array) $sweep->destination);
         $lines = [
             'Collected: '.$kes($sweep->gross).' ('.$sweep->requests_count.' payment'.($sweep->requests_count == 1 ? '' : 's').')',
-            (\App\Services\Settlement::chargesEnabled() ? 'Transaction charge for this settlement: ' : 'scharge fee: ').$kes($sweep->fee),
+            (\App\Services\Settlement::chargesEnabled() ? 'Transaction charge and fees for this settlement: ' : 'scharge fee: ').$kes($sweep->fee)
+                .(\App\Services\Settlement::collectionPricing((int) $sweep->company_id) ? ' (includes the '.rtrim(rtrim(number_format(\App\Services\Settlement::processingPercent(), 2), '0'), '.').'% processing fee; no monthly subscription)' : ''),
         ];
         if ($bills > 0) {
             $lines[] = 'scharge subscription: '.$kes($bills);

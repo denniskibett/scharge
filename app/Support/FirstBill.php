@@ -77,6 +77,11 @@ class FirstBill
             return false;
         }
 
+        // On scharge's rails: the processing fee or the per-unit fee for paid units comes off collections; no bill.
+        if (\App\Services\Settlement::pricing((int) $company->id) !== null) {   // fees come off their collections instead
+            return false;
+        }
+
         return ! self::hasBill((int) $company->id);
     }
 

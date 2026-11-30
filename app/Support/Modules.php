@@ -223,8 +223,10 @@ class Modules
             $overrides = collect();
         }
         $out = [];
+        // Clients on scharge's rails get expense management and payroll (config settlement.processing.included_modules).
+        $included = \App\Services\Settlement::pricing($companyId) !== null ? (array) config('settlement.processing.included_modules', []) : [];
         foreach (self::paid() as $key) {
-            $planOn = $plan === null || in_array($key, $plan, true);
+            $planOn = $plan === null || in_array($key, $plan, true) || in_array($key, $included, true);
             $row = $overrides[$key] ?? null;
             $live = $row && (! $row->expires_at || now()->lt($row->expires_at));
             $out[$key] = [

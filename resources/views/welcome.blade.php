@@ -19,6 +19,7 @@ $faqs = [
     ['What does the AI assistant do?', 'It drafts payment reminders for late tenants, replies to tenant emails and fixes mistakes it finds in your records, like a unit marked vacant that has a tenant. A person on your team reads each draft and presses Send or Apply. It uses only your own records and works in English and Swahili. <a href="#ai">See the AI assistant</a>.'],
     ['Can you move my existing tenant list?', 'Yes, free. Send us your Excel sheet or export from your current system and we set it up.'],
     ['When does my money reach me?', 'Tenants and guests pay by M-Pesa, card or bank through Sharet Pay, and every payment is matched to the right unit. Your rent is settled to your own Paybill, bank or M-Pesa number every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00, or straight away when you press Settle now. Sunday collections go out on Monday morning. Every settlement is on your statement and you get an email when it lands.'],
+    ['Do I pay a monthly subscription if scharge collects my rent?', 'No. With rent collection you pay only the processing fee: 0.75% of everything your tenants pay through you (rent, water, service charge and other bills), taken at each 2-hour settlement. No subscription, no transaction charge, no bill. Or pay per unit per month instead. Expense management, suppliers and payroll are included.'],
     ['What does it cost per transaction?', 'Tenants pay exactly their rent. Each settlement to you carries a small transaction charge: what Sharet Pay charges to send it, plus 50%, and half that if you are settled to your Sharet Pay business account. Your monthly scharge fee comes off your first collections of the month, so there is no separate bill to pay. Every line is on your statement.'],
     ['Can I get my rent early?', 'Yes, once your rent has come through scharge for 3 months. You can get up to 30% of an average month\'s collections (45% after 4 months, 60% after 5), from our licensed lending partner through Sharet Pay. It costs 9% a month simple interest on the amount advanced, repaid in 3 equal monthly instalments from your settlements: KES 100,000 is KES 127,000 in total, about KES 42,333 a month. No other fees, and you see the full cost before you ask.'],
     ['Can I pay my caretaker, guards and fundis?', 'Yes. Pay salaries, repairs and bills straight from your collections, and every payment is recorded against the property.'],
@@ -141,16 +142,20 @@ $faqs = [
 </div></section>
 <section class="section" id="pricing"><div class="wrap stack-l">
 <div class="stack"><h2>Priced by where your property is.</h2><p class="lead">A bedsitter in Kitengela and an office suite in Westlands shouldn't cost the same to manage. Pick your property type and area for one flat monthly price per unit.</p></div>
+<div class="card" style="max-width:48rem"><h3>Two ways to pay</h3><p><b>Rent collection:</b> let scharge collect your rent and pay only <b>{{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect</b>, taken at each 2-hour settlement. It covers everything your tenants pay through you (rent, water, service charge and other bills), with no subscription and no other charges. <b>Per unit per month:</b> your area price below for each unit, plus a small transaction charge per settlement. Expense management, suppliers and payroll are included either way.</p></div>
 <div class="row" style="align-items:flex-start">
 <div class="calc" id="calc" style="flex:1 1 420px">
+<b>How you pay</b><div class="chip-row"><button type="button" class="chip" data-model="unit" aria-pressed="true">Per unit per month</button><button type="button" class="chip" data-model="collect" aria-pressed="false">Rent collection ({{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect)</button></div>
 <b>1. Property type</b><div class="chip-row"><button type="button" class="chip" data-type="0" aria-pressed="false">Apartments</button><button type="button" class="chip" data-type="1" aria-pressed="false">Airbnb &amp; serviced</button><button type="button" class="chip" data-type="2" aria-pressed="false">Hotels</button><button type="button" class="chip" data-type="3" aria-pressed="false">Offices</button><button type="button" class="chip" data-type="4" aria-pressed="false">Warehouses</button></div>
 <b>2. Area</b><div class="band-grid">@foreach (config('packages.price_list.bands') as $bi => $bd)<button type="button" class="band" data-band="{{ $bi }}" aria-pressed="false"><b>{{ $bd['name'] }} · <span class="band-rate"></span></b><small>{{ $bd['eg'] }}</small></button>@endforeach</div>
 <label class="range-label" for="units"><span>3. Number of <span id="unit-word">units</span></span><b id="units-out">60</b></label>
 <input id="units" type="range" min="1" max="600" step="1" value="60">
 <label class="range-label" for="vacant"><span>Vacant or unlisted (half price)</span><b id="vacant-out">4</b></label>
 <input id="vacant" type="range" min="0" max="36" step="1" value="4">
-<b>4. Package</b><div class="chip-row" id="pkg-chips">@foreach (config('packages.packages') as $pk => $pp)<button type="button" class="chip" data-pkg="{{ $pk }}" aria-pressed="false">{{ $pp['label'] }}{{ $pp['per_unit'] ? ' +KES '.$pp['per_unit'] : '' }}</button>@endforeach</div><p class="small muted" id="pkg-blurb" style="margin:-4px 0 6px"></p>
-<label class="check"><span>Pay yearly: 12 months for the price of 10</span><input id="yearly" type="checkbox" checked></label>
+<div id="rent-row" hidden><label class="range-label" for="rent"><span>Average rent per <span class="unit-word2">unit</span> (KES)</span><b id="rent-out">15,000</b></label>
+<input id="rent" type="range" min="2000" max="200000" step="500" value="15000"></div>
+<div id="pkg-row"><b>4. Package</b><div class="chip-row" id="pkg-chips">@foreach (config('packages.packages') as $pk => $pp)<button type="button" class="chip" data-pkg="{{ $pk }}" aria-pressed="false">{{ $pp['label'] }}{{ $pp['per_unit'] ? ' +KES '.$pp['per_unit'] : '' }}</button>@endforeach</div><p class="small muted" id="pkg-blurb" style="margin:-4px 0 6px"></p>
+<label class="check"><span>Pay yearly: 12 months for the price of 10</span><input id="yearly" type="checkbox" checked></label></div>
 <div class="result" aria-live="polite"><span class="small muted" id="summary"></span><span class="amount" id="monthly"></span><span class="small muted">per month</span><span class="small muted" id="bill"></span><a class="btn btn--light" href="{{ route('home.developers') }}#talk" style="align-self:flex-start;margin-top:6px">Send me this quote</a></div>
 </div>
 <div class="stack" style="flex:1 1 420px">
@@ -181,7 +186,7 @@ $faqs = [
 @endsection
 
 @push('page_data')
-<script type="application/json" id="pricing-data">{!! json_encode(config('packages.price_list') + ['packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'en' => $p['en'], 'per_unit' => $p['per_unit'], 'blurb' => $p['blurb']])] + ['audienceType' => [0, 0, 0, 1, 2, 3, 4, 0]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+<script type="application/json" id="pricing-data">{!! json_encode(config('packages.price_list') + ['processing_percent' => (float) config('settlement.processing.percent', 0.75)] + ['packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'en' => $p['en'], 'per_unit' => $p['per_unit'], 'blurb' => $p['blurb']])] + ['audienceType' => [0, 0, 0, 1, 2, 3, 4, 0]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @push('jsonld')

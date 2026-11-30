@@ -54,13 +54,19 @@
           </div>
           
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Payee *</label>
-            <select x-model="formData.payee_id" name="payee_id" required class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-              <option value="">Select Payee</option>
-              @foreach($payees ?? [] as $payee)
-                <option value="{{ $payee->id }}">{{ $payee->name }}</option>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Supplier or payee *</label>
+            <select x-model="formData.payee_id" @change="payeeChosen()" name="payee_id" required class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-blue-300 focus:outline-hidden focus:ring-3 focus:ring-blue-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+              <option value="">Select supplier or payee</option>
+              {{-- Grouped Suppliers / Staff / Utilities; switched-off suppliers are left out (App\Modules\Expenses\Models\Payee). --}}
+              @foreach(collect($payees ?? [])->filter(fn ($p) => $p->isActive())->groupBy('type')->sortBy(fn ($g, $t) => array_search($t, array_keys(\App\Modules\Expenses\Models\Payee::TYPES))) as $type => $group)
+                <optgroup label="{{ \Illuminate\Support\Str::plural(\App\Modules\Expenses\Models\Payee::TYPES[$type] ?? ucfirst($type)) }}">
+                  @foreach($group as $payee)
+                    <option value="{{ $payee->id }}">{{ $payee->name }}{{ $payee->pay_to ? ' ('.$payee->pay_to.')' : '' }}</option>
+                  @endforeach
+                </optgroup>
               @endforeach
             </select>
+            <p x-show="payTo" x-cloak class="mt-1 text-xs text-gray-500 dark:text-gray-400">Pay to: <span x-text="payTo"></span></p>
           </div>
           
           <div>
@@ -120,6 +126,15 @@ document.addEventListener('alpine:init', () => {
   Alpine.data('expenseCreateModal', () => ({
     isOpen: false,
     loading: false,
+    payTo: '',
+    // payee id => [default category id, how to pay]: picking a supplier fills its usual category.
+    payeeDefaults: {{ \Illuminate\Support\Js::from((object) collect($payees ?? [])->mapWithKeys(fn ($p) => [$p->id => [$p->expense_category_id ?? null, $p->pay_to]])->all()) }},
+
+    payeeChosen() {
+      const d = this.payeeDefaults[this.formData.payee_id] || [null, null];
+      this.payTo = d[1] || '';
+      if (d[0] && !this.formData.expense_category_id) this.formData.expense_category_id = String(d[0]);
+    },
     formData: {
       property_id: '',
       payee_id: '',
@@ -153,6 +168,7 @@ document.addEventListener('alpine:init', () => {
     },
     
     resetForm() {
+      this.payTo = '';
       const today = new Date().toISOString().split('T')[0];
       this.formData = {
         property_id: '',

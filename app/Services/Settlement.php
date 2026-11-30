@@ -76,6 +76,96 @@ class Settlement
         return $at->hour >= (int) $from && $at->hour <= (int) $to && ($at->hour - (int) $from) % $every === 0;
     }
 
+    /** Is scharge collecting and settling this client's money (our rails, not on cash, not their own Paybill, destination set)? */
+    public static function onRails(int $companyId): bool
+    {
+        if (self::onCash($companyId) || self::collectsOwn($companyId)) {
+            return false;
+        }
+        $row = \App\Models\CompanyIntegration::where('company_id', $companyId)->where('provider', 'sharet_payouts')->first();
+
+        return $row && $row->get('mode', 'rail') === 'rail' && self::destinationSet($companyId);
+    }
+
+    /**
+     * How a client on our rails pays scharge, from collections: 'collection' (processing fee % of everything collected)
+     * or 'subscription' (per-unit monthly fee for units that paid that month). Null when not on our rails (billed by invoice).
+     */
+    public static function pricing(int $companyId): ?string
+    {
+        if (! config('settlement.processing.enabled') || ! self::onRails($companyId)) {
+            return null;
+        }
+        $chosen = self::state($companyId)?->get('pricing');
+
+        return in_array($chosen, ['collection', 'subscription'], true) ? $chosen : (config('settlement.processing.default_pricing') === 'subscription' ? 'subscription' : 'collection');
+    }
+
+    /** Does this client pay by collection (processing fee on everything collected) instead of a per-unit subscription? */
+    public static function collectionPricing(int $companyId): bool
+    {
+        return self::pricing($companyId) === 'collection';
+    }
+
+    /** The client's per-unit monthly fee (staff price or agreed price, plus their package per unit). */
+    public static function unitRate(int $companyId): float
+    {
+        $co = \App\Models\Company::withoutGlobalScopes()->find($companyId);
+        $agreed = in_array($co?->crm_profile['negotiated']['status'] ?? null, ['agreed', 'approved'], true) ? (float) $co->crm_profile['negotiated']['price'] : null;
+        $price = $co?->price_per_unit !== null ? (float) $co->price_per_unit : (float) ($agreed ?? 0);
+        $pkg = \App\Support\Packages::forCompany($companyId);
+
+        return round($price + (float) $pkg['bundle_per_unit'] + (float) $pkg['addon_per_unit'], 2);
+    }
+
+    /**
+     * Subscription clients: the per-unit fee for units in these payments that have not paid it this month (Nairobi
+     * month of the payment). Returns [total, rows to record]; rows are inserted by the sweep with its id.
+     *
+     * @return array{0: float, 1: array<int, array{company_id: int, unit_id: int, month: string, amount: float}>}
+     */
+    public static function unitFees(int $companyId, iterable $requestIds): array
+    {
+        if (self::pricing($companyId) !== 'subscription' || ! \Illuminate\Support\Facades\Schema::hasTable('unit_fee_charges') || ($rate = self::unitRate($companyId)) <= 0) {
+            return [0.0, []];
+        }
+        $rows = [];
+        foreach (\Illuminate\Support\Facades\DB::table('sharet_payment_requests')->whereIn('id', collect($requestIds)->all())->get(['id', 'invoice_id', 'tenant_id', 'paid_at']) as $r) {
+            $unit = $r->invoice_id ? \Illuminate\Support\Facades\DB::table('invoices')->join('tenancies', 'tenancies.id', '=', 'invoices.tenancy_id')->where('invoices.id', $r->invoice_id)->value('tenancies.unit_id') : null;
+            $unit ??= $r->tenant_id ? \Illuminate\Support\Facades\DB::table('tenancies')->where('tenant_id', $r->tenant_id)->orderByDesc('id')->value('unit_id') : null;
+            if (! $unit) {
+                continue;
+            }
+            $month = \Illuminate\Support\Carbon::parse($r->paid_at ?? now())->tz('Africa/Nairobi')->format('Y-m');
+            $key = $unit.'|'.$month;
+            if (isset($rows[$key]) || \Illuminate\Support\Facades\DB::table('unit_fee_charges')->where('unit_id', $unit)->where('month', $month)->exists()) {
+                continue;
+            }
+            $rows[$key] = ['company_id' => $companyId, 'unit_id' => (int) $unit, 'month' => $month, 'amount' => $rate];
+        }
+
+        return [round(array_sum(array_column($rows, 'amount')), 2), array_values($rows)];
+    }
+
+    public static function processingPercent(): float
+    {
+        return (float) config('settlement.processing.percent', 0.75);
+    }
+
+    /** The processing fee on this much rent collected (0 when the client is not on collection pricing). */
+    public static function processingFee(int $companyId, float $gross): float
+    {
+        return self::collectionPricing($companyId) ? round($gross * self::processingPercent() / 100, 2) : 0.0;
+    }
+
+    /** Has the client said where to settle them (Integrations › Rent collection & payouts)? */
+    public static function destinationSet(int $companyId): bool
+    {
+        $row = \App\Models\CompanyIntegration::where('company_id', $companyId)->where('provider', 'sharet_payouts')->first();
+
+        return $row && \App\Services\Sharet\SharetPayouts::destination($row) !== null;
+    }
+
     public static function chargesEnabled(): bool
     {
         return (bool) config('settlement.charges.enabled', false);

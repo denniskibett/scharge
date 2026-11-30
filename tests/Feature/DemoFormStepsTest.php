@@ -45,6 +45,15 @@ class DemoFormStepsTest extends RentSchemaTestCase
         $this->assertArrayNotHasKey('channel', $draft['data']);           // only known channels are kept
     }
 
+    public function test_the_way_they_want_to_pay_is_kept(): void
+    {
+        $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'pricing_model' => 'rent_collection', 'avg_rent' => '18000'])->assertOk();
+        $this->assertSame(['rent_collection', 18000], [$this->profile()['demo_draft']['data']['pricing_model'], $this->profile()['demo_draft']['data']['avg_rent']]);
+        $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'pricing_model' => 'free money'])->assertOk();
+        $this->assertArrayNotHasKey('pricing_model', $this->profile()['demo_draft']['data']);
+        $this->get('/demo/'.self::REF)->assertOk()->assertSee('Rent collection')->assertSee('Per unit per month');
+    }
+
     public function test_coming_back_continues_at_the_saved_step_with_answers_filled_in(): void
     {
         $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'name' => 'Jane Wanjiru', 'phone' => '0712345678'])->assertOk();

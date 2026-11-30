@@ -41,7 +41,7 @@
 
       <div>
         <h4 class="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          Payee Details
+          <span x-text="currentPayee?.name || 'Details'"></span>
         </h4>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
@@ -58,7 +58,7 @@
                     'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400': currentPayee?.type === 'vendor',
                     'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400': currentPayee?.type === 'utility'
                   }">
-              <span x-text="currentPayee?.type ? currentPayee.type.charAt(0).toUpperCase() + currentPayee.type.slice(1) : 'N/A'"></span>
+              <span x-text="currentPayee?.type_label || 'N/A'"></span>
             </span>
           </div>
           
@@ -67,6 +67,31 @@
             <p class="text-sm text-gray-800 dark:text-white/90" x-text="currentPayee?.phone || '-'"></p>
           </div>
           
+          <div x-show="currentPayee?.contact_person">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Contact person</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.contact_person"></p>
+          </div>
+
+          <div x-show="currentPayee?.kra_pin">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">KRA PIN</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.kra_pin"></p>
+          </div>
+
+          <div x-show="currentPayee?.category?.name">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Usual category</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.category?.name"></p>
+          </div>
+
+          <div x-show="currentPayee?.pay_to">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">How to pay</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.pay_to"></p>
+          </div>
+
+          <div x-show="currentPayee?.location">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Location</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.location"></p>
+          </div>
+
           <div class="md:col-span-2">
             <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Email</p>
             <p class="text-sm text-gray-800 dark:text-white/90" x-text="currentPayee?.email || '-'"></p>
@@ -77,6 +102,11 @@
             <p class="text-sm text-gray-800 dark:text-white/90" x-text="currentPayee?.expenses_count || 0"></p>
           </div>
           
+          <div class="md:col-span-2" x-show="currentPayee?.notes">
+            <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Notes</p>
+            <p class="text-sm text-gray-800 dark:text-white/90 whitespace-pre-line" x-text="currentPayee?.notes"></p>
+          </div>
+
           <div x-show="currentPayee?.created_at">
             <p class="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400">Created At</p>
             <p class="text-sm text-gray-800 dark:text-white/90" x-text="formatDate(currentPayee?.created_at)"></p>

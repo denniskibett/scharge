@@ -149,7 +149,9 @@
       </div>
     @endif
 
-    @if (! empty($builder))
+    @if (! empty($builder) && \App\Services\Settlement::pricing((int) \App\Support\Modules::companyOf(auth()->user())) !== null)
+      @include('partials.dashboard.collection-pricing')
+    @elseif (! empty($builder))
       @include('billing.package-builder')
     @endif
 

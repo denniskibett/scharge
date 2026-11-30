@@ -18,6 +18,7 @@ class PlatformSettings
         'credit.enabled', 'credit.rate_monthly', 'credit.term_months', 'credit.terms', 'credit.limits', 'credit.minimum',
         'settlement.sweep_every_hours', 'settlement.hours', 'settlement.rails_for_all', 'settlement.charges.enabled',
         'settlement.charges.markup_percent', 'settlement.charges.sharet_business_share', 'settlement.deduct_subscription', 'settlement.notify',
+        'settlement.processing.enabled', 'settlement.processing.percent', 'settlement.processing.default_pricing', 'settlement.processing.add_transaction_charge',
     ];
 
     /** Saved overrides (dot keys => value). */
