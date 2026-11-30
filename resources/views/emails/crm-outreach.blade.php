@@ -47,7 +47,7 @@
               <td style="padding:9px 0;border-bottom:1px solid #EDE6E7;">{{ $offer }}</td>
             </tr>
           @endforeach
-          <tr><td colspan="2" style="padding:10px 0 0;font-size:13px;color:#5C4A4E;">Priced per unit per month, from KES 40.</td></tr>
+          <tr><td colspan="2" style="padding:10px 0 0;font-size:13px;color:#5C4A4E;">Two ways to pay: 0.75% of the rent we collect for you (plus a small transaction charge, no subscription), or from KES 40 per unit per month.</td></tr>
         </table>
       @endif
 
