@@ -10,7 +10,7 @@
   @if ($mode === 'subscription')
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">There is no bill to pay. When a house pays, <b>KES {{ number_format(\App\Services\Settlement::unitRate($cid)) }}</b> (your monthly fee per house) comes off that settlement, once a month and only for houses that paid. Each settlement also carries the transaction charge to send it (Sharet Pay's cost plus {{ $markup }}%). Expense management and payroll are included.</p>
   @else
-    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">You chose <b>rent collection</b>: there is no monthly subscription and no transaction charge. Only a <b>{{ $pct }}% processing fee</b>{{ config('settlement.processing.add_transaction_charge') ? ' plus the transaction charge' : '' }} on what is collected through you (rent, water, service charge and other bills), taken at each settlement. Expense management, suppliers and payroll are included.</p>
+    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">You chose <b>rent collection</b>: there is no monthly subscription. You pay a <b>{{ $pct }}% processing fee</b>{{ config('settlement.processing.add_transaction_charge') ? ' plus the transaction charge to send each settlement (Sharet Pay\'s cost plus '.$markup.'%)' : '' }} on what is collected through you (rent, water, service charge and other bills), taken at each settlement. Expense management, suppliers and payroll are included.</p>
   @endif
   <p class="mt-2 text-xs text-gray-500">Every line is on your statement.</p>
 </div>

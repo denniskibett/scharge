@@ -545,10 +545,10 @@ class BillPaymentsTest extends RentSchemaTestCase
 
         $this->collected(10000);
         app(SharetPayouts::class)->sweep('2026-11-20T10');
-        // Rent collection: only the processing fee, no transaction charge. 10,000 - 75 (0.75%) = 9,925 settled
-        $this->assertSame('9925.00', collect($this->sharetCalls)->last()->data()['amount']);
-        $this->assertSame(75.0, (float) DB::table('sharet_sweeps')->value('fee'));
-        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/quotes')), 'no transaction charge quoted');
+        // Rent collection: 0.75% processing fee plus the transaction charge. 10,000 - 75 = 9,925; Sharet's cost to send it
+        // is 95, charged at +50% = 143 (ceil): 9,782 settled
+        $this->assertSame('9782.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame(218.0, (float) DB::table('sharet_sweeps')->value('fee'));
 
         \App\Services\Settlement::mark($this->co, ['cash_at' => now()->toIso8601String()], null);
         $this->assertFalse(\App\Services\Settlement::collectionPricing($this->co), 'on cash: back to the per-unit subscription');

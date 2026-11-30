@@ -152,7 +152,7 @@
         $('#rent-out').textContent = fmt(st.rent);
         m.textContent = 'KES ' + fmt(fee);
         $('#summary').textContent = inUse + ' let ' + T.unit + 's at KES ' + fmt(st.rent) + ': about KES ' + fmt(collected) + ' collected a month, ' + pct + '% of it';
-        $('#bill').textContent = 'Only the processing fee: it covers rent, water, service charge and other bills collected through you, taken at each 2-hour settlement. No subscription, no other charges. Vacant ' + T.unit + 's cost nothing.';
+        $('#bill').textContent = 'Plus a small transaction charge per settlement. Covers rent, water, service charge and other bills collected through you, taken at each 2-hour settlement. No subscription, no bill. Vacant ' + T.unit + 's cost nothing.';
       }
     }
     $$('[data-model]', calc).forEach(function (b) { b.addEventListener('click', function () { st.model = b.dataset.model; render(); }); });

@@ -41,9 +41,9 @@ return [
         'default_pricing' => env('SETTLEMENT_DEFAULT_PRICING', 'collection'),
         'percent' => (float) env('SETTLEMENT_PROCESSING_PERCENT', 0.75),
         'included_modules' => ['expenses'],
-        // Rent collection: the processing fee covers everything (rent, water, service charge and other bills) and no
-        // transaction charge is added. True = also add the per-settlement transaction charge for these clients.
-        'add_transaction_charge' => (bool) env('SETTLEMENT_PROCESSING_ADD_CHARGE', false),
+        // Rent collection: the processing fee covers everything collected (rent, water, service charge and other bills),
+        // and each settlement also carries the transaction charge (owner, 30 Nov 2026). False = processing fee only.
+        'add_transaction_charge' => (bool) env('SETTLEMENT_PROCESSING_ADD_CHARGE', true),
     ],
 
     // Take unpaid scharge bills from collections at each sweep (oldest first, part payments allowed).

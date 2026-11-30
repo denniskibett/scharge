@@ -153,7 +153,7 @@
             <fieldset class="dr-company" style="border-style:solid">
                 <legend style="padding:0 6px"><b>How would you like to pay?</b> <span class="muted" style="font-weight:400">(optional, change it any time)</span></legend>
                 <div class="dr-chips" style="margin:6px 0 8px">
-                    <label class="dr-chip"><input type="radio" name="pricing_model" value="rent_collection" @checked($val('pricing_model') === 'rent_collection')> <span><b>Rent collection</b> {{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect<br><span class="muted small">scharge collects rent, water, service charge and other bills through you and settles you every 2 hours. Only the processing fee: no subscription, no other charges.</span></span></label>
+                    <label class="dr-chip"><input type="radio" name="pricing_model" value="rent_collection" @checked($val('pricing_model') === 'rent_collection')> <span><b>Rent collection</b> {{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect<br><span class="muted small">scharge collects rent, water, service charge and other bills through you and settles you every 2 hours. The processing fee plus a small transaction charge per settlement; no subscription.</span></span></label>
                     <label class="dr-chip"><input type="radio" name="pricing_model" value="per_unit" @checked($val('pricing_model', 'per_unit') === 'per_unit')> <span><b>Per unit per month</b><br><span class="muted small">Your area price per unit, plus a small transaction charge per settlement.</span></span></label>
                 </div>
                 <label class="dr-field" id="dr-rent-row" style="display:none">Average rent per unit (KES)
@@ -313,10 +313,10 @@
         var collected = inUse * rent;
         document.getElementById('dr-price-pkg').textContent = 'Rent collection · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
         document.getElementById('dr-price-rate').textContent = pct + '% of what we collect through you: rent, water, service charge and other bills';
-        document.getElementById('dr-price-now').textContent = rent ? fmt(collected * pct / 100) + ' a month' : 'Add your average rent';
+        document.getElementById('dr-price-now').textContent = rent ? fmt(collected * pct / 100) + ' a month + transaction charge' : 'Add your average rent';
         document.getElementById('dr-price-now-note').textContent = rent ? 'on about ' + fmt(collected) + ' collected from ' + inUse + ' let ' + t.unit + (inUse === 1 ? '' : 's') : '';
         document.getElementById('dr-price-max').textContent = vacant && rent ? 'Vacant ' + t.unit + 's cost nothing' : '';
-        document.getElementById('dr-price-tip').textContent = 'Only the processing fee, taken at each 2-hour settlement: no subscription, no bill, no other charges. Expense management, suppliers and payroll included.';
+        document.getElementById('dr-price-tip').textContent = 'Plus a small transaction charge per settlement, both taken at each 2-hour settlement: no subscription, no bill. Expense management, suppliers and payroll included.';
         return;
       }
       var now = fee(rate, per, inUse, vacant), max = fee(rate, per, units, 0);
