@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  */
 class Playbook
 {
-    private const PRICE = 'from KES 40 per unit per month, billed only for the units you manage';
+    private const PRICE = 'two ways to pay: 0.75% of the rent we collect for you (plus a small transaction charge per settlement, no subscription), or from KES 40 per unit per month';
 
     /** The price line account managers quote. */
     public static function price(): string
@@ -74,7 +74,7 @@ class Playbook
         $subject = $company->profile('email_subject') ?: $book['subject'];
         $body = $company->profile('email_body') ?: $book['body'];
         // The template's own text gets the owners-abroad line (Sharet Pay) once; a saved draft is left as the manager wrote it.
-        if (! $company->profile('email_body') && ($abroad = self::abroad($company)) && ! str_contains($body, 'Sharet Pay, our international settlement')) {
+        if (! $company->profile('email_body') && ($abroad = self::abroad($company)) && ! str_contains($body, 'Two ways to pay')) {
             $body = preg_replace('/\n\nYou can pick a time/', "\n\n".$abroad."\n\nYou can pick a time", $body, 1);
         }
 
@@ -287,8 +287,8 @@ class Playbook
         ],
     ];
 
-    /** For property segments: collection, local and overseas payouts (Sharet Pay; never name the rails underneath), and the packages with AI. */
-    public const ABROAD = 'Rent is collected on your own M-Pesa Paybill, Till or bank, every payment matched to the right unit, and landlords are paid out locally by M-Pesa or bank, or abroad to their bank at home through Sharet Pay, our international settlement, in USD, KES or other currencies. It is one fee per unit from KES 40 a month: Msingi (bills, reminders, water bills, listings), Kukua (adds repairs, expenses, agents and Airbnb units), Kamili (adds the gate, accounting sync and an AI assistant you can ask for any report), or Kila Kitu with everything.';
+    /** For property segments: the two ways to pay (rent collection or per unit), settlement, payroll, money abroad (Sharet Pay; never name the rails underneath). */
+    public const ABROAD = 'Two ways to pay. Rent collection: tenants pay by M-Pesa, card or bank through Sharet Pay, every payment matched to the right unit, and your rent, water and service charge are settled to your own Paybill, bank or M-Pesa every 2 hours; you pay only 0.75% of what we collect plus a small transaction charge per settlement, with no subscription and no bill. Or pay per unit per month, from KES 40. Either way you get expense management, suppliers and payroll, a free app, zero paperwork, rent advances once you collect with us, and a Sharet Pay business account to send money abroad in USD, KES or other currencies.';
 
     private const NO_ABROAD = ['water_utility', 'water_private', 'power'];
 
