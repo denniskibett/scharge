@@ -37,12 +37,16 @@
     @endif
 
     <section class="{{ $card }} space-y-3">
-        <h2 class="{{ $h }}">Clients on our rails</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="{{ $h }}">Clients on our rails</h2>
+            @if (\App\Services\SettlementRoutes::installed())
+            <form method="GET" action="{{ route('billing.settlement') }}" class="flex gap-2"><select name="company" class="{{ $field }}" style="max-width:16rem" required><option value="">Any client's accounts &amp; properties…</option>@foreach ($customers as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select><button class="{{ $ghost }}">Open</button></form>
+            @endif
+        </div>
         @forelse ($railClients as $r)
             <form method="POST" action="{{ route('system.money.pricing', $r['company']->id) }}" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-3 text-sm dark:border-gray-800">
                 @csrf
                 <span><b>{{ $r['company']->name }}</b> · {{ $r['pricing'] === 'subscription' ? 'KES '.number_format($r['rate']).' per paid unit a month' : rtrim(rtrim(number_format(\App\Services\Settlement::processingPercent(), 2), '0'), '.').'% of collections' }}@if ($r['pricing'] === 'subscription' && $r['rate'] <= 0) <span class="text-red-600">· no price per unit set</span>@endif</span>
-                <span class="flex gap-2"><select name="pricing" class="{{ $field }}" style="max-width:14rem"><option value="default" @selected(! $r['chosen'])>Default</option><option value="collection" @selected($r['chosen'] === 'collection')>Rent collection</option><option value="subscription" @selected($r['chosen'] === 'subscription')>Per unit per month</option></select><button class="{{ $ghost }}">Save</button></span>
+                <span class="flex gap-2">@if (\App\Services\SettlementRoutes::installed())<a href="{{ route('billing.settlement', ['company' => $r['company']->id]) }}" class="{{ $ghost }}">Accounts &amp; properties</a>@endif<select name="pricing" class="{{ $field }}" style="max-width:14rem"><option value="default" @selected(! $r['chosen'])>Default</option><option value="collection" @selected($r['chosen'] === 'collection')>Rent collection</option><option value="subscription" @selected($r['chosen'] === 'subscription')>Per unit per month</option></select><button class="{{ $ghost }}">Save</button></span>
             </form>
         @empty
             <p class="text-sm text-gray-500">No client is on our rails with a payout destination yet.</p>
