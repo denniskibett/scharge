@@ -60,6 +60,22 @@ class BillPaymentsTest extends RentSchemaTestCase
             $t->unsignedBigInteger('sweep_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->timestamp('paid_at')->nullable(), $t->timestamp('expires_at')->nullable(),
             $t->json('raw')->nullable(), $t->timestamps()]);
 
+        foreach (['payout_accounts', 'payout_routes', 'property_settlement', 'sharet_sweep_lines'] as $t) {
+            Schema::dropIfExists($t);
+        }
+        // Same columns as database/schema/2026_11_30_property_settlement.sql.
+        Schema::create('payout_accounts', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->string('label'), $t->string('type'), $t->string('phone')->nullable(),
+            $t->string('paybill')->nullable(), $t->string('account')->nullable(), $t->string('till')->nullable(), $t->string('bank')->nullable(), $t->string('bank_account')->nullable(),
+            $t->string('sharet_account')->nullable(), $t->boolean('is_active')->default(true), $t->unsignedBigInteger('created_by')->nullable(), $t->timestamps()]);
+        Schema::create('payout_routes', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('property_id')->nullable(), $t->string('charge'),
+            $t->unsignedBigInteger('payout_account_id'), $t->timestamps()]);
+        Schema::create('property_settlement', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('property_id')->unique(), $t->string('pricing')->nullable(),
+            $t->unsignedBigInteger('updated_by')->nullable(), $t->timestamps()]);
+        Schema::create('sharet_sweep_lines', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('sweep_id'), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('payout_account_id')->nullable(),
+            $t->string('label')->nullable(), $t->json('charges')->nullable(), $t->decimal('gross', 12, 2)->default(0), $t->decimal('fee', 12, 2)->default(0), $t->decimal('deducted', 12, 2)->default(0),
+            $t->decimal('net', 12, 2)->default(0), $t->json('destination')->nullable(), $t->string('status')->default('pending'), $t->unsignedInteger('attempts')->default(0),
+            $t->string('sharet_payment_id')->nullable(), $t->string('failure')->nullable(), $t->timestamps()]);
+        \App\Services\SettlementRoutes::flush();
         Schema::dropIfExists('unit_fee_charges');
         Schema::create('unit_fee_charges', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('unit_id'), $t->char('month', 7), $t->decimal('amount', 12, 2),
             $t->unsignedBigInteger('sweep_id')->nullable(), $t->timestamps(), $t->unique(['unit_id', 'month'])]);
@@ -581,5 +597,131 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->assertSame('4875.00', collect($this->sharetCalls)->last()->data()['amount']);
         $this->assertSame(1, DB::table('unit_fee_charges')->count());
         $this->actingAs($staff)->get('/system/money')->assertSee('KES 80 per paid unit a month');
+    }
+
+    /** A paid bill for the company's first tenancy: rent + garbage lines, paid through scharge's rails. */
+    private function paidBill(float $rent, float $garbage, ?int $tenancyId = null): void
+    {
+        $tenancy = $tenancyId ?? DB::table('tenancies')->where('company_id', $this->co)->value('id');
+        $inv = DB::table('invoices')->insertGetId(['tenancy_id' => $tenancy, 'invoice_type' => 'monthly', 'billing_month' => now()->startOfMonth()->toDateString(),
+            'total_amount' => $rent + $garbage, 'total_paid' => $rent + $garbage, 'status' => 'paid', 'company_id' => $this->co]);
+        DB::table('invoice_items')->insert(['invoice_id' => $inv, 'item_type' => 'rent', 'description' => 'Rent', 'amount' => $rent]);
+        DB::table('invoice_items')->insert(['invoice_id' => $inv, 'item_type' => 'other', 'description' => 'Garbage collection', 'amount' => $garbage]);
+        DB::table('sharet_payment_requests')->insert(['sharet_id' => uniqid('pr_bill_'), 'company_id' => $this->co, 'invoice_id' => $inv, 'environment' => 'test', 'mode' => 'rail',
+            'amount' => $rent + $garbage, 'status' => 'paid', 'paid_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function garbageAccount(): int
+    {
+        $acc = DB::table('payout_accounts')->insertGetId(['company_id' => $this->co, 'label' => 'Garbage account', 'type' => 'paybill', 'paybill' => '522522', 'account' => 'GARB1']);
+        DB::table('payout_routes')->insert(['company_id' => $this->co, 'property_id' => null, 'charge' => 'garbage', 'payout_account_id' => $acc]);
+        \App\Services\SettlementRoutes::flush();
+
+        return $acc;
+    }
+
+    public function test_each_charge_is_settled_to_its_own_account_with_its_own_transaction_charge(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => true, 'settlement.processing.add_transaction_charge' => true]);
+        $this->payoutTo();   // main account: M-Pesa
+        $this->garbageAccount();
+        $this->paidBill(10000, 1000);
+        $this->assertTrue(\App\Services\SettlementRoutes::active($this->co), 'routes active');
+        $this->assertSame([['property_id' => DB::table('properties')->where('company_id', $this->co)->value('id'), 'charge' => 'rent', 'amount' => 10000.0], ['property_id' => DB::table('properties')->where('company_id', $this->co)->value('id'), 'charge' => 'garbage', 'amount' => 1000.0]],
+            \App\Services\SettlementRoutes::allocate(DB::table('sharet_payment_requests')->pluck('id')));
+
+        $r = app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame('paid', $r[0]['status']);
+        $payouts = collect($this->sharetCalls)->filter(fn ($c) => str_ends_with($c->url(), '/payments'));
+        // Rent 10,000 - 75 (0.75%) = 9,925 - 143 charge = 9,782 to M-Pesa; garbage 1,000 - 7.50 = 992 - 143 = 849 to its Paybill
+        $this->assertEqualsCanonicalizing(['9782.00', '849.00'], $payouts->map(fn ($c) => $c->data()['amount'])->values()->all());
+        $garb = $payouts->first(fn ($c) => $c->data()['to']['type'] === 'paybill');
+        $this->assertSame(['type' => 'paybill', 'paybill' => '522522', 'account' => 'GARB1'], $garb->data()['to']);
+        $this->assertSame(2, DB::table('sharet_sweep_lines')->where('status', 'paid')->count());
+        $this->assertSame(['garbage' => 1000], json_decode(DB::table('sharet_sweep_lines')->where('label', 'Garbage account')->value('charges'), true));
+    }
+
+    public function test_scharge_fees_come_off_the_rent_account_first(): void
+    {
+        Mail::fake();
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => false]);
+        $this->payoutTo();
+        $this->garbageAccount();
+        $this->paidBill(10000, 1000);   // the 6,760 bill is still unpaid
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame('paid', DB::table('subscription_invoices')->where('id', $this->invoice)->value('status'));
+        $lines = DB::table('sharet_sweep_lines')->get()->keyBy('label');
+        // rent: 10,000 - 250 flat (charges off) - 75 processing = 9,675 available; the 6,760 bill comes off here: 2,915
+        $this->assertSame([6760.0, 2915.0], [(float) $lines['Main account']->deducted, (float) $lines['Main account']->net]);
+        $this->assertSame(0.0, (float) $lines['Garbage account']->deducted, 'garbage paid out whole (less its own fees)');
+    }
+
+    public function test_a_failed_account_payout_is_paid_again_next_slot(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => false]);
+        $this->payoutTo();
+        $this->garbageAccount();
+        $this->paidBill(10000, 1000);
+        $this->failPayouts = true;
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        $this->assertSame('partial', DB::table('sharet_sweeps')->value('status'));
+        $this->assertSame(2, DB::table('sharet_sweep_lines')->where('status', 'failed')->count());
+        $this->assertNotNull(DB::table('sharet_payment_requests')->value('sweep_id'), 'the collections stay with the settlement');
+
+        $this->failPayouts = false;
+        app(SharetPayouts::class)->sweep('2026-11-20T12');
+        $this->assertSame(['paid', 0], [DB::table('sharet_sweeps')->value('status'), DB::table('sharet_sweep_lines')->where('status', '!=', 'paid')->count()]);
+    }
+
+    public function test_each_property_can_pay_its_own_way(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        if (! Schema::hasColumn('companies', 'price_per_unit')) {
+            Schema::table('companies', fn (Blueprint $t) => $t->decimal('price_per_unit', 10, 2)->nullable());
+        }
+        DB::table('companies')->where('id', $this->co)->update(['price_per_unit' => 80]);
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => false]);
+        $this->payoutTo();
+        $other = $this->company('Danaff Two', [['rent_amount' => 20000]], automation: false);
+        $tenancy2 = $other['tenancies'][0];
+        DB::table('tenancies')->where('id', $tenancy2)->update(['company_id' => $this->co]);
+        $prop2 = DB::table('units')->where('id', DB::table('tenancies')->where('id', $tenancy2)->value('unit_id'))->value('property_id');
+        DB::table('properties')->where('id', $prop2)->update(['company_id' => $this->co]);
+        DB::table('property_settlement')->insert(['company_id' => $this->co, 'property_id' => $prop2, 'pricing' => 'subscription']);
+        \App\Services\SettlementRoutes::flush();
+
+        $this->paidBill(10000, 0);              // property 1: rent collection, 0.75%
+        $this->paidBill(20000, 0, $tenancy2);   // property 2: per unit, KES 80 for the house that paid
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // 30,000 - 750 flat (charges off) - 75 (0.75% of property 1) - 80 (unit fee, property 2) = 29,095
+        $this->assertSame('29095.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame(1, DB::table('unit_fee_charges')->count());
+    }
+
+    public function test_the_client_sets_accounts_and_properties_and_staff_can_too(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->fresh();
+        $admin = $this->user($this->co, 'admin');
+        $this->actingAs($this->user($this->co, 'caretaker'))->get('/billing/settlement')->assertForbidden();
+        $this->actingAs($admin)->get('/billing/settlement')->assertOk()->assertSee('Your settlement accounts');
+        $this->actingAs($admin)->post('/billing/settlement/accounts', ['label' => 'Garbage account', 'type' => 'paybill', 'paybill' => '522522'])->assertSessionHasErrors('account');
+        $this->actingAs($admin)->post('/billing/settlement/accounts', ['label' => 'Garbage account', 'type' => 'paybill', 'paybill' => '522522', 'account' => 'GARB1'])->assertRedirect();
+        $acc = DB::table('payout_accounts')->value('id');
+        $prop = DB::table('properties')->where('company_id', $this->co)->value('id');
+        $this->actingAs($admin)->post('/billing/settlement/routes', ['routes' => ['all' => ['garbage' => $acc], $prop => ['water' => $acc]], 'pricing' => [$prop => 'subscription']])->assertRedirect();
+        $this->assertSame(2, DB::table('payout_routes')->where('company_id', $this->co)->count());
+        $this->assertSame('subscription', DB::table('property_settlement')->where('property_id', $prop)->value('pricing'));
+        $this->assertSame($acc, \App\Services\SettlementRoutes::accountFor($this->co, $prop, 'water'));
+
+        $otherCo = $this->company('Someone Else', [['rent_amount' => 1]], automation: false)['company'];
+        $this->actingAs($this->user($otherCo, 'admin'))->post("/billing/settlement/accounts/{$acc}/delete")->assertNotFound();
+        $this->actingAs($this->user(null, 'sysadmin'))->get("/billing/settlement?company={$this->co}")->assertOk()->assertSee('Garbage account');
     }
 }

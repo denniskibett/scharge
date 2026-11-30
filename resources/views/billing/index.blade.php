@@ -159,6 +159,13 @@
       @include('billing.rent-advance')
     @endif
 
+    @if (! empty($builder) && \App\Services\SettlementRoutes::installed())
+      <a href="{{ route('billing.settlement') }}" class="block rounded-2xl border border-gray-200 bg-white p-5 hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Accounts &amp; properties →</h3>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Send rent, water, service charge, garbage and other charges to different accounts, and choose per property whether you pay by rent collection or per unit per month.</p>
+      </a>
+    @endif
+
     @if ($paid->isNotEmpty())
       <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="border-b border-gray-200 px-5 py-3 dark:border-gray-800"><h3 class="text-sm font-semibold text-gray-800 dark:text-white/90">Recent payments</h3></div>

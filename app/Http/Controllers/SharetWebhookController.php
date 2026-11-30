@@ -63,6 +63,12 @@ class SharetWebhookController extends Controller
         $sweep = SharetSweep::where('sharet_payment_id', $payment['id'] ?? '')->first();
         if ($sweep) {
             $payouts->record($sweep, $payment);
+
+            return;
+        }
+        // One account's payout of a split settlement (SettlementRoutes).
+        if (\App\Services\SettlementRoutes::installed() && ($line = \Illuminate\Support\Facades\DB::table('sharet_sweep_lines')->where('sharet_payment_id', $payment['id'] ?? '')->value('id'))) {
+            $payouts->recordLine((int) $line, $payment);
         }
     }
 

@@ -82,6 +82,9 @@ class Settlement
         if (self::onCash($companyId) || self::collectsOwn($companyId)) {
             return false;
         }
+        if (SettlementRoutes::active($companyId)) {   // their own accounts per charge / property
+            return true;
+        }
         $row = \App\Models\CompanyIntegration::where('company_id', $companyId)->where('provider', 'sharet_payouts')->first();
 
         return $row && $row->get('mode', 'rail') === 'rail' && self::destinationSet($companyId);
@@ -126,7 +129,7 @@ class Settlement
      */
     public static function unitFees(int $companyId, iterable $requestIds): array
     {
-        if (self::pricing($companyId) !== 'subscription' || ! \Illuminate\Support\Facades\Schema::hasTable('unit_fee_charges') || ($rate = self::unitRate($companyId)) <= 0) {
+        if (self::pricing($companyId) === null || ! \Illuminate\Support\Facades\Schema::hasTable('unit_fee_charges') || ($rate = self::unitRate($companyId)) <= 0) {
             return [0.0, []];
         }
         $rows = [];
@@ -134,6 +137,11 @@ class Settlement
             $unit = $r->invoice_id ? \Illuminate\Support\Facades\DB::table('invoices')->join('tenancies', 'tenancies.id', '=', 'invoices.tenancy_id')->where('invoices.id', $r->invoice_id)->value('tenancies.unit_id') : null;
             $unit ??= $r->tenant_id ? \Illuminate\Support\Facades\DB::table('tenancies')->where('tenant_id', $r->tenant_id)->orderByDesc('id')->value('unit_id') : null;
             if (! $unit) {
+                continue;
+            }
+            // Only units on properties that pay per unit per month (a property can be on rent collection instead).
+            $property = \Illuminate\Support\Facades\DB::table('units')->where('id', $unit)->value('property_id');
+            if (SettlementRoutes::propertyPricing($companyId, $property ? (int) $property : null) !== 'subscription') {
                 continue;
             }
             $month = \Illuminate\Support\Carbon::parse($r->paid_at ?? now())->tz('Africa/Nairobi')->format('Y-m');
