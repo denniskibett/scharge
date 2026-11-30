@@ -70,6 +70,8 @@ class PhosphorIconsLight {
 class PhosphorIconsFill {
   const PhosphorIconsFill._();
   static const buildings = IconData(0xe102, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');
+  static const handshake = IconData(0xe582, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');
+  static const chartBar = IconData(0xe150, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');
   static const checkSquare = IconData(0xe186, fontFamily: 'PhosphorFill', fontPackage: 'phosphor_flutter');

@@ -15,6 +15,7 @@ import 'core/theme.dart';
 import 'shared/gate_screen.dart';
 import 'shared/motion.dart';
 import 'shared/ui.dart';
+import 'staff/board_screens.dart';
 import 'staff/crm_screens.dart';
 import 'staff/staff_screens.dart';
 import 'tenant/tenant_screens.dart';
@@ -179,6 +180,7 @@ class _HomeShellState extends State<HomeShell> {
     'readings': PhosphorIconsLight.drop, 'repairs': PhosphorIconsLight.wrench, 'bookings': PhosphorIconsLight.calendarBlank,
     'tenants': PhosphorIconsLight.users, 'units': PhosphorIconsLight.buildings, 'companies': PhosphorIconsLight.buildings,
     'suggestions': PhosphorIconsLight.lightbulb,
+    'board_bd': PhosphorIconsLight.handshake, 'board_ops': PhosphorIconsLight.chartBar,
     'crm_today': PhosphorIconsLight.house, 'crm_pipeline': PhosphorIconsLight.buildings, 'crm_follow_ups': PhosphorIconsLight.clockCounterClockwise,
     'crm_sales': PhosphorIconsLight.piggyBank, 'crm_requests': PhosphorIconsLight.megaphone, 'crm_waitlist': PhosphorIconsLight.users,
   };
@@ -187,13 +189,14 @@ class _HomeShellState extends State<HomeShell> {
     'gate': PhosphorIconsFill.identificationBadge, 'rent': PhosphorIconsFill.money, 'bills': PhosphorIconsFill.warning, 'payments': PhosphorIconsFill.receipt,
     'readings': PhosphorIconsFill.drop, 'repairs': PhosphorIconsFill.wrench, 'bookings': PhosphorIconsFill.calendarBlank,
     'tenants': PhosphorIconsFill.users, 'units': PhosphorIconsFill.buildings, 'companies': PhosphorIconsFill.buildings, 'suggestions': PhosphorIconsFill.lightbulb,
+    'board_bd': PhosphorIconsFill.handshake, 'board_ops': PhosphorIconsFill.chartBar,
     'crm_today': PhosphorIconsFill.house, 'crm_pipeline': PhosphorIconsFill.buildings, 'crm_follow_ups': PhosphorIconsFill.checkSquare,
     'crm_sales': PhosphorIconsFill.money, 'crm_requests': PhosphorIconsFill.radioButton, 'crm_waitlist': PhosphorIconsFill.users,
   };
   // Screens reached from a tile or the menu, not a tab.
   static const _notTabs = {'tenant_suggest', 'tenant_water'};
   static const _short = {'tenant_bills': 'Home', 'tenant_payments': 'Receipts', 'tenant_repairs': 'Repairs', 'bills': 'Arrears',
-    'crm_today': 'Today', 'crm_follow_ups': 'To do'};
+    'crm_today': 'Today', 'crm_follow_ups': 'To do', 'board_bd': 'Biz Dev'};
 
   Session get s => widget.session;
 
@@ -216,6 +219,8 @@ class _HomeShellState extends State<HomeShell> {
         'suggestions' => SuggestionsScreen(session: s),
         'tenant_suggest' => SuggestScreen(session: s),
         'tenant_water' => WaterScreen(session: s),
+        'board_bd' => BdBoardScreen(session: s),
+        'board_ops' => OpsBoardScreen(session: s),
         'crm_today' => CrmTodayScreen(session: s, openTab: _open),
         'crm_pipeline' => PipelineScreen(session: s),
         'crm_follow_ups' => CrmFollowUpsScreen(session: s),

@@ -364,6 +364,8 @@ class _EmailScreenState extends State<EmailScreen> {
         appBar: AppBar(title: const Text('Sign in with a password')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Text('Use your phone number or your email, with the same password.', maxLines: 3, overflow: TextOverflow.ellipsis, style: Sc.body(10.5, color: Sc.muted)),
+          const SizedBox(height: 6),
+          Text('scharge team (sysadmin): sign in with your work email to open Business Dev and OPS.', maxLines: 3, overflow: TextOverflow.ellipsis, style: Sc.body(10.5, color: Sc.muted)),
           const SizedBox(height: 14),
           TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.username],
               decoration: const InputDecoration(labelText: 'Phone or email')),

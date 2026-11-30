@@ -3,6 +3,13 @@
 Every build that leaves this Mac has a section here and a tag `mobile-v<version>`. Builds before 1.1.1+3 were made
 before the app was in git and are not recorded.
 
+## 1.4.0+6 (30 Nov 2026)
+
+- Sysadmins open on two boards: Business Dev (deals to close by stage, replies waiting, demos, onboarding, account
+  managers) and OPS (every client's properties: units, occupancy, collections this month, arrears, repairs, how money
+  moves, what needs attention). Same numbers as the web dashboard.
+- The email sign-in screen tells the scharge team to sign in there with their work email.
+
 ## 1.3.0+5 (24 Nov 2026)
 
 - Account managers do every CRM step in the app: add a prospect, edit details (including "do not email"), add
