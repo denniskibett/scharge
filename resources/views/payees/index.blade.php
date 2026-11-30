@@ -11,7 +11,22 @@
 <div x-data="payeesPage" x-init="init()" x-cloak>
   <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
     <div class="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between dark:border-gray-700">
-      <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Payees</h3>
+      <div>
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Suppliers &amp; payees</h3>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Who you pay: suppliers, staff and utilities, with how to pay them.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <template x-for="tab in tabs" :key="tab.value">
+            <button type="button" @click="type = tab.value; filterPayees()"
+              :class="type === tab.value ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'"
+              class="rounded-full px-3 py-1 text-xs font-medium transition">
+              <span x-text="tab.label"></span> <span class="opacity-70" x-text="count(tab.value)"></span>
+            </button>
+          </template>
+          <label class="ml-1 inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <input type="checkbox" x-model="showInactive" @change="filterPayees()" class="h-3.5 w-3.5 rounded border-gray-300"> Show inactive
+          </label>
+        </div>
+      </div>
 
       <div class="flex flex-wrap items-center gap-3 lg:justify-end">
         <div class="relative">
@@ -20,12 +35,12 @@
             x-model="searchTerm" 
             @input.debounce.300ms="filterPayees()"
             type="text" 
-            placeholder="Search payees..." 
+            placeholder="Search name, phone, KRA PIN..." 
             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full min-w-[200px] rounded-lg border border-gray-300 bg-transparent py-2.5 pr-4 pl-11 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
         </div>
-        <button @click="window.payeeCreateModal?.openModal()" class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-3 text-sm font-medium text-white transition">
+        <button @click="window.payeeCreateModal?.openModal(type || 'vendor')" class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-3 text-sm font-medium text-white transition">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.16667V15.8333M4.16667 10H15.8333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Add Payee
+          <span x-text="type === 'staff' ? 'Add staff' : (type === 'utility' ? 'Add utility' : 'Add supplier')">Add supplier</span>
         </button>
       </div>
     </div>
@@ -36,12 +51,10 @@
           <tr class="border-b border-gray-200 dark:border-gray-800">
             <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Name</th>
             <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Type</th>
-            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">ID Number</th>
+            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Category</th>
             <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Phone</th>
-            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Email</th>
             <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">KRA PIN</th>
-            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">NSSF</th>
-            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">SHA</th>
+            <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">How to pay</th>
             <th class="p-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Expenses</th>
             <th class="p-4 text-right text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400">Actions</th>
           </tr>
@@ -49,9 +62,9 @@
         <tbody class="divide-x divide-y divide-gray-200 dark:divide-gray-800">
           <template x-if="filteredPayees.length === 0">
             <tr>
-              <td colspan="10" class="p-4 text-center">
+              <td colspan="8" class="p-4 text-center">
                 <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No payees found</h3>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Nothing here yet</h3>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" x-show="searchTerm">Try adjusting your search.</p>
               </td>
             </tr>
@@ -60,12 +73,9 @@
           <template x-for="payee in filteredPayees" :key="payee.id">
             <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-900">
               <td class="p-4 whitespace-nowrap">
-                <a
-                  :href="`{{ url('payees') }}/${payee.id}`"
-                  @click="window.payeeShowModal?.openModal(payee)"
-                  class="text-sm font-medium text-blue-600 hover:text-blue-900 dark:text-blue-400"
-                  x-text="payee.name"
-                ></a>
+                <a :href="`{{ url('payees') }}/${payee.id}`" class="text-sm font-medium text-blue-600 hover:text-blue-900 dark:text-blue-400" x-text="payee.name"></a>
+                <span x-show="payee.is_active !== undefined && payee.is_active !== null && !Number(payee.is_active)" class="ml-1 inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">Inactive</span>
+                <p x-show="payee.contact_person" class="mt-0.5 text-xs text-gray-500 dark:text-gray-400" x-text="payee.contact_person"></p>
               </td>
               <td class="p-4 whitespace-nowrap">
                 <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
@@ -74,16 +84,14 @@
                         'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200': payee.type === 'vendor',
                         'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200': payee.type === 'utility'
                       }">
-                  <span x-text="payee.type.charAt(0).toUpperCase() + payee.type.slice(1)"></span>
+                  <span x-text="payee.type_label"></span>
                 </span>
                 <span x-show="payee.company_id === null" class="ml-1 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300" title="Shared by every business">Shared</span>
               </td>
-              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.id_number || '-'"></td>
+              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.category?.name || '-'"></td>
               <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.phone || '-'"></td>
-              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.email || '-'"></td>
               <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.kra_pin || '-'"></td>
-              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.nssf_number || '-'"></td>
-              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.sha_number || '-'"></td>
+              <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400" x-text="payee.pay_to || '-'"></td>
               <td class="p-4 whitespace-nowrap">
                 <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300" x-text="payee.expenses_count || 0"></span>
               </td>
@@ -111,7 +119,7 @@
           <span class="block text-sm font-medium text-gray-500 dark:text-gray-400">
             Total of
             <span class="text-gray-800 dark:text-white/90" x-text="filteredPayees.length"></span>
-            payees
+            shown
           </span>
         </div>
       </div>
@@ -125,31 +133,35 @@ document.addEventListener('alpine:init', () => {
     payees: @json($payees),
     canEditShared: @json(\App\Services\Expenses\BusinessBooks::companyIds(auth()->user()) === null),
     searchTerm: '',
+    type: @json($type ?? ''),
+    showInactive: false,
+    tabs: [{ value: '', label: 'All' }, { value: 'vendor', label: 'Suppliers' }, { value: 'staff', label: 'Staff' }, { value: 'utility', label: 'Utilities' }],
     filteredPayees: [],
-    
+
     init() {
-      this.filteredPayees = this.payees;
+      this.filterPayees();
     },
-    
+
+    isActive(payee) {
+      return payee.is_active === undefined || payee.is_active === null || !!Number(payee.is_active);
+    },
+
+    count(type) {
+      return this.payees.filter(p => (!type || p.type === type) && (this.showInactive || this.isActive(p))).length;
+    },
+
     filterPayees() {
-      if (!this.searchTerm.trim()) {
-        this.filteredPayees = this.payees;
-        return;
-      }
-      
-      const term = this.searchTerm.toLowerCase();
+      const term = this.searchTerm.trim().toLowerCase();
       this.filteredPayees = this.payees.filter(payee => {
-        return (payee.name?.toLowerCase().includes(term) ||
-                payee.type?.toLowerCase().includes(term) ||
-                payee.phone?.toLowerCase().includes(term) ||
-                payee.email?.toLowerCase().includes(term) ||
-                payee.id_number?.toLowerCase().includes(term) ||
-                payee.kra_pin?.toLowerCase().includes(term) ||
-                payee.nssf_number?.toLowerCase().includes(term) ||
-                payee.sha_number?.toLowerCase().includes(term));
+        if (this.type && payee.type !== this.type) return false;
+        if (!this.showInactive && !this.isActive(payee)) return false;
+        if (!term) return true;
+        return [payee.name, payee.contact_person, payee.type_label, payee.phone, payee.email, payee.id_number, payee.kra_pin,
+                payee.nssf_number, payee.sha_number, payee.pay_to, payee.category?.name, payee.location]
+          .some(v => v && String(v).toLowerCase().includes(term));
       });
     },
-    
+
     capitalize(text) {
       if (!text) return '';
       return text.charAt(0).toUpperCase() + text.slice(1);

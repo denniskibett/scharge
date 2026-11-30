@@ -44,6 +44,11 @@ Route::post('/start/{company}', [\App\Modules\CRM\Controllers\SetupController::c
 Route::get('/welcome/{user}', [\App\Modules\CRM\Controllers\SetupController::class, 'welcome'])->whereNumber('user')->middleware(['signed', 'throttle:10,1,setup-welcome'])->name('setup.welcome');
 Route::get('/feedback/{token}', [SiteFeedbackController::class, 'show'])->name('site.feedback.show');
 Route::post('/feedback/{token}', [SiteFeedbackController::class, 'store'])->middleware('throttle:10,1,feedback')->name('site.feedback.store');
+// Signed "Unsubscribe" link in every CRM email (no expiry). GET = confirm page only; POST unsubscribes, from the page or a
+// mail app's one-click List-Unsubscribe-Post (no session, so no CSRF token: the signature is the check).
+Route::get('/unsubscribe/{company}', [\App\Modules\CRM\Controllers\Site\UnsubscribeController::class, 'show'])->whereNumber('company')->middleware(['signed', 'throttle:30,1,crm-unsubscribe'])->name('site.unsubscribe');
+Route::post('/unsubscribe/{company}', [\App\Modules\CRM\Controllers\Site\UnsubscribeController::class, 'store'])->whereNumber('company')->middleware(['signed', 'throttle:10,1,crm-unsubscribe-go'])
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->name('site.unsubscribe.go');
 
 // ---------------------------------------------------------------------------
 // CRM (scharge staff only)

@@ -52,6 +52,19 @@
             </div>
         </div>
 
+        {{-- Two boards: Business Dev (closing businesses) and OPS (the state of every client's properties). --}}
+        <div x-data="{ board: (() => { try { return localStorage.getItem('sa_board') || 'bd' } catch (e) { return 'bd' } })() }" x-init="$watch('board', v => { try { localStorage.setItem('sa_board', v) } catch (e) {} })">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-white/[0.03]" role="tablist">
+                <button type="button" role="tab" @click="board = 'bd'" :aria-selected="board === 'bd'" :class="board === 'bd' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-lg px-5 py-2 text-sm font-semibold">Business Dev</button>
+                <button type="button" role="tab" @click="board = 'ops'" :aria-selected="board === 'ops'" :class="board === 'ops' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-lg px-5 py-2 text-sm font-semibold">OPS</button>
+            </div>
+            <a href="{{ route('dashboard', ['refresh' => 1]) }}" class="text-xs text-gray-500 hover:text-brand-500">Refresh numbers (they update every 5 minutes)</a>
+        </div>
+        <div x-show="board === 'bd'">@include('partials.dashboard.board-bd', ['bd' => $board['bd']])</div>
+        <div x-show="board === 'ops'">
+        @include('partials.dashboard.board-ops', ['ops' => $board['ops']])
+        <h3 class="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-gray-500">Accounts, users and subscriptions</h3>
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6 mb-6">
             <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
@@ -454,6 +467,8 @@
                 </div>
             </div>
         </div>
+        </div>{{-- /OPS --}}
+        </div>{{-- /boards --}}
     </div>
 </div>
 

@@ -180,6 +180,11 @@ class MobileAccess
 
             return $out;
         }
+        // Sysadmins open on their two boards: Business Dev (closing businesses) and OPS (every client's properties).
+        if ($user->hasRole('sysadmin')) {
+            $add('board_bd', 'Business Dev');
+            $add('board_ops', 'OPS');
+        }
         // scharge sales people open on the CRM (bottom tabs: My day, Pipeline, Follow-ups, Sales), then the rest.
         if (self::isCrm($user)) {
             $manage = $can('crm.manage');

@@ -87,6 +87,8 @@ Route::prefix('v1/app')->group(function () {
         Route::get('/bookings', [Mobile\StaffController::class, 'bookings'])->middleware(MobileCan::class.':staff,properties.view');
         Route::get('/suggestions', [Mobile\StaffController::class, 'suggestions'])->middleware(MobileCan::class.':staff,tenants.manage');
         // Admin › Companies: sysadmins, and account managers on the companies they own (CompanyAccess, owner_id).
+        Route::get('/board/bd', [Mobile\BoardController::class, 'bd']);     // sysadmin: Business Dev
+        Route::get('/board/ops', [Mobile\BoardController::class, 'ops']);   // sysadmin: OPS
         Route::get('/companies', [Mobile\StaffController::class, 'companies'])->middleware(MobileCan::class.':companies,companies.view');
         Route::get('/meters', [Mobile\FieldController::class, 'meters'])->middleware(MobileCan::class.':staff,water.view');
         Route::get('/meters/{id}/readings', [Mobile\FieldController::class, 'readings'])->whereNumber('id')->middleware(MobileCan::class.':staff,water.view');

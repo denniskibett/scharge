@@ -5,6 +5,7 @@ namespace App\Modules\CRM\Mail;
 use App\Models\Company;
 use App\Modules\Users\Models\User;
 use App\Modules\CRM\Support\Playbook;
+use App\Modules\CRM\Support\Unsubscribe;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -23,7 +24,13 @@ class CrmOutreachEmail extends Mailable
     {
         $last = end($this->thread);
 
-        return new Headers(references: $this->thread, text: $last ? ['In-Reply-To' => '<'.$last.'>'] : []);
+        return new Headers(references: $this->thread, text: ($last ? ['In-Reply-To' => '<'.$last.'>'] : []) + Unsubscribe::headers($this->company, $this->recipient()));
+    }
+
+    /** The address this copy goes to (its unsubscribe link is theirs); the company's email for a preview. */
+    public function recipient(): ?string
+    {
+        return $this->to[0]['address'] ?? $this->company?->email;
     }
 
     public function envelope(): Envelope
@@ -45,6 +52,7 @@ class CrmOutreachEmail extends Mailable
             text: 'emails.crm-outreach-text',
             with: [
                 'optOut' => Playbook::OPT_OUT,
+                'unsubscribeUrl' => Unsubscribe::url($this->company, $this->recipient()),
                 'book' => $this->company ? Playbook::for($this->company) : [],
                 'companyName' => $this->company ? preg_replace('/\s*\([^()]*\)\s*$/', '', $this->company->name) : 'your company',
             ],

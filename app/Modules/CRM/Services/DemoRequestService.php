@@ -173,6 +173,9 @@ class DemoRequestService
             if (! empty($data['package'])) {
                 $profile['package_interest'] = $data['package']; // how they would like to pay (demo form); applied when their account is set up
             }
+            if (! empty($data['pricing_model'])) {
+                $profile['pricing_interest'] = $data['pricing_model']; // rent_collection | per_unit; applied when their account is set up
+            }
             if ($shared) {
                 $profile['company_details'] = array_merge((array) ($profile['company_details'] ?? []), $shared, ['shared_at' => now()->toDateTimeString()]);
             }
@@ -188,6 +191,7 @@ class DemoRequestService
                 'property_class' => self::propertyClass($mix),
                 'billing_now' => $data['billing_now'] ?? null, 'package' => $data['package'] ?? null,
                 'price_type' => $data['price_type'] ?? null, 'price_band' => $data['price_band'] ?? null, 'vacant_units' => $data['vacant_units'] ?? null,
+                'pricing_model' => $data['pricing_model'] ?? null, 'avg_rent' => $data['avg_rent'] ?? null,
                 'contact' => ['date' => $data['contact_date'], 'window' => $data['contact_window'], 'channel' => $data['channel']],
                 'project_type' => self::ROLES[$data['role']] ?? null,
             ];

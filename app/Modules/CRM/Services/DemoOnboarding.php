@@ -69,6 +69,11 @@ class DemoOnboarding
             $company = $company->fresh();
         }
 
+        // How they chose to pay on the demo form: rent collection (processing fee) or per unit per month.
+        if (in_array($company->profile('pricing_interest'), ['rent_collection', 'per_unit'], true)) {
+            \App\Services\Settlement::mark($company->id, ['pricing' => $company->profile('pricing_interest') === 'rent_collection' ? 'collection' : 'subscription'], $by?->id);
+        }
+
         // 3. Properties from the demo form, through the registry.
         $props = $this->properties($company, $problems);
 

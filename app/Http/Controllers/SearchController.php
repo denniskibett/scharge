@@ -94,7 +94,7 @@ class SearchController extends Controller
             ['Tenancies', '/tenancies', 'tenancies', 'clipboard-document-list'], ['Water readings', '/water', 'water_readings', 'beaker'],
             ['Water reports', '/water?tab=reports', 'water_reports', 'chart-bar'], ['Repairs', '/maintenance', 'maintenance', 'wrench-screwdriver'],
             ['Gate & visitors', '/security/logs', 'security_logs', 'shield-check'], ['Invoices', '/invoices', 'invoices', 'document-text'],
-            ['Payments', '/payments', 'payments', 'banknotes'], ['Expenses', '/expenses', 'expenses', 'receipt-percent'], ['Payees', '/payees', 'payees', 'user-circle'],
+            ['Payments', '/payments', 'payments', 'banknotes'], ['Expenses', '/expenses', 'expenses', 'receipt-percent'], ['Suppliers & payees', '/payees', 'payees', 'user-circle'],
             ['Send SMS', '/sms/broadcast', 'sms_send', 'paper-airplane'], ['SMS history', '/sms/history', 'sms_history', 'chat-bubble-left-ellipsis'],
             ['SMS templates', '/sms/templates', 'sms_templates', 'document-text'], ['Pipeline', '/crm', 'crm_pipeline', 'funnel'],
             ['Follow-ups', '/crm/follow-ups', 'crm_follow_ups', 'clock'], ['Requests', '/crm/requests', 'crm_demos', 'inbox-arrow-down'],

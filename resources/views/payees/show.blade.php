@@ -11,17 +11,20 @@
     <div class="flex flex-col justify-between gap-5 border-b border-gray-200 px-5 py-4 sm:flex-row lg:items-center dark:border-gray-800">
       <div>
         <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
-          Payee Details
+          {{ $payee->name }}
         </h3>
         <div class="flex items-center gap-2 mt-2">
           <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-300">
             ID: #{{ $payee->id }}
           </span>
+          @unless ($payee->isActive())
+          <span class="inline-flex items-center rounded-full bg-gray-200 px-3 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">Inactive</span>
+          @endunless
           <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium
             @if($payee->type == 'staff') bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400
             @elseif($payee->type == 'vendor') bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400
             @else bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400 @endif">
-            {{ ucfirst($payee->type) }}
+            {{ $payee->type_label }}
           </span>
         </div>
       </div>
@@ -35,7 +38,7 @@
             <path d="M13.5858 3.58579C14.3668 2.80474 15.6332 2.80474 16.4142 3.58579C17.1953 4.36684 17.1953 5.63317 16.4142 6.41421L15.6213 7.20711L12.7929 4.37868L13.5858 3.58579Z" fill="currentColor"/>
             <path d="M11.3787 5.79289L3 14.1716V17H5.82842L14.2071 8.62132L11.3787 5.79289Z" fill="currentColor"/>
           </svg>
-          Edit Payee
+          Edit
         </button>
         
         <button 
@@ -46,7 +49,7 @@
             <path fill-rule="evenodd" clip-rule="evenodd" d="M6 5.75V15.25C6 16.3546 6.89543 17.25 8 17.25H12C13.1046 17.25 14 16.3546 14 15.25V5.75H6ZM8.75 7.25C8.75 6.83579 9.08579 6.5 9.5 6.5H10.5C10.9142 6.5 11.25 6.83579 11.25 7.25V13.25C11.25 13.6642 10.9142 14 10.5 14H9.5C9.08579 14 8.75 13.6642 8.75 13.25V7.25Z" fill="currentColor"/>
             <path d="M5.25 5H14.75V4.25C14.75 3.2835 13.9665 2.5 13 2.5H7C6.0335 2.5 5.25 3.2835 5.25 4.25V5Z" fill="currentColor"/>
           </svg>
-          Delete Payee
+          Delete
         </button>
       </div>
       @endif
@@ -77,9 +80,41 @@
                   @if($payee->type == 'staff') bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400
                   @elseif($payee->type == 'vendor') bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400
                   @else bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400 @endif">
-                  {{ ucfirst($payee->type) }}
+                  {{ $payee->type_label }}
                 </span>
               </div>
+              @if ($payee->contact_person)
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Contact person</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->contact_person }}</span>
+              </div>
+              @endif
+              @if ($payee->category)
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Usual category</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->category->name }}</span>
+              </div>
+              @endif
+              @if ($payee->kra_pin)
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">KRA PIN</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->kra_pin }}</span>
+              </div>
+              @endif
+              @if ($payee->type === 'staff')
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">ID number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->id_number ?: '-' }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">NSSF number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->nssf_number ?: '-' }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">SHA number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->sha_number ?: '-' }}</span>
+              </div>
+              @endif
             </div>
           </div>
 
@@ -100,8 +135,68 @@
                 <span class="text-sm text-gray-500 dark:text-gray-400">Email</span>
                 <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->email ?? '-' }}</span>
               </div>
+              @if ($payee->location)
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Location</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->location }}</span>
+              </div>
+              @endif
             </div>
           </div>
+
+          @if (! empty($supplierFields))
+          <!-- How to pay -->
+          <div class="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
+            <h4 class="mb-4 text-sm font-semibold text-gray-800 dark:text-white/90">How you pay them</h4>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Pay by</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ \App\Modules\Expenses\Models\Payee::PAY_METHODS[$payee->payment_method] ?? 'Not set' }}</span>
+              </div>
+              @switch ($payee->payment_method)
+                @case('mpesa')
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">M-Pesa number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->mpesa_number ?: $payee->phone ?: '-' }}</span>
+              </div>
+                  @break
+                @case('paybill')
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Paybill number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->paybill_number ?: '-' }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Account number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->paybill_account ?: '-' }}</span>
+              </div>
+                  @break
+                @case('till')
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Till number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->till_number ?: '-' }}</span>
+              </div>
+                  @break
+                @case('bank')
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Bank</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->bank_name ?: '-' }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Branch</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->bank_branch ?: '-' }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Account number</span>
+                <span class="text-right text-sm font-medium text-gray-800 dark:text-white/90">{{ $payee->bank_account ?: '-' }}</span>
+              </div>
+                  @break
+              @endswitch
+            </div>
+            @if ($payee->notes)
+            <p class="mt-4 whitespace-pre-line border-t border-gray-200 pt-4 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">{{ $payee->notes }}</p>
+            @endif
+          </div>
+          @endif
         </div>
 
         <!-- Right Column -->
@@ -179,8 +274,8 @@
             <tbody class="divide-x divide-y divide-gray-200 dark:divide-gray-800">
               @foreach($payee->expenses as $expense)
               <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-900">
-                <td class="p-4 whitespace-nowrap text-sm font-medium text-gray-800 dark:text-white/90">{{ $expense->property->name }}</td>
-                <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ $expense->category->name }}</td>
+                <td class="p-4 whitespace-nowrap text-sm font-medium text-gray-800 dark:text-white/90">{{ $expense->property->name ?? '-' }}</td>
+                <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ $expense->category->name ?? '-' }}</td>
                 <td class="p-4 whitespace-nowrap text-sm font-medium text-gray-800 dark:text-white/90">{{ \App\Helpers\SystemHelper::currencySymbol() }}{{ number_format($expense->amount, 2) }}</td>
                 <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ \Carbon\Carbon::parse($expense->expense_date)->format('M d, Y') }}</td>
                 <td class="p-4 whitespace-nowrap">
@@ -206,20 +301,10 @@
 document.addEventListener('alpine:init', () => {
   Alpine.data('payeeShow', () => ({
     init() {
-      console.log('Payee show page loaded');
     },
 
     getPayeeData() {
-      return {
-        id: {{ $payee->id }},
-        name: '{{ $payee->name }}',
-        type: '{{ $payee->type }}',
-        phone: '{{ $payee->phone }}',
-        email: '{{ $payee->email }}',
-        expenses_count: {{ $payee->expenses->count() }},
-        created_at: '{{ $payee->created_at }}',
-        updated_at: '{{ $payee->updated_at }}'
-      };
+      return Object.assign({{ \Illuminate\Support\Js::from($payee->withoutRelations()) }}, { expenses_count: {{ $payee->expenses->count() }} });
     },
 
     openEditModal() {

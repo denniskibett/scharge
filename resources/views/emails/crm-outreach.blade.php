@@ -62,6 +62,12 @@
     <tr><td style="background:#1A1214;padding:22px 32px;font-family:{!! $sans !!};font-size:12px;line-height:1.55;color:#CDBFC2;">
       <strong style="color:#FFFFFF;">scharge</strong> · Sharet Africa · Nairobi, Kenya<br>
       You're receiving this because this address is published as the business contact for {{ $companyName }}. {{ $optOut }}<br>
+      @if (! empty($unsubscribeUrl))
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;"><tr>
+        <td style="padding-right:12px;font-family:{!! $sans !!};font-size:13px;color:#FFFFFF;">Don't want these emails?</td>
+        <td style="border-radius:8px;border:1px solid #FCA5A5;"><a href="{{ $unsubscribeUrl }}" style="display:inline-block;padding:7px 16px;font-family:{!! $sans !!};font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Unsubscribe</a></td>
+      </tr></table>
+      @endif
       This email uses a small image and link to tell us when it is read, roughly where (town) and on what kind of device, so we can follow up at a good time. We keep this for up to 12 months and never share it.<br>
       <a href="{{ $base }}" style="color:#FCA5A5;">scharge.sharet.africa</a>
     </td></tr>

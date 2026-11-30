@@ -37,6 +37,19 @@
     @endif
 
     <section class="{{ $card }} space-y-3">
+        <h2 class="{{ $h }}">Clients on our rails</h2>
+        @forelse ($railClients as $r)
+            <form method="POST" action="{{ route('system.money.pricing', $r['company']->id) }}" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-3 text-sm dark:border-gray-800">
+                @csrf
+                <span><b>{{ $r['company']->name }}</b> · {{ $r['pricing'] === 'subscription' ? 'KES '.number_format($r['rate']).' per paid unit a month' : rtrim(rtrim(number_format(\App\Services\Settlement::processingPercent(), 2), '0'), '.').'% of collections' }}@if ($r['pricing'] === 'subscription' && $r['rate'] <= 0) <span class="text-red-600">· no price per unit set</span>@endif</span>
+                <span class="flex gap-2"><select name="pricing" class="{{ $field }}" style="max-width:14rem"><option value="default" @selected(! $r['chosen'])>Default</option><option value="collection" @selected($r['chosen'] === 'collection')>Rent collection</option><option value="subscription" @selected($r['chosen'] === 'subscription')>Per unit per month</option></select><button class="{{ $ghost }}">Save</button></span>
+            </form>
+        @empty
+            <p class="text-sm text-gray-500">No client is on our rails with a payout destination yet.</p>
+        @endforelse
+    </section>
+
+    <section class="{{ $card }} space-y-3">
         <h2 class="{{ $h }}">On cash</h2>
         <p class="text-sm text-gray-500">Clients whose tenants pay rent and water in cash, recorded in scharge. Settlements skip them. Their scharge bill is not affected: it is still due and paid on Billing (Sharet Pay or wallet). When real tenant payments start coming through scharge, move them back.</p>
         @foreach ($onCash as $r)
@@ -78,6 +91,17 @@
             </div>
             @php $q = \App\Services\RentAdvance::quote(100000); @endphp
             <p class="text-xs text-gray-500">Now: KES 100,000 over {{ $q['term'] }} months = {{ $kes($q['total']) }} ({{ $kes($q['instalment']) }} a month).</p>
+        </section>
+
+        <section class="{{ $card }} space-y-4">
+            <h2 class="{{ $h }}">How clients on our rails pay</h2>
+            <p class="text-sm text-gray-500">For clients whose money scharge collects and settles (on our rails, not on cash, not their own Paybill, with a payout destination). Nothing is billed: fees come off each settlement. <b>Rent collection</b>: only the processing fee, on everything collected through the landlord (rent, water, service charge and other bills); no transaction charge. <b>Per unit per month</b>: the per-unit monthly fee for each house that paid, once a month, plus the transaction charge. Expense management and payroll are included.</p>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="processing_enabled" value="1" @checked(config('settlement.processing.enabled'))> Take scharge's fees from collections for clients on our rails (off = bill them by invoice)</label>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><label class="{{ $lbl }}">Processing fee (% of everything collected)</label><input name="processing_percent" type="number" step="0.05" min="0" max="10" value="{{ config('settlement.processing.percent') }}" class="{{ $field }}"></div>
+                <div class="flex items-end"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="add_transaction_charge" value="1" @checked(config('settlement.processing.add_transaction_charge'))> Also add the transaction charge for rent collection</label></div>
+                <div><label class="{{ $lbl }}">New clients on our rails pay by</label><select name="default_pricing" class="{{ $field }}"><option value="collection" @selected(config('settlement.processing.default_pricing') !== 'subscription')>Rent collection (processing fee)</option><option value="subscription" @selected(config('settlement.processing.default_pricing') === 'subscription')>Per unit per month (paid units)</option></select></div>
+            </div>
         </section>
 
         <section class="{{ $card }} space-y-4">

@@ -1,0 +1,96 @@
+{{-- Business Dev board (App\Support\SysadminBoard::bd): what to do today to close businesses. --}}
+@php
+    $card = 'rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]';
+    $h = 'text-base font-semibold text-gray-800 dark:text-white/90';
+    $stat = fn ($label, $value, $url = null, $hot = false) => '<a href="'.($url ?? '#').'" class="block rounded-2xl border p-4 '.($hot ? 'border-orange-300 bg-orange-50 dark:border-orange-500/40 dark:bg-orange-500/10' : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]').'"><div class="text-xs text-gray-500">'.e($label).'</div><div class="mt-1 text-2xl font-bold text-gray-800 dark:text-white/90">'.e($value).'</div></a>';
+@endphp
+<div class="space-y-6">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {!! $stat('Replies waiting', $bd['replies_waiting'], route('crm.inbox.index'), $bd['replies_waiting'] > 0) !!}
+        @foreach ($bd['stages'] as $s)
+            {!! $stat($s['label'], $s['count'], route('crm.index', ['stage' => $s['key']])) !!}
+        @endforeach
+        {!! $stat('Won this month', $bd['won_month'], route('crm.index', ['stage' => 'won'])) !!}
+    </div>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {!! $stat('Emails sent today', number_format($bd['emails_today'])) !!}
+        {!! $stat('Emails this week', number_format($bd['emails_week'])) !!}
+        {!! $stat('Calls overdue', number_format($bd['calls_due']), route('crm.follow-ups.index'), $bd['calls_due'] > 0) !!}
+        {!! $stat('New leads this week', number_format($bd['new_leads_week'])) !!}
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-3">
+        <section class="{{ $card }} xl:col-span-2">
+            <h2 class="{{ $h }}">Deals to close</h2>
+            <p class="mt-1 text-xs text-gray-500">Furthest along first. Open one to take the next step.</p>
+            <div class="mt-3 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500"><tr><th class="py-2 pr-3">Business</th><th class="py-2 pr-3">Stage</th><th class="py-2 pr-3">Next step</th><th class="py-2 pr-3">Account manager</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    @forelse ($bd['deals'] as $d)
+                        <tr>
+                            <td class="py-2 pr-3"><a class="font-medium text-gray-800 hover:text-brand-500 dark:text-white/90" href="{{ route('crm.companies.show', $d['id']) }}">{{ $d['name'] }}</a>@if ($d['reply_waiting'])<span class="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-700">replied</span>@endif</td>
+                            <td class="py-2 pr-3">{{ $d['stage'] }}</td>
+                            <td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $d['next'] ?? 'No next step set' }}</td>
+                            <td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $d['owner'] }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-4 text-center text-gray-500">No open deals yet.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="space-y-6">
+            <section class="{{ $card }}">
+                <h2 class="{{ $h }}">Replies waiting</h2>
+                <ul class="mt-2 divide-y divide-gray-100 text-sm dark:divide-gray-800">
+                    @forelse ($bd['replies'] as $r)
+                        <li class="py-2"><a class="font-medium hover:text-brand-500" href="{{ route('crm.companies.show', $r['id']) }}">{{ $r['name'] }}</a><div class="text-xs text-gray-500">{{ $r['stage'] }} · {{ $r['owner'] }}</div></li>
+                    @empty
+                        <li class="py-2 text-gray-500">Nobody is waiting for us.</li>
+                    @endforelse
+                </ul>
+            </section>
+            <section class="{{ $card }}">
+                <h2 class="{{ $h }}">Demos</h2>
+                <ul class="mt-2 divide-y divide-gray-100 text-sm dark:divide-gray-800">
+                    @forelse ($bd['demos'] as $d)
+                        <li class="py-2"><a class="font-medium hover:text-brand-500" href="{{ route('crm.companies.show', $d['company_id']) }}">{{ $d['company'] }}</a><div class="text-xs text-gray-500">{{ $d['when'] }}</div></li>
+                    @empty
+                        <li class="py-2 text-gray-500">No demos booked.</li>
+                    @endforelse
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="{{ $card }}">
+            <h2 class="{{ $h }}">Onboarding</h2>
+            <p class="mt-1 text-xs text-gray-500">Businesses set up from a demo that have not opened full access yet.</p>
+            <ul class="mt-3 space-y-3 text-sm">
+                @forelse ($bd['onboarding'] as $o)
+                    <li><div class="flex justify-between"><a class="font-medium hover:text-brand-500" href="{{ route('crm.companies.show', $o['id']) }}">{{ $o['name'] }}</a><span class="text-xs text-gray-500">{{ $o['percent'] }}%</span></div>
+                        <div class="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800"><div class="h-1.5 rounded-full bg-brand-500" style="width: {{ $o['percent'] }}%"></div></div>
+                        <div class="mt-1 text-xs text-gray-500">Next: {{ $o['next'] }} · {{ $o['units'] }}{{ $o['expected'] ? ' of '.$o['expected'] : '' }} units</div></li>
+                @empty
+                    <li class="text-gray-500">No business is mid-onboarding.</li>
+                @endforelse
+            </ul>
+        </section>
+        <section class="{{ $card }}">
+            <h2 class="{{ $h }}">Account managers</h2>
+            <table class="mt-3 w-full text-left text-sm">
+                <thead class="text-xs uppercase text-gray-500"><tr><th class="py-1">Name</th><th class="py-1">Open deals</th><th class="py-1">Replies waiting</th><th class="py-1">Emails this week</th><th class="py-1">Won this month</th></tr></thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                @forelse ($bd['team'] as $t)
+                    <tr><td class="py-2 font-medium">{{ $t['name'] }}</td><td>{{ $t['deals'] }}</td><td class="{{ $t['replies'] ? 'font-semibold text-orange-600' : '' }}">{{ $t['replies'] }}</td><td>{{ number_format($t['emails_week']) }}</td><td>{{ $t['won_month'] }}</td></tr>
+                @empty
+                    <tr><td colspan="5" class="py-3 text-gray-500">No account managers yet.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>

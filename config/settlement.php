@@ -29,6 +29,23 @@ return [
         'sharet_business_share' => 0.5,
     ],
 
+    // Collection pricing: a client whose rent scharge collects and settles (on our rails, not on cash, not their own
+    // Paybill, with a payout destination) pays no per-unit subscription. Instead each settlement takes a processing fee
+    // of this % of the rent collected, plus the transaction charge above. Expense management and payroll are included.
+    // Staff change these on System › Money.
+    // Subscription clients on our rails instead pay the per-unit monthly fee, taken from collections once per unit per
+    // month and only for units that paid that month (unit_fee_charges), plus the transaction charge.
+    // default_pricing: what a client on our rails gets unless staff choose otherwise for them (collection | subscription).
+    'processing' => [
+        'enabled' => (bool) env('SETTLEMENT_PROCESSING', true),
+        'default_pricing' => env('SETTLEMENT_DEFAULT_PRICING', 'collection'),
+        'percent' => (float) env('SETTLEMENT_PROCESSING_PERCENT', 0.75),
+        'included_modules' => ['expenses'],
+        // Rent collection: the processing fee covers everything (rent, water, service charge and other bills) and no
+        // transaction charge is added. True = also add the per-settlement transaction charge for these clients.
+        'add_transaction_charge' => (bool) env('SETTLEMENT_PROCESSING_ADD_CHARGE', false),
+    ],
+
     // Take unpaid scharge bills from collections at each sweep (oldest first, part payments allowed).
     'deduct_subscription' => (bool) env('SETTLEMENT_DEDUCT_SUBSCRIPTION', true),
 

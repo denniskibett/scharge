@@ -114,8 +114,8 @@
   var P = data('pricing-data');
   var calc = $('#calc');
   if (P && calc) {
-    var st = { type: 0, band: 1, units: 60, vacant: 4, yearly: true, pkg: 'essentials' };
-    var unitsEl = $('#units'), vacEl = $('#vacant'), yearEl = $('#yearly');
+    var st = { type: 0, band: 1, units: 60, vacant: 4, yearly: true, pkg: 'essentials', model: 'unit', rent: 15000 };
+    var unitsEl = $('#units'), vacEl = $('#vacant'), yearEl = $('#yearly'), rentEl = $('#rent');
     function render() {
       var T = P.types[st.type], rate = T.rates[st.band];
       var maxVac = Math.floor(st.units * 0.6); if (st.vacant > maxVac) st.vacant = maxVac;
@@ -140,7 +140,23 @@
       $$('[data-type]', calc).forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.type === st.type ? 'true' : 'false'); });
       $$('[data-band]', calc).forEach(function (b) { var k = +b.dataset.band; b.setAttribute('aria-pressed', k === st.band ? 'true' : 'false'); $('.band-rate', b).textContent = 'KES ' + fmt(T.rates[k]); });
       $$('#price-table td[data-t]').forEach(function (td) { var on = +td.dataset.t === st.type && +td.dataset.b === st.band; td.innerHTML = on ? '<span class="cell-on">' + fmt(P.types[+td.dataset.t].rates[+td.dataset.b]) + '</span>' : fmt(P.types[+td.dataset.t].rates[+td.dataset.b]); });
+      // Rent collection: scharge collects the rent; a % of what is collected, taken at each settlement, no bill.
+      $$('[data-model]', calc).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.model === st.model ? 'true' : 'false'); });
+      var collect = st.model === 'collect', pct = P.processing_percent || 0.75;
+      if ($('#rent-row')) $('#rent-row').hidden = !collect;
+      if ($('#pkg-row')) $('#pkg-row').hidden = collect;
+      $$('.unit-word2', calc).forEach(function (e) { e.textContent = T.unit; });
+      if (collect) {
+        var collected = inUse * st.rent, fee = collected * pct / 100;
+        if (rentEl) rentEl.value = st.rent;
+        $('#rent-out').textContent = fmt(st.rent);
+        m.textContent = 'KES ' + fmt(fee);
+        $('#summary').textContent = inUse + ' let ' + T.unit + 's at KES ' + fmt(st.rent) + ': about KES ' + fmt(collected) + ' collected a month, ' + pct + '% of it';
+        $('#bill').textContent = 'Only the processing fee: it covers rent, water, service charge and other bills collected through you, taken at each 2-hour settlement. No subscription, no other charges. Vacant ' + T.unit + 's cost nothing.';
+      }
     }
+    $$('[data-model]', calc).forEach(function (b) { b.addEventListener('click', function () { st.model = b.dataset.model; render(); }); });
+    if (rentEl) rentEl.addEventListener('input', function () { st.rent = +rentEl.value; render(); });
     $$('[data-type]', calc).forEach(function (b) { b.addEventListener('click', function () { st.type = +b.dataset.type; render(); }); });
     $$('[data-band]', calc).forEach(function (b) { b.addEventListener('click', function () { st.band = +b.dataset.band; render(); }); });
     $$('[data-pkg]', calc).forEach(function (b) { b.addEventListener('click', function () { st.pkg = b.dataset.pkg; render(); }); });

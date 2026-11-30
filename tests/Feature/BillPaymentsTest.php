@@ -60,6 +60,9 @@ class BillPaymentsTest extends RentSchemaTestCase
             $t->unsignedBigInteger('sweep_id')->nullable(), $t->unsignedBigInteger('user_id')->nullable(), $t->timestamp('paid_at')->nullable(), $t->timestamp('expires_at')->nullable(),
             $t->json('raw')->nullable(), $t->timestamps()]);
 
+        Schema::dropIfExists('unit_fee_charges');
+        Schema::create('unit_fee_charges', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id'), $t->unsignedBigInteger('unit_id'), $t->char('month', 7), $t->decimal('amount', 12, 2),
+            $t->unsignedBigInteger('sweep_id')->nullable(), $t->timestamps(), $t->unique(['unit_id', 'month'])]);
         foreach (['rent_advances', 'rent_advance_repayments'] as $t) {
             Schema::dropIfExists($t);
         }
@@ -84,6 +87,7 @@ class BillPaymentsTest extends RentSchemaTestCase
             'amount' => 6760, 'due_date' => now()->subDay()->toDateString()]);
 
         config(['settlement.charges.enabled' => false]);   // these tests cover the flat fee; the payout charge has its own tests
+        config(['settlement.processing.enabled' => false]);   // collection pricing has its own tests
         Http::fake(['sharet.example.test/*' => function ($request) {
             $this->sharetCalls[] = $request;
             if (str_ends_with($request->url(), '/connect/links')) {
@@ -525,5 +529,57 @@ class BillPaymentsTest extends RentSchemaTestCase
         $this->actingAs($staff)->get('/system/money')->assertSee('ready to move back');
         $this->actingAs($staff)->post("/system/money/{$this->co}/cash", ['to' => 'system'])->assertRedirect();
         $this->assertFalse(\App\Services\Settlement::onCash($this->co));
+    }
+
+    public function test_a_client_we_collect_for_pays_a_processing_fee_instead_of_a_per_unit_bill(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        config(['settlement.processing.enabled' => true, 'settlement.processing.percent' => 0.75, 'settlement.charges.enabled' => true]);
+        $this->assertFalse(\App\Services\Settlement::collectionPricing($this->co), 'no payout destination yet');
+        $this->payoutTo();
+        $this->assertTrue(\App\Services\Settlement::collectionPricing($this->co));
+        $this->assertFalse(\App\Support\FirstBill::eligible(DB::table('companies')->where('id', $this->co)->first()), 'no per-unit first bill');
+        \App\Support\Modules::flush();
+        $this->assertTrue(\App\Support\Modules::on($this->co, 'expenses'), 'expense management and payroll included');
+
+        $this->collected(10000);
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // Rent collection: only the processing fee, no transaction charge. 10,000 - 75 (0.75%) = 9,925 settled
+        $this->assertSame('9925.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame(75.0, (float) DB::table('sharet_sweeps')->value('fee'));
+        $this->assertCount(0, collect($this->sharetCalls)->filter(fn ($r) => str_ends_with($r->url(), '/quotes')), 'no transaction charge quoted');
+
+        \App\Services\Settlement::mark($this->co, ['cash_at' => now()->toIso8601String()], null);
+        $this->assertFalse(\App\Services\Settlement::collectionPricing($this->co), 'on cash: back to the per-unit subscription');
+    }
+
+    public function test_a_subscription_client_on_our_rails_pays_the_unit_fee_once_a_month_for_each_house_that_paid(): void
+    {
+        Mail::fake();
+        DB::table('subscription_invoices')->update(['status' => 'paid', 'paid_at' => now()]);
+        config(['settlement.processing.enabled' => true, 'settlement.charges.enabled' => false]);
+        if (! Schema::hasColumn('companies', 'price_per_unit')) {
+            Schema::table('companies', fn (Blueprint $t) => $t->decimal('price_per_unit', 10, 2)->nullable());
+        }
+        DB::table('companies')->where('id', $this->co)->update(['price_per_unit' => 80]);
+        $this->payoutTo();
+        $staff = $this->user(null, 'sysadmin');
+        $this->actingAs($staff)->post("/system/money/{$this->co}/pricing", ['pricing' => 'subscription'])->assertRedirect();
+        $this->assertSame('subscription', \App\Services\Settlement::pricing($this->co));
+        $this->assertFalse(\App\Support\FirstBill::eligible(DB::table('companies')->where('id', $this->co)->first()), 'no per-unit bill either');
+
+        $tenant = DB::table('tenancies')->where('company_id', $this->co)->value('tenant_id');
+        $pay = fn ($amt) => DB::table('sharet_payment_requests')->insert(['sharet_id' => uniqid('pr_'), 'company_id' => $this->co, 'tenant_id' => $tenant, 'environment' => 'test', 'mode' => 'rail',
+            'amount' => $amt, 'status' => 'paid', 'paid_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $pay(10000);
+        app(SharetPayouts::class)->sweep('2026-11-20T10');
+        // 10,000 - 250 flat fee (charges off in this test) - 80 unit fee = 9,670
+        $this->assertSame('9670.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $pay(5000);   // the same house pays water: no second unit fee this month
+        app(SharetPayouts::class)->sweep('2026-11-20T12');
+        $this->assertSame('4875.00', collect($this->sharetCalls)->last()->data()['amount']);
+        $this->assertSame(1, DB::table('unit_fee_charges')->count());
+        $this->actingAs($staff)->get('/system/money')->assertSee('KES 80 per paid unit a month');
     }
 }

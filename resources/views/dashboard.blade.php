@@ -42,7 +42,11 @@
     <!-- ADMIN DASHBOARD -->
     @auth
     @if(auth()->user()->company_id && auth()->user()->hasAnyRole(\App\Support\BillingLock::PAYERS) && ! auth()->user()->hasAnyRole(\App\Support\Modules::STAFF_ROLES))
-        @include('partials.dashboard.package-card')
+        @if (\App\Services\Settlement::pricing((int) auth()->user()->company_id) !== null)
+            @include('partials.dashboard.collection-pricing')
+        @else
+            @include('partials.dashboard.package-card')
+        @endif
         @include('partials.dashboard.sharet-card')
     @endif
     @if(auth()->user()->hasRole('admin'))
