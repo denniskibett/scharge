@@ -10,6 +10,10 @@
   $pill = $invoice->status === 'partial' ? ['partial', 'Part paid'] : ['due', 'Due'];
   $items = $invoice->items->filter(fn ($i) => (float) $i->amount != 0);
   $balanceJs = (float) $balanceDue;
+  // Lines still owed: the tenant ticks what this payment is for (rent, water, garbage...), so it goes exactly there.
+  $owedLines = $items->map(fn ($i) => ['id' => (int) $i->id, 'label' => $i->description ?: ucfirst(str_replace('_', ' ', (string) $i->item_type)), 'owed' => round(max(0, (float) $i->amount - (float) $i->paid_amount), 2)])
+      ->filter(fn ($l) => $l['owed'] > 0)->values();
+  $tickable = $owedLines->count() > 1 && $viaSharet;
 @endphp
 @component('public.partials.invoice-shell', ['title' => 'Pay invoice #'.$invoice->id, 'brand' => \App\Support\Brand::forCompany($invoice->owningCompanyId())])
 
@@ -55,6 +59,19 @@
         <label for="phone">{{ $viaSharet ? 'Your phone number' : 'M-Pesa phone number' }}</label>
         <input class="pay-input" id="phone" type="tel" inputmode="tel" autocomplete="tel" x-model="phone" placeholder="0712 345 678" :aria-invalid="!!errorMessage && !phone" required>
       </div>
+
+      @if ($tickable)
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend style="font-weight:600;margin-bottom:6px">What are you paying for?</legend>
+        @foreach ($owedLines as $l)
+          <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #EDE6E7;border-radius:12px;margin-bottom:8px;cursor:pointer">
+            <input type="checkbox" value="{{ $l['id'] }}" x-model.number="lines" @change="amount = ticked().toFixed(2)" style="width:18px;height:18px;accent-color:#DC2626">
+            <span style="flex:1">{{ $l['label'] }}</span><b>KES {{ number_format($l['owed'], 2) }}</b>
+          </label>
+        @endforeach
+        <div class="pay-hint"><span>Your payment goes to exactly what you tick.</span></div>
+      </fieldset>
+      @endif
 
       <div class="field">
         <label for="amount">Amount to pay</label>
@@ -103,6 +120,9 @@ document.addEventListener('alpine:init', () => {
   Alpine.data('publicInvoicePayment', () => ({
     phone: @json($phone ?? ''),
     amount: '{{ $balanceJs }}',
+    lines: @json($tickable ? $owedLines->pluck('id')->all() : []),
+    owed: @json($owedLines->pluck('owed', 'id')),
+    ticked() { return this.lines.reduce((s, id) => s + (parseFloat(this.owed[id]) || 0), 0); },
     loading: false,
     errorMessage: '',
     invoiceId: {{ (int) $invoice->id }},
@@ -123,13 +143,14 @@ document.addEventListener('alpine:init', () => {
       const amount = parseFloat(this.amount), max = {{ $balanceJs }};
       if (!this.phone) { this.errorMessage = 'Enter your phone number.'; return; }
       if (!amount || amount <= 0) { this.errorMessage = 'Enter an amount to pay.'; return; }
+      if (Object.keys(this.owed).length > 1 && @json($tickable) && !this.lines.length) { this.errorMessage = 'Tick what you are paying for.'; return; }
       if (amount > max) { this.errorMessage = `The most you can pay is KES ${max.toFixed(2)}.`; return; }
       this.loading = true;
       try {
         const res = await fetch(`/public/invoice/${this.invoiceId}/pay?t=${encodeURIComponent(this.linkToken)}${new URLSearchParams(location.search).get('from') === 'app' ? '&from=app' : ''}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-          body: JSON.stringify({ phone: this.phone, amount }),
+          body: JSON.stringify({ phone: this.phone, amount, lines: this.lines }),
         });
         const data = await res.json();
         if (data.success && data.redirect) {

@@ -65,6 +65,8 @@ class PublicInvoiceController extends Controller
         $request->validate([
             'phone' => 'required|string|min:10|max:15',
             'amount' => 'required|numeric|min:0.01',
+            'lines' => 'nullable|array|max:50',
+            'lines.*' => 'integer',
         ]);
 
         if (! InvoiceLink::valid($invoiceId, $request->query('t'))) {
@@ -98,7 +100,7 @@ class PublicInvoiceController extends Controller
         //  3. otherwise scharge's platform Daraja app (the original behaviour).
         if (! \App\Services\Settlement::collectsOwn((int) $invoice->owningCompanyId()) && SharetCollections::available()) {
             try {
-                $link = app(SharetCollections::class)->payLink($invoice, $amount, $phone);
+                $link = app(SharetCollections::class)->payLink($invoice, $amount, $phone, (array) $request->input('lines', []));
 
                 return response()->json([
                     'success' => true,

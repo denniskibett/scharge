@@ -25,17 +25,18 @@ class SharetCollections
     }
 
     /** An open pay link for this invoice (reused if one for the same amount is still open). */
-    public function payLink(Invoice $invoice, ?float $amount = null, ?string $phone = null): SharetPaymentRequest
+    public function payLink(Invoice $invoice, ?float $amount = null, ?string $phone = null, array $lineIds = []): SharetPaymentRequest
     {
         $platform = Integrations::sharet() ?? throw new \RuntimeException('Sharet is not configured.');
         $amount = round($amount ?? max(0, (float) $invoice->total_amount - (float) $invoice->total_paid), 2);
         if ($amount <= 0) {
             throw new \RuntimeException('Nothing left to pay on this invoice.');
         }
+        $lines = self::linesFor($invoice, $amount, $lineIds);
 
         $existing = SharetPaymentRequest::where('invoice_id', $invoice->id)->where('status', 'open')
             ->where('amount', $amount)->latest('id')->first();
-        if ($existing?->isOpen()) {
+        if ($existing?->isOpen() && ($existing->lines ?? null) == ($lines ?: null)) {
             return $existing;
         }
 
@@ -75,7 +76,43 @@ class SharetCollections
             'reference' => $reference,
             'expires_at' => $res->json('expires_at'),
             'raw' => $res->json(),
-        ]);
+        ] + ($lines && \Illuminate\Support\Facades\Schema::hasColumn('sharet_payment_requests', 'lines') ? ['lines' => $lines] : []));
+    }
+
+    /**
+     * The bill lines the tenant ticked, with what this payment puts on each: {invoice_item_id: amount}. The amount fills
+     * the ticked lines in the order shown, up to what each still owes. Empty when nothing (or one line) was ticked.
+     */
+    public static function linesFor(Invoice $invoice, float $amount, array $lineIds): array
+    {
+        $lineIds = array_values(array_unique(array_map('intval', $lineIds)));
+        if (! $lineIds) {
+            return [];
+        }
+        $items = DB::table('invoice_items')->where('invoice_id', $invoice->id)->whereIn('id', $lineIds)->orderBy('id')->get(['id', 'amount', 'paid_amount']);
+        $left = $amount;
+        $out = [];
+        foreach ($items as $it) {
+            $owed = max(0.0, round((float) $it->amount - (float) $it->paid_amount, 2));
+            $take = min($left, $owed);
+            if ($take > 0) {
+                $out[(string) $it->id] = $take;
+                $left = round($left - $take, 2);
+            }
+        }
+
+        return $out;
+    }
+
+    /** Credit the ticked lines with this payment (invoice_items.paid_amount and payment_id). */
+    private static function creditLines(SharetPaymentRequest $row, int $paymentId): void
+    {
+        foreach ((array) ($row->lines ?? []) as $itemId => $amt) {
+            $it = DB::table('invoice_items')->where('id', (int) $itemId)->where('invoice_id', $row->invoice_id)->first(['id', 'amount', 'paid_amount']);
+            if ($it) {
+                DB::table('invoice_items')->where('id', $it->id)->update(['paid_amount' => min((float) $it->amount, round((float) $it->paid_amount + (float) $amt, 2)), 'payment_id' => $paymentId, 'updated_at' => now()]);
+            }
+        }
     }
 
     /** ['rail'|'connected', ?sharetAccount] for a company. */
@@ -132,6 +169,9 @@ class SharetCollections
                     'meta' => ['sharet_request' => $row->sharet_id, 'sharet_transaction' => $object['transaction_id'] ?? null, 'mode' => $row->mode, 'paid_via' => $row->paid_via, 'environment' => $row->environment],
                 ]);
                 $row->settled_payment_id = $payment->id;
+                if (! empty($row->lines)) {
+                    self::creditLines($row, (int) $payment->id);   // the lines the tenant ticked
+                }
             } else {
                 Log::warning('Sharet payment for an invoice that no longer has a tenant', ['sharet_id' => $row->sharet_id]);
             }
