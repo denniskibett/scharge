@@ -30,7 +30,7 @@
                     @forelse ($bd['deals'] as $d)
                         <tr>
                             <td class="py-2 pr-3"><a class="font-medium text-gray-800 hover:text-brand-500 dark:text-white/90" href="{{ route('crm.companies.show', $d['id']) }}">{{ $d['name'] }}</a>@if ($d['reply_waiting'])<span class="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-700">replied</span>@endif</td>
-                            <td class="py-2 pr-3">{{ $d['stage'] }}</td>
+                            <td class="py-2 pr-3">@include('crm.partials.stage-badge', ['stage' => $d['stage_key']])</td>
                             <td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $d['next'] ?? 'No next step set' }}</td>
                             <td class="py-2 pr-3 text-gray-600 dark:text-gray-300">{{ $d['owner'] }}</td>
                         </tr>
@@ -63,6 +63,37 @@
                 </ul>
             </section>
         </div>
+    </div>
+
+    {{-- The CRM's own rows (crm.partials.follow-up-row), with their Done / Missed / reschedule forms: work them from here. --}}
+    @php
+        $dueRows = \App\Modules\CRM\Models\CrmFollowUp::with(['company:id,name,tier,crm_stage', 'contact:id,name,phone,email', 'assignee:id,name'])
+            ->whereIn('status', ['open', 'scheduled'])->whereIn('type', array_merge(\App\Modules\CRM\Models\CrmFollowUp::ACTION_TYPES, ['demo']))
+            ->whereNotNull('company_id')->where('due_at', '<=', now()->endOfDay())
+            ->orderByRaw("case type when 'demo' then 0 when 'email' then 1 else 2 end")->orderByDesc('due_at')->limit(10)->get();
+        $requestRows = \App\Modules\CRM\Models\CrmFollowUp::with(['company:id,name,tier,crm_stage', 'contact:id,name,phone,email', 'assignee:id,name'])
+            ->whereIn('status', ['open', 'scheduled'])->whereIn('type', array_diff(array_keys(\App\Modules\CRM\Models\CrmFollowUp::REQUEST_TYPES), ['listing_alert']))
+            ->orderBy('due_at')->limit(8)->get();
+    @endphp
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="{{ $card }} space-y-3">
+            <div class="flex items-center justify-between"><h2 class="{{ $h }}">Follow-ups due</h2><a href="{{ route('crm.follow-ups.index') }}" class="text-xs text-brand-500">All follow-ups</a></div>
+            <p class="text-xs text-gray-500">Demos and emails first, then calls. Mark each one done here.</p>
+            @forelse ($dueRows as $followUp)
+                @include('crm.partials.follow-up-row', ['followUp' => $followUp, 'showCompany' => true])
+            @empty
+                <p class="text-sm text-gray-500">Nothing due today.</p>
+            @endforelse
+        </section>
+        <section class="{{ $card }} space-y-3">
+            <div class="flex items-center justify-between"><h2 class="{{ $h }}">Requests</h2><a href="{{ route('crm.requests.index') }}" class="text-xs text-brand-500">All requests</a></div>
+            <p class="text-xs text-gray-500">Demo bookings, API key and listing requests waiting for us.</p>
+            @forelse ($requestRows as $followUp)
+                @include('crm.partials.follow-up-row', ['followUp' => $followUp, 'showCompany' => true])
+            @empty
+                <p class="text-sm text-gray-500">No open requests.</p>
+            @endforelse
+        </section>
     </div>
 
     <div class="grid gap-6 xl:grid-cols-2">
