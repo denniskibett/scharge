@@ -174,4 +174,14 @@ class CrmUnsubscribeTest extends RentSchemaTestCase
         $this->assertNull($this->prospect($id)->profile('do_not_email'));
         Mail::assertNothingSent();
     }
+
+    public function test_the_teams_copy_of_an_answer_has_no_unsubscribe_link(): void
+    {
+        $company = $this->prospect($this->emailed());
+        $copy = (new CrmReplyEmail('Re: Hello', '<p>Sure, Tuesday works.</p>', User::find(5), $company, [], 'prospect@example.test'))->to('staff@example.test');
+        $html = $copy->render();
+        $this->assertStringNotContainsString('Unsubscribe', $html);
+        $this->assertStringContainsString('Team copy: sent to prospect@example.test', $html);
+        $this->assertArrayNotHasKey('List-Unsubscribe', $copy->headers()->text);
+    }
 }

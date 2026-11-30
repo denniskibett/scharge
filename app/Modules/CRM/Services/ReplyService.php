@@ -250,7 +250,15 @@ class ReplyService
         $html = EmailBody::toHtml($body);
         $thread = array_values(array_filter([$reply['message_id'] ?? null]));
 
-        $sent = Mail::to($to)->bcc(array_values(array_diff(self::team($company), [strtolower($to)])))->send(new CrmReplyEmail($subject, $html, $manager, $company, $thread));
+        $sent = Mail::to($to)->send(new CrmReplyEmail($subject, $html, $manager, $company, $thread));
+        // The team's copy goes separately, without the prospect's Unsubscribe link (so a click on it can't unsubscribe them).
+        if ($team = array_values(array_diff(self::team($company), [strtolower($to)]))) {
+            try {
+                Mail::to($team)->send(new CrmReplyEmail($subject, $html, $manager, $company, $thread, $to));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
         $this->contacts->log($company, 'email', 'Answered '.(($reply['name'] ?? '') ?: $to), EmailBody::toText($html),
             array_filter(['direction' => 'out', 'to' => $to, 'from' => Playbook::fromFor($company), 'subject' => $subject, 'answer_to' => $reply['follow_up_id'] ?? null, 'message_id' => $sent?->getMessageId()]), null, $user->id);
         $this->handled($company, $user, $stage, null, false);
