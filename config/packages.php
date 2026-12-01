@@ -100,4 +100,13 @@ return [
     'negotiation' => ['max_discount' => 20, 'stages' => ['demo_booked', 'proposal', 'negotiation', 'won']],
 
     'default' => 'essentials',
+
+    // Hotels and short stays pay by occupancy (App\Support\HotelPricing, owner 1 Dec 2026): every 2 nights a room is booked
+    // = 1 billable day at the room rate ÷ 15, so a full month = the flat room rate and an empty room = nothing. Nights come
+    // from bookings in scharge; a business with no bookings in scharge stays on the flat per-room fee.
+    'hotel' => [
+        'occupancy' => (bool) env('HOTEL_OCCUPANCY_PRICING', true),
+        'nights_per_day' => 2,
+        'days_per_month' => 15,
+    ],
 ];

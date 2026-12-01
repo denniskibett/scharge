@@ -55,14 +55,14 @@ class UnitPricing
     }
 
     /** Units in use and vacant units (status 'vacant'), through the company's properties or the unit's own company_id. */
-    public static function unitCounts(int $companyId): array
+    public static function unitCounts(int $companyId, array $except = []): array
     {
         $rows = DB::table('units')->where(function ($q) use ($companyId) {
             $q->whereIn('property_id', DB::table('properties')->where('company_id', $companyId)->select('id'));
             if (Schema::hasColumn('units', 'company_id')) {
                 $q->orWhere('company_id', $companyId);
             }
-        })->selectRaw((Schema::hasColumn('units', 'status') ? "SUM(CASE WHEN status = 'vacant' THEN 1 ELSE 0 END)" : '0').' as vacant, COUNT(*) as total')->first();
+        })->when($except, fn ($q) => $q->whereNotIn('id', $except))->selectRaw((Schema::hasColumn('units', 'status') ? "SUM(CASE WHEN status = 'vacant' THEN 1 ELSE 0 END)" : '0').' as vacant, COUNT(*) as total')->first();
         $vacant = (int) ($rows->vacant ?? 0);
 
         return ['in_use' => (int) ($rows->total ?? 0) - $vacant, 'vacant' => $vacant];
@@ -75,7 +75,9 @@ class UnitPricing
      */
     public static function month(int $companyId, float $price, ?Carbon $at = null, bool $allLet = false): array
     {
-        ['in_use' => $inUse, 'vacant' => $vacant] = self::unitCounts($companyId);
+        // Hotel and short-stay rooms with bookings in scharge are billed by occupancy (HotelPricing), the rest per unit.
+        $hotel = HotelPricing::forCompany($companyId, $at, $allLet);
+        ['in_use' => $inUse, 'vacant' => $vacant] = self::unitCounts($companyId, $hotel['unit_ids'] ?? []);
         if ($allLet) {   // the most they would pay: every house let, none at the vacant rate
             [$inUse, $vacant] = [$inUse + $vacant, 0];
         }
@@ -90,6 +92,11 @@ class UnitPricing
         if ($vacant) {
             $lines[] = ['month' => 'Vacant units'.($discount > 0 ? ' ('.rtrim(rtrim(number_format($discount, 1), '0'), '.').'% off)' : ''),
                 'units' => $vacant, 'rate' => $vacantRate, 'amount' => round($vacant * $vacantRate, 2)];
+        }
+        if ($hotel) {
+            $perRoom = $price + (float) $package['bundle_per_unit'] + (float) $package['addon_per_unit'];
+            $lines[] = ['month' => 'Rooms by occupancy: '.$hotel['nights'].' room-nights = '.$hotel['days'].' billable days ('.HotelPricing::nightsPerDay().' nights = 1 day; a room booked all month pays the full rate, an empty room nothing)',
+                'units' => $hotel['rooms'], 'rate' => round($perRoom, 2), 'amount' => round($hotel['equiv'] * $perRoom, 2)];
         }
         // Volume rates on the area price: units counted in use first, then vacant (config packages.price_list.volume).
         $off = self::volumeOff($inUse, $vacant, $price, $vacantRate);
@@ -119,9 +126,10 @@ class UnitPricing
         $sub = round(array_sum(array_column($lines, 'amount')), 2);
         $free = (int) config('packages.price_list.free_units', 0);
         $minimum = (float) config('packages.price_list.minimum', 0);
-        if ($free > 0 && $inUse + $vacant > 0 && $inUse + $vacant <= $free && $sub > 0) {
+        $count = $inUse + $vacant + ($hotel['rooms'] ?? 0);
+        if ($free > 0 && $count > 0 && $count <= $free && $sub > 0) {
             $lines[] = ['month' => 'Free for up to '.$free.' units', 'units' => 0, 'rate' => 0, 'amount' => -$sub];
-        } elseif ($minimum > 0 && $inUse + $vacant > $free && $sub > 0 && $sub < $minimum) {
+        } elseif ($minimum > 0 && $count > $free && $sub > 0 && $sub < $minimum) {
             $lines[] = ['month' => 'Minimum KES '.number_format($minimum).' a month per account', 'units' => 0, 'rate' => 0, 'amount' => round($minimum - $sub, 2)];
         }
 
