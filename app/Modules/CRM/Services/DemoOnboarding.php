@@ -173,6 +173,10 @@ class DemoOnboarding
             }
             PropertyRegistry::index($property);
             $prospect[$i]['property_id'] = $property->id;
+            // A building prepared from the map (TentativeAccount): the map record now points at the real property.
+            if (! empty($p['building_id']) && ($site = Company::withoutGlobalScopes()->find((int) $p['building_id']))) {
+                $site->forceFill(['crm_profile' => array_merge($site->crm_profile ?? [], ['property_id' => $property->id, 'managed_by_company_id' => $company->id, 'managed_by_name' => $company->name])])->saveQuietly();
+            }
             $out[] = ['name' => $name, 'status' => $match ? 'linked' : 'created', 'units' => $units, 'property_id' => $property->id];
         }
         $profile = $company->fresh()->crm_profile ?? [];
