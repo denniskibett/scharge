@@ -100,6 +100,7 @@
                 </section>
             @endif
             @include('crm.partials.onboarding')
+            @include('crm.partials.tentative-account')
 
             {{-- Do next --}}
             <section class="{{ $card }} space-y-3" aria-labelledby="do-next">
