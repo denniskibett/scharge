@@ -74,7 +74,7 @@ class Playbook
         $subject = $company->profile('email_subject') ?: $book['subject'];
         $body = $company->profile('email_body') ?: $book['body'];
         // The template's own text gets the owners-abroad line (Sharet Pay) once; a saved draft is left as the manager wrote it.
-        if (! $company->profile('email_body') && ($abroad = self::abroad($company)) && ! str_contains($body, 'Two ways to pay')) {
+        if (! $company->profile('email_body') && ($abroad = self::abroad($company)) && ! str_contains($body, 'Two ways to pay') && ! str_contains($body, 'scharge can manage your hotel')) {
             $body = preg_replace('/\n\nYou can pick a time/', "\n\n".$abroad."\n\nYou can pick a time", $body, 1);
         }
 
@@ -292,9 +292,17 @@ class Playbook
 
     private const NO_ABROAD = ['water_utility', 'water_private', 'power'];
 
+    /** Hotels (owner, 1 Dec 2026): per room, by occupancy, with only the modules they need. */
+    public const HOTEL_OFFER = 'scharge can manage your hotel the way you need it. You pay per room per month from KES 250, charged by occupancy from your bookings: every 2 nights a room is booked counts as 1 day, so a room booked all month costs the room rate and an empty room costs nothing. You choose only the modules you use (long-stay and corporate billing, power and water per room, staff and payroll, expenses, the booking page, the gate and visitors, AI reports) and can add more any time, with no setup fee. Guests from abroad can pay in USD through Sharet Pay.';
+
     public static function abroad(Company $company): ?string
     {
-        return in_array(self::segmentOf($company), self::NO_ABROAD, true) ? null : self::ABROAD;
+        $segment = self::segmentOf($company);
+        if ($segment === 'hotel') {
+            return self::HOTEL_OFFER;
+        }
+
+        return in_array($segment, self::NO_ABROAD, true) ? null : self::ABROAD;
     }
 
     public const OPT_OUT = "If you'd rather not hear from us, reply \"stop\" and we won't email you again.";
@@ -361,7 +369,7 @@ class Playbook
                 'Ask how they bill long-stay guests and staff housing for power and water.',
                 'Pitch sub-metering + monthly billing for long-stay units and staff quarters.',
             ],
-            'offers' => ['Long-stay / serviced unit billing', 'Electricity + water sub-metering per unit', 'Direct-booking page for apartments', 'Staff-housing rent and utilities', 'Maintenance tickets', 'Pricing '.self::PRICE],
+            'offers' => ['Long-stay / serviced unit billing', 'Electricity + water sub-metering per unit', 'Direct-booking page for apartments', 'Staff-housing rent and utilities', 'Maintenance tickets', 'Per room by occupancy from KES 250 (2 booked nights = 1 day), modules as needed'],
             'objections' => ['We have a PMS' => 'scharge covers long-stay billing and utilities, which hotel PMSs handle badly.'],
             'subject' => 'Long-stay and utility billing for {company}',
             'body' => "Hello {company} team,\n\nWe are from scharge. For hotels and serviced apartments in {city} we handle the part a front-desk system usually doesn't: monthly billing for long-stay guests and staff housing, electricity and water sub-metering per unit, and payments by M-Pesa.\n\nWould a short call this week be useful?".self::SIGN,
