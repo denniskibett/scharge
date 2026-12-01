@@ -157,7 +157,13 @@ class DemoOnboarding
 
                 continue;
             }
-            $match = $registry->matches($name, $p['location'] ?? null)->first(fn ($m) => $m['score'] >= 95);
+            // A building prepared from the map (TentativeAccount) is its own footprint: its map record says which property
+            // it is, and it is never name-matched ("Athi River block 12" is not "Athi River block 2").
+            $mapped = ! empty($p['building_id']);
+            $known = $mapped ? (int) (Company::withoutGlobalScopes()->find((int) $p['building_id'])?->profile('property_id') ?? 0) : 0;
+            $match = $mapped
+                ? ($known && ($kp = Property::find($known)) ? ['property' => $kp, 'score' => 100] : null)
+                : $registry->matches($name, $p['location'] ?? null)->first(fn ($m) => $m['score'] >= 95);
             $property = $match['property'] ?? null;
             if ($property && $property->company_id && (int) $property->company_id !== (int) $company->id) {
                 $problems[] = $name.' is already run by another scharge account: claim it from Properties.';
