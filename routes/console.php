@@ -178,6 +178,11 @@ Schedule::command('crm:follow-up --send --after=4 --limit=15 --per-minute=6 --da
     ->onOneServer()
     ->appendOutputTo(storage_path('logs/crm-campaigns.log'));
 
+// Why no CRM emails went out (Support\MailHealth): on weekdays at 10:30, if nothing was sent today, the reports address
+// and sysadmins get one email with the reason (nobody left to email, bounce brake, mail errors) and the numbers.
+Schedule::call(fn () => \App\Modules\CRM\Support\MailHealth::alert())
+    ->name('crm-mail-health')->weekdays()->dailyAt('10:30')->timezone('Africa/Nairobi')->onOneServer();
+
 // Bounces that came back as emails: mark dead addresses, send to the next address on file, and read the websites of
 // companies left without one for a working address (Support\LateBounce). Light: at most 25 websites a day.
 Schedule::command('crm:late-bounces --find --limit=25')
