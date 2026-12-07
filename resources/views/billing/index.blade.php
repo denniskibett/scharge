@@ -51,7 +51,8 @@
     @if ($locked)
       <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
         <p class="font-semibold">Your company's scharge access is paused.</p>
-        <p class="mt-1">A scharge bill is past its due date. Everyone in your company is locked out until it is paid; tenants can still pay their rent. Access comes back within a minute of payment being recorded.</p>
+        @php $kept = \App\Support\BillingLock::suspension((int) \App\Support\BillingLock::companyOf(auth()->user()))['keep'] ?? []; @endphp
+        <p class="mt-1">A scharge bill is past its due date. {{ $kept ? 'Until it is paid, only '.collect($kept)->map(fn ($k) => \App\Support\Modules::label($k))->join(', ', ' and ').' stay'.(count($kept) === 1 ? 's' : '').' on; everything else is paused' : 'Everyone in your company is locked out until it is paid' }}; tenants can still pay their rent. Access comes back within a minute of payment being recorded.</p>
       </div>
     @elseif ($status['grace_until'] ?? null)
       <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
