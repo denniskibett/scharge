@@ -27,6 +27,20 @@ class FxRatesCommand extends Command
         }
         $this->line('Platform display currency: '.Currency::platform());
 
-        return $snap['stale'] ? self::FAILURE : self::SUCCESS;
+        if (! $snap['stale']) {
+            return self::SUCCESS;
+        }
+        // A brief Sharet outage is not an error while the last good rates are recent (owner, 8 Dec 2026):
+        // only fail (and reach the error log) once they are older than currency.rates.stale_hours.
+        $age = FxRates::lastGoodAt();
+        $limit = (int) config('currency.rates.stale_hours', 24);
+        if ($age !== null && $age->gt(now()->subHours($limit))) {
+            $this->warn('Last good rates fetched '.$age->diffForHumans().'; still within '.$limit.'h.');
+
+            return self::SUCCESS;
+        }
+        \Illuminate\Support\Facades\Log::warning('fx: Sharet rates older than '.$limit.'h', ['last_good' => $age?->toDateTimeString()]);
+
+        return self::FAILURE;
     }
 }
