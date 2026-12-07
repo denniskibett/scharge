@@ -242,6 +242,15 @@ class Modules
             ];
         }
 
+        // Locked for an unpaid bill with a suspension (BillingLock::suspension): only the kept modules stay on.
+        if ($s = BillingLock::suspension($companyId)) {
+            foreach ($out as $key => $state) {
+                if (! in_array($key, $s['keep'], true)) {
+                    $out[$key] = ['on' => false, 'source' => 'unpaid'] + $state;
+                }
+            }
+        }
+
         return self::$memo[$companyId] = $out;
     }
 

@@ -760,4 +760,24 @@ class BillPaymentsTest extends RentSchemaTestCase
         DB::table('invoice_items')->insert(['invoice_id' => $inv, 'item_type' => 'other', 'description' => 'Garbage collection', 'amount' => 1000]);
         $this->get('/public/invoice/'.$inv.'?t='.\App\Support\InvoiceLink::token($inv))->assertOk()->assertSee('What are you paying for?')->assertSee('Garbage collection');
     }
+
+    public function test_an_unpaid_company_keeps_only_sms_until_it_pays(): void
+    {
+        if (! Schema::hasColumn('companies', 'crm_profile')) {
+            Schema::table('companies', fn (Blueprint $t) => $t->json('crm_profile')->nullable());
+        }
+        DB::table('companies')->where('id', $this->co)->update(['crm_profile' => json_encode(['unpaid_suspension' => ['keep' => ['sms'], 'invoice_id' => $this->invoice]])]);
+        Route::middleware('web')->get('/sms/probe', fn () => 'sms page');
+        $this->fresh();
+        $admin = $this->user($this->co, 'admin');
+        $this->assertTrue(Modules::on($this->co, 'sms'));
+        $this->assertFalse(Modules::on($this->co, 'water'), 'every other service is off while unpaid');
+        $this->actingAs($admin)->get('/sms/probe')->assertOk()->assertSee('sms page');
+        $this->actingAs($admin)->get('/rent/probe')->assertRedirect('/billing');
+
+        DB::table('subscription_invoices')->where('id', $this->invoice)->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->fresh();
+        $this->assertTrue(Modules::on($this->co, 'water'), 'paying brings everything back by itself');
+        $this->actingAs($admin)->get('/rent/probe')->assertOk();
+    }
 }

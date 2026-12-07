@@ -124,6 +124,24 @@ class BillingLock
         self::$memo = [];
     }
 
+    /**
+     * Services kept while a company is locked for an unpaid bill (owner, 7 Dec 2026: Danaff keeps only SMS):
+     * crm_profile.unpaid_suspension = {keep: [module keys], invoice_id, at, note}. Only while the company is locked, so
+     * paying the bill (any way) lifts the lock and every module comes back by itself. Null when not suspended.
+     *
+     * @return array{keep: string[]}|null
+     */
+    public static function suspension(int $companyId): ?array
+    {
+        $profile = json_decode((string) DB::table('companies')->where('id', $companyId)->value('crm_profile'), true) ?: [];
+        $s = $profile['unpaid_suspension'] ?? null;
+        if (! is_array($s) || ! self::enabled() || ! self::status($companyId)['locked']) {
+            return null;
+        }
+
+        return ['keep' => array_values(array_intersect((array) ($s['keep'] ?? []), array_keys(Modules::CATALOGUE)))] + $s;
+    }
+
     /** The lock answer for this request, or null to carry on. */
     public static function deny(Request $request, ?int $apiKeyCompany = null): ?\Symfony\Component\HttpFoundation\Response
     {
@@ -139,6 +157,14 @@ class BillingLock
         $companyId = $apiKeyCompany ?? self::companyOf($request->user());
         if (! $companyId || ! self::status($companyId)['locked']) {
             return null;
+        }
+        // Services kept while locked (unpaid_suspension.keep): their pages stay open.
+        foreach ((array) (self::suspension($companyId)['keep'] ?? []) as $key) {
+            foreach ((array) (Modules::CATALOGUE[$key]['paths'] ?? []) as $open) {
+                if ($path === $open || str_starts_with($path, $open.'/')) {
+                    return null;
+                }
+            }
         }
         $message = 'Your company\'s scharge access is paused until the scharge bill is paid.';
         if ($request->expectsJson() || $request->is('api/*')) {
