@@ -92,7 +92,7 @@ return [
         'minimum' => 1000,
         'free_units' => 5,
         // Volume rates on the area price: [up to this many units, share of the price]. Last band has no limit.
-        'volume' => [[100, 1.0], [500, 0.75], [null, 0.5]],
+        'volume' => [[100, 1.0], [500, 0.85], [1000, 0.75], [null, 0.6]],   // owner 7 Dec 2026: 15% off 101-500, 25% off 501-1,000, 40% off 1,001+
     ],
 
     // Room to negotiate (App\\Modules\\CRM\\Support\\NegotiatedPrice): once a deal is serious, account managers agree a

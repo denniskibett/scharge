@@ -121,8 +121,8 @@
       var maxVac = Math.floor(st.units * 0.6); if (st.vacant > maxVac) st.vacant = maxVac;
       vacEl.max = maxVac; vacEl.value = st.vacant; unitsEl.value = st.units;
       var PK = P.packages && P.packages[st.pkg];
-      // Volume rates on the area price (first 100 full, 101-500 at 75%, above 500 at 50%); vacant units half price.
-      var vol = P.volume || [[100, 1], [500, 0.75], [null, 0.5]], area = 0, inUse = st.units - st.vacant;
+      // Volume rates on the area price (first 100 full, 101-500 at 85%, 501-1,000 at 75%, above 1,000 at 60%); vacant units half price.
+      var vol = P.volume || [[100, 1], [500, 0.85], [1000, 0.75], [null, 0.6]], area = 0, inUse = st.units - st.vacant;
       for (var u = 1; u <= st.units; u++) { var f = 1; for (var v = 0; v < vol.length; v++) { if (vol[v][0] === null || u <= vol[v][0]) { f = vol[v][1]; break; } } area += rate * f * (u <= inUse ? 1 : 0.5); }
       var weighted = inUse + st.vacant * 0.5, extra = weighted * (PK ? PK.per_unit : 0);
       var disc = weighted && rate ? 1 - area / (weighted * rate) : 0;

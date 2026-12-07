@@ -160,6 +160,49 @@ class CalendarInvite
         return implode("\r\n", array_map([self::class, 'fold'], $lines))."\r\n";
     }
 
+    /**
+     * The client's copy of a meeting (owner, 7 Dec 2026): what it is, when, how to join and who from scharge, with no
+     * CRM notes or links. Served from a signed link in our email (Site\MeetingController) so the client can add it.
+     */
+    public static function clientIcs(CrmFollowUp $task): string
+    {
+        $task->loadMissing('assignee', 'company');
+        $start = ($task->due_at ?? now())->copy()->utc();
+        $end = $start->copy()->addMinutes((int) ($task->detail('minutes') ?: (self::MINUTES[$task->type] ?? 30)));
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'scharge';
+        $stamp = fn ($t) => $t->format('Ymd\THis\Z');
+        $am = $task->assignee;
+        $amMail = collect($am?->mailboxes() ?? [])->first(fn ($e) => str_ends_with($e, '@sharet.africa')) ?? $am?->email;
+        $title = $task->detail('client_title') ?: ($task->type === 'call' ? 'Call with scharge' : 'scharge demo').($am ? ' ('.$am->name.')' : '');
+        $where = (string) ($task->detail('location') ?: 'Online video call: the link comes by email before the meeting');
+        $body = array_filter([$task->detail('client_note'), 'How: '.$where, $am ? 'scharge: '.$am->name.' · '.$am->phone.($amMail ? ' · '.$amMail : '') : null,
+            'Need another time? Reply to our email or call us.']);
+        $lines = [
+            'BEGIN:VCALENDAR', 'PRODID:-//scharge//Meetings//EN', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:meeting-'.$task->id.'@'.$host,
+            'SEQUENCE:'.(int) ($task->detail('invite.seq') ?? 0),
+            'DTSTAMP:'.$stamp(now()->utc()),
+            'DTSTART:'.$stamp($start),
+            'DTEND:'.$stamp($end),
+            'SUMMARY:'.self::text($title),
+            'DESCRIPTION:'.self::text(implode("\n", $body)),
+            'LOCATION:'.self::text($where),
+        ];
+        if ($amMail) {
+            $lines[] = 'ORGANIZER;CN='.self::text((string) $am->name).':mailto:'.$amMail;
+        }
+        array_push($lines, 'STATUS:CONFIRMED', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:'.self::text($title), 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+
+        return implode("\r\n", array_map([self::class, 'fold'], $lines))."\r\n";
+    }
+
+    /** Signed link the client clicks to add the meeting to their calendar. */
+    public static function clientLink(CrmFollowUp $task): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('site.meeting.ics', ['followUp' => $task->id]);
+    }
+
     /** "Demo: Grey Oak Ltd" / "Call: Grey Oak Ltd". */
     public static function summary(CrmFollowUp $task): string
     {

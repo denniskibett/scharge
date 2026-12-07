@@ -101,7 +101,7 @@ class UnitPricing
         // Volume rates on the area price: units counted in use first, then vacant (config packages.price_list.volume).
         $off = self::volumeOff($inUse, $vacant, $price, $vacantRate);
         if ($off > 0) {
-            $lines[] = ['month' => 'Volume rate (25% off units 101-500, 50% off above 500)', 'units' => 0, 'rate' => 0, 'amount' => -$off];
+            $lines[] = ['month' => 'Volume rate (15% off units 101-500, 25% off 501-1,000, 40% off above 1,000)', 'units' => 0, 'rate' => 0, 'amount' => -$off];
         }
 
         // How the client pays (Packages): the bundle or Kila Kitu per unit, and single modules (minimum per business).

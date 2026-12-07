@@ -117,10 +117,13 @@ class PackagesTest extends RentSchemaTestCase
 
     public function test_volume_rates_free_small_accounts_and_a_minimum_per_account(): void
     {
-        // 200 units at KES 150: 100 full + 100 at 75% = 26,250 instead of 30,000
-        $this->assertSame(3750.0, UnitPricing::volumeOff(200, 0, 150, 75));
-        // 600 units at KES 40: 100 full, 400 at 75%, 100 at 50% = 4,000 + 12,000 + 2,000 = 18,000 (off 6,000 of 24,000)
-        $this->assertSame(6000.0, UnitPricing::volumeOff(600, 0, 40, 20));
+        // Owner 7 Dec 2026: 15% off units 101-500, 25% off 501-1,000, 40% off above 1,000.
+        // 200 units at KES 150: 100 at 15% off = 2,250 off
+        $this->assertSame(2250.0, UnitPricing::volumeOff(200, 0, 150, 75));
+        // 600 units at KES 40: 400 at 15% off (2,400) + 100 at 25% off (1,000) = 3,400 off
+        $this->assertSame(3400.0, UnitPricing::volumeOff(600, 0, 40, 20));
+        // 1,200 units at KES 40: 2,400 + 500 at 25% off (5,000) + 200 at 40% off (3,200) = 10,600 off
+        $this->assertSame(10600.0, UnitPricing::volumeOff(1200, 0, 40, 20));
         $this->assertSame(0.0, UnitPricing::volumeOff(100, 0, 150, 75), 'no discount up to 100 units');
 
         $two = UnitPricing::month($this->co, 100);   // 2 units: free
