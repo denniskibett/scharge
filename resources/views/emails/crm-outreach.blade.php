@@ -32,7 +32,7 @@
         <td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#DC2626;color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:.04em;">{{ $book['label'] ?? 'scharge' }}</span></td>
       </tr></table>
       <h1 style="margin:22px 0 0;font-family:{!! $display !!};font-size:21px;line-height:1.35;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">{{ $subjectLine }}</h1>
-      <div style="margin-top:8px;font-size:14px;color:#CDBFC2;">From {{ $manager->name }}, account manager at scharge</div>
+      <div style="margin-top:8px;font-size:14px;color:#CDBFC2;">From {{ $fromLine ?? $manager->name.', account manager at scharge' }}</div>
     </td></tr>
 
     <tr><td style="padding:30px 32px 32px;font-family:{!! $sans !!};color:#1A1214;">
@@ -51,17 +51,23 @@
         </table>
       @endif
 
+      @unless (! empty($client))
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr>
         <td style="border-radius:12px;background:#DC2626;">
           <a href="{{ $demoHref }}" style="display:inline-block;padding:14px 26px;font-family:{!! $sans !!};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;">Book your demo</a>
         </td>
         <td style="padding-left:16px;font-family:{!! $sans !!};font-size:13px;color:#5C4A4E;">2 minutes: your properties<br>and a time that suits you</td>
       </tr></table>
+      @endunless
     </td></tr>
 
     <tr><td style="background:#1A1214;padding:22px 32px;font-family:{!! $sans !!};font-size:12px;line-height:1.55;color:#CDBFC2;">
       <strong style="color:#FFFFFF;">scharge</strong> · Sharet Africa · Nairobi, Kenya<br>
+      @if (! empty($client))
+      You're receiving this because {{ $companyName }} has a scharge account. Questions? Just reply to this email.<br>
+      @else
       You're receiving this because this address is published as the business contact for {{ $companyName }}. {{ $optOut }}<br>
+      @endif
       @if (! empty($unsubscribeUrl))
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;"><tr>
         <td style="padding-right:12px;font-family:{!! $sans !!};font-size:13px;color:#FFFFFF;">Don't want these emails?</td>
