@@ -42,6 +42,8 @@
         </p>
     </div>
 
+    @include('crm.partials.win-rate-windows')
+
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
             @include('partials.table.tabs', ['tabs' => collect(['' => 'All emails'] + T::LABELS)->map(fn ($l, $k) => ['label' => $l, 'url' => route('crm.campaigns.index', array_filter(['status' => $k])), 'active' => (string) $filter === (string) $k, 'count' => (string) $filter === (string) $k ? $list->count() : null])->values()->all()])
