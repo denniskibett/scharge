@@ -114,7 +114,7 @@ class OutreachService
         if ($cc) {
             $mailer->cc($cc);
         }
-        $sent = $mailer->send(new CrmOutreachEmail($subject, $html, $manager, $company, $track, array_values(array_filter($thread))));
+        $sent = $mailer->send(new CrmOutreachEmail($subject, $html, $manager, $company, $track, array_values(array_filter($thread)), $details['from_label'] ?? null));
 
         $row = $company->followUps()->create([
             'assigned_to' => $manager->id, 'type' => 'email', 'status' => 'done', 'done_at' => now(),

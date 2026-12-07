@@ -184,4 +184,19 @@ class CrmUnsubscribeTest extends RentSchemaTestCase
         $this->assertStringContainsString('Team copy: sent to prospect@example.test', $html);
         $this->assertArrayNotHasKey('List-Unsubscribe', $copy->headers()->text);
     }
+
+    public function test_an_existing_client_gets_the_client_version_without_sales_parts(): void
+    {
+        $company = $this->prospect($this->emailed());
+        $company->forceFill(['lifecycle' => 'customer'])->saveQuietly();
+        $mail = (new \App\Modules\CRM\Mail\CrmOutreachEmail('Invoice overdue', '<p>Please pay.</p>', User::find(5), $company->fresh(), null, [], 'scharge accounts'))->to('info@plainhomes.test');
+        $html = $mail->render();
+        $this->assertStringContainsString('From scharge accounts', $html);
+        $this->assertStringContainsString('has a scharge account', $html);
+        $this->assertStringNotContainsString('Unsubscribe', $html);
+        $this->assertStringNotContainsString('published as the business contact', $html);
+        $this->assertStringNotContainsString('2 minutes: your properties', $html, 'no demo button for a client');
+        $this->assertArrayNotHasKey('List-Unsubscribe', $mail->headers()->text);
+        $this->assertSame('scharge accounts', $mail->envelope()->from->name);
+    }
 }
