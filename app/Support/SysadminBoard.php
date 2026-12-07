@@ -22,12 +22,19 @@ class SysadminBoard
     {
         $monthStart = now('Africa/Nairobi')->startOfMonth()->utc();
         $month = now('Africa/Nairobi')->format('Y-m');
-        $clients = Company::withoutGlobalScope('customers')->where('lifecycle', '!=', 'prospect')->orderBy('name')->get(['id', 'name', 'crm_stage', 'owner_id']);
+        $clients = Company::withoutGlobalScope('customers')->where('lifecycle', '!=', 'prospect')->orderBy('name')->get(['id', 'name', 'crm_stage', 'owner_id', 'crm_profile']);
         $rows = [];
+        $prepared = [];
         foreach ($clients as $c) {
             $propertyIds = DB::table('properties')->where('company_id', $c->id)->pluck('id');
             $units = DB::table('units')->where(fn ($q) => $q->whereIn('property_id', $propertyIds)->when(Schema::hasColumn('units', 'company_id'), fn ($w) => $w->orWhere('company_id', $c->id)));
             $unitCount = (clone $units)->count();
+            // Accounts set up ahead from the map (TentativeAccount) are not clients until they add units: counted apart.
+            if ($unitCount === 0 && $c->profile('tentative_account')) {
+                $prepared[] = ['id' => $c->id, 'name' => $c->name, 'properties' => $propertyIds->count()];
+
+                continue;
+            }
             $occupied = (clone $units)->where('status', 'occupied')->count();
             $invoices = DB::table('invoices')->where('company_id', $c->id);
             $collected = (float) DB::table('payments')->join('invoices', 'invoices.id', '=', 'payments.invoice_id')->where('invoices.company_id', $c->id)
@@ -51,7 +58,8 @@ class SysadminBoard
         $sum = fn ($k) => array_sum(array_column($rows, $k));
 
         return [
-            'totals' => ['clients' => count($rows), 'properties' => $sum('properties'), 'units' => $sum('units'), 'occupied' => $sum('occupied'), 'vacant' => $sum('vacant'),
+            'prepared' => $prepared,
+            'totals' => ['clients' => count($rows), 'prepared' => count($prepared), 'properties' => $sum('properties'), 'units' => $sum('units'), 'occupied' => $sum('occupied'), 'vacant' => $sum('vacant'),
                 'occupancy' => $sum('units') ? (int) round($sum('occupied') / $sum('units') * 100) : 0, 'collected_month' => $sum('collected_month'),
                 'arrears' => $sum('arrears'), 'repairs_open' => $sum('repairs_open'), 'scharge_due' => $sum('scharge_due')],
             'clients' => $rows,

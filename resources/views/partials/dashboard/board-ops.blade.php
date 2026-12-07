@@ -8,7 +8,7 @@
 @endphp
 <div class="space-y-6">
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {!! $tile('Clients', $t['clients'], $t['properties'].' properties') !!}
+        {!! $tile('Clients', $t['clients'], $t['properties'].' properties'.(! empty($t['prepared']) ? ' · '.$t['prepared'].' accounts ready, not live' : '')) !!}
         {!! $tile('Units', number_format($t['units']), $t['occupancy'].'% let') !!}
         {!! $tile('Vacant', number_format($t['vacant'])) !!}
         {!! $tile('Collected this month', $kes($t['collected_month'])) !!}
@@ -24,6 +24,14 @@
                 <li><a href="{{ $a['url'] }}" class="hover:underline {{ ['bad' => 'text-red-600', 'warn' => 'text-orange-600', 'info' => 'text-gray-600 dark:text-gray-300'][$a['level']] ?? '' }}">• {{ $a['text'] }}</a></li>
             @endforeach
         </ul>
+    </section>
+    @endif
+
+    @if (! empty($ops['prepared']))
+    <section class="{{ $card }}">
+        <h2 class="{{ $h }}">Accounts set up ahead (not clients yet)</h2>
+        <p class="mt-1 text-xs text-gray-500">Prepared from the map so they only add units. They count as clients once they add their first unit.</p>
+        <p class="mt-2 text-sm">@foreach ($ops['prepared'] as $p)<a href="{{ route('crm.companies.show', $p['id']) }}" class="mr-3 inline-block hover:text-brand-500">{{ $p['name'] }} <span class="text-xs text-gray-500">({{ $p['properties'] }} properties)</span></a>@endforeach</p>
     </section>
     @endif
 
