@@ -40,7 +40,7 @@ class MoneySettingsController extends Controller
             'limits' => ['required', 'array'], 'limits.*' => ['nullable', 'numeric', 'between:0,100'], 'minimum' => ['required', 'numeric', 'min:0'],
             'sweep_every_hours' => ['required', 'integer', 'between:1,12'], 'hours' => ['required', 'array'], 'hours.*.from' => ['nullable', 'integer', 'between:0,23'], 'hours.*.to' => ['nullable', 'integer', 'between:0,23'],
             'rails_for_all' => ['nullable', 'boolean'], 'charges_enabled' => ['nullable', 'boolean'], 'markup_percent' => ['required', 'numeric', 'between:0,500'],
-            'sharet_business_share' => ['required', 'numeric', 'between:0,100'], 'processing_enabled' => ['nullable', 'boolean'], 'processing_percent' => ['nullable', 'numeric', 'between:0,10'], 'default_pricing' => ['nullable', 'in:collection,subscription'], 'add_transaction_charge' => ['nullable', 'boolean'], 'deduct_subscription' => ['nullable', 'boolean'], 'notify' => ['nullable', 'boolean'],
+            'sharet_business_share' => ['required', 'numeric', 'between:0,100'], 'processing_enabled' => ['nullable', 'boolean'], 'processing_percent' => ['nullable', 'numeric', 'between:0,10'], 'default_pricing' => ['nullable', 'in:collection,subscription'], 'add_transaction_charge' => ['nullable', 'boolean'], 'sms_included' => ['nullable', 'integer', 'between:0,100'], 'sms_price' => ['nullable', 'numeric', 'between:0,50'], 'ai_seat_price' => ['nullable', 'numeric', 'between:0,100000'], 'deduct_subscription' => ['nullable', 'boolean'], 'notify' => ['nullable', 'boolean'],
         ]);
         $terms = array_values(array_unique(array_map('intval', $d['terms'])));
         sort($terms);
@@ -70,6 +70,8 @@ class MoneySettingsController extends Controller
             'settlement.processing.enabled' => $request->boolean('processing_enabled'), 'settlement.processing.percent' => (float) ($d['processing_percent'] ?? config('settlement.processing.percent')),
             'settlement.processing.default_pricing' => $d['default_pricing'] ?? config('settlement.processing.default_pricing'),
             'settlement.processing.add_transaction_charge' => $request->boolean('add_transaction_charge'),
+            'packages.sms.included_per_unit' => (int) ($d['sms_included'] ?? config('packages.sms.included_per_unit')), 'packages.sms.extra_price' => (float) ($d['sms_price'] ?? config('packages.sms.extra_price')),
+            'packages.ai_seat.price' => (float) ($d['ai_seat_price'] ?? config('packages.ai_seat.price')),
         ], $request->user()->id);
 
         return back()->with('success', 'Money settings saved. They apply from now on.');

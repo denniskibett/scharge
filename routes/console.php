@@ -178,6 +178,10 @@ Schedule::command('crm:follow-up --send --after=4 --limit=15 --per-minute=6 --da
     ->onOneServer()
     ->appendOutputTo(storage_path('logs/crm-campaigns.log'));
 
+// Monthly extras (App\Support\MonthlyExtras): on the 1st, last month's SMS above 5 per unit and AI assistant users, as one
+// bill per client that comes off their settlements (or is paid on Billing).
+Schedule::command('billing:monthly-extras')->monthlyOn(1, '06:00')->timezone('Africa/Nairobi')->withoutOverlapping()->onOneServer();
+
 // Why no CRM emails went out (Support\MailHealth): on weekdays at 10:30, if nothing was sent today, the reports address
 // and sysadmins get one email with the reason (nobody left to email, bounce brake, mail errors) and the numbers.
 Schedule::call(fn () => \App\Modules\CRM\Support\MailHealth::alert())

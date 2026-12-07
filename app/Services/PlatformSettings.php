@@ -19,6 +19,7 @@ class PlatformSettings
         'settlement.sweep_every_hours', 'settlement.hours', 'settlement.rails_for_all', 'settlement.charges.enabled',
         'settlement.charges.markup_percent', 'settlement.charges.sharet_business_share', 'settlement.deduct_subscription', 'settlement.notify',
         'settlement.processing.enabled', 'settlement.processing.percent', 'settlement.processing.default_pricing', 'settlement.processing.add_transaction_charge',
+        'packages.sms.included_per_unit', 'packages.sms.extra_price', 'packages.ai_seat.price',
     ];
 
     /** Saved overrides (dot keys => value). */

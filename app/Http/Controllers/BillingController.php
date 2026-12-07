@@ -16,6 +16,23 @@ use Illuminate\Support\Facades\DB;
  */
 class BillingController extends Controller
 {
+    /** Who in the company has an AI seat (billed per user per month with the extras, MonthlyExtras). */
+    public function aiSeats(\Illuminate\Http\Request $request)
+    {
+        $user = auth()->user();
+        abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can choose AI users.');
+        $companyId = (int) Modules::companyOf($user);
+        abort_unless($companyId, 403);
+        $staff = \Illuminate\Support\Facades\DB::table('users')->where('company_id', $companyId)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $seats = array_values(array_intersect(array_map('intval', (array) $request->input('seats', [])), $staff));
+        $company = \App\Models\Company::withoutGlobalScopes()->find($companyId);
+        $profile = $company->crm_profile ?? [];
+        $profile['ai_seats'] = $seats;
+        $company->forceFill(['crm_profile' => $profile])->saveQuietly();
+
+        return back()->with('success', count($seats).' AI user'.(count($seats) === 1 ? '' : 's').' saved: KES '.number_format(count($seats) * \App\Support\MonthlyExtras::seatPrice()).' a month, taken from your settlements or billed on the 1st.');
+    }
+
     /** The landlord asks for a rent advance (RentAdvance): saved for scharge staff to decide. */
     public function requestAdvance(\Illuminate\Http\Request $request)
     {

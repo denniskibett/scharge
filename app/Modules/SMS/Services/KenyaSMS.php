@@ -16,6 +16,9 @@ class KenyaSMS
 
     /** The company these messages are sent for (its sender ID and WhatsApp number); null = scharge itself. */
     protected ?int $companyId = null;
+
+    /** The company this SMS is sent for (billing: 5 per unit per month included, MonthlyExtras). */
+    protected ?int $billCompanyId = null;
     protected $sandbox;
     protected $baseUrl;
     protected $defaultType;
@@ -45,6 +48,7 @@ class KenyaSMS
     {
         $copy = clone $this;
         $copy->useSender(\App\Services\Integrations::smsSender($companyId));
+        $copy->billCompanyId = $companyId;
 
         return $copy;
     }
@@ -1057,18 +1061,18 @@ class KenyaSMS
     protected function logSms($phone, $message, $type, $campaignId, $status, $error = null, $messageId = null, $cost = null)
     {
         try {
-            SmsLog::create([
+            // Only columns sms_logs has (database/schema); the company goes in meta for the monthly SMS allowance.
+            SmsLog::create(array_intersect_key([
                 'recipient_phone' => $phone,
                 'message' => $message,
-                'message_type' => $type,
                 'status' => $status,
-                'error_message' => $error,
                 'campaign_id' => $campaignId,
                 'provider_message_id' => $messageId,
-                'cost' => $cost,
+                'failure_reason' => $error,
+                'meta' => array_filter(['company_id' => $this->billCompanyId ?? $this->companyId, 'type' => $type, 'cost' => $cost], fn ($v) => $v !== null),
                 'created_at' => now(),
-                'updated_at' => now()
-            ]);
+                'updated_at' => now(),
+            ], array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('sms_logs'))));
         } catch (\Exception $e) {
             Log::error('Failed to log SMS: ' . $e->getMessage());
         }

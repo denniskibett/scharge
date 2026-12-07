@@ -58,7 +58,7 @@ class PackagesTest extends RentSchemaTestCase
         $this->assertTrue($small['addons_minimum']);
         $this->assertSame(6000.0, Packages::fee('build', 'essentials', ['gate'], 400, 0)['addons'], '400 units x KES 15 is over it');
         $ai = Packages::fee('build', 'essentials', ['assistant'], 10, 0);
-        $this->assertSame([0.0, 500.0, true], [$ai['addons'], $ai['ai'], $ai['ai_minimum']], 'AI on its own: KES 500 minimum, not 2,000');
+        $this->assertSame([0.0, 0.0], [$ai['addons'], $ai['ai']], 'AI is no longer priced per unit: it is KES 2,000 per user (MonthlyExtras)');
         $this->assertSame(0.0, Packages::fee('build', 'complete', ['assistant'], 10, 0)['ai'], 'AI is in Kamili: no charge');
     }
 
