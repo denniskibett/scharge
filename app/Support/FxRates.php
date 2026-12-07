@@ -172,6 +172,15 @@ class FxRates
         return is_array($data) && isset($data['base'], $data['rates']) && $data['base'] === Currency::book() ? $data : null;
     }
 
+    /** When the last good rates were saved (the stored file's time), or null if none. */
+    public static function lastGoodAt(): ?\Illuminate\Support\Carbon
+    {
+        $path = (string) config('currency.rates.store');
+        $t = $path !== '' && is_file($path) ? @filemtime($path) : false;
+
+        return $t ? \Illuminate\Support\Carbon::createFromTimestamp($t) : null;
+    }
+
     protected static function store(array $snapshot): void
     {
         $path = (string) config('currency.rates.store');

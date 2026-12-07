@@ -34,6 +34,7 @@ return [
         'cache_minutes' => (int) env('FX_CACHE_MINUTES', 360),
         // After a failed fetch, wait this long before asking Sharet again (the last known rate is used meanwhile)
         'retry_minutes' => 15,
+        'stale_hours' => 24,   // fx:rates fails only when the last good rates are older than this
         'timeout' => 5,
         // The last rates Sharet gave us, kept on disk so a cache clear or an outage never loses them
         'store' => storage_path('app/fx-rates.json'),
