@@ -23,7 +23,9 @@ class BillingController extends Controller
         abort_unless($user->hasAnyRole(BillingLock::PAYERS), 403, 'Only your company admin or accountant can choose AI users.');
         $companyId = (int) Modules::companyOf($user);
         abort_unless($companyId, 403);
-        $staff = \Illuminate\Support\Facades\DB::table('users')->where('company_id', $companyId)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $staff = \Illuminate\Support\Facades\DB::table('users')->where('company_id', $companyId)
+            ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')->whereIn('roles.name', ['tenant', 'guest'])->select('model_has_roles.model_id'))
+            ->pluck('id')->map(fn ($i) => (int) $i)->all();
         $seats = array_values(array_intersect(array_map('intval', (array) $request->input('seats', [])), $staff));
         $company = \App\Models\Company::withoutGlobalScopes()->find($companyId);
         $profile = $company->crm_profile ?? [];

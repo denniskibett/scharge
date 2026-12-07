@@ -189,6 +189,8 @@ document.addEventListener('alpine:init', () => {
     lockedMenu: @js(\App\Support\Modules::lockedMenu(auth()->user())),
     // An unpaid scharge bill locks the company (App\Support\BillingLock): only Billing and Profile stay in the menu.
     billingLocked: @js(\App\Support\BillingLock::lockedFor(auth()->user())),
+    // Services kept while locked (BillingLock::suspension), e.g. SMS: their menu items stay.
+    keptMenu: @js(collect((\App\Support\BillingLock::suspension((int) \App\Support\BillingLock::companyOf(auth()->user())) ?? [])['keep'] ?? [])->flatMap(fn ($k) => \App\Support\Modules::CATALOGUE[$k]['menu'] ?? [])->values()->all()),
     // What is waiting for this person, per menu page (App\Support\SidebarBadges, role-specific). Refreshed after each page change.
     badges: @js(\App\Support\SidebarBadges::for(auth()->user())),
     
@@ -452,7 +454,7 @@ document.addEventListener('alpine:init', () => {
 
     // Helper method to get user permissions with error handling
     getUserPermissions() {
-      if (this.billingLocked) return ['billing', 'profile'];
+      if (this.billingLocked) return ['billing', 'profile', ...this.roleMenu().filter(k => this.keptMenu.includes(k))];
       const keys = this.roleMenu();
       return this.lockedMenu.length ? keys.filter(k => !this.lockedMenu.includes(k)) : keys;
     },

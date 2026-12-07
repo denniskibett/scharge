@@ -3,7 +3,9 @@
   $cid = (int) \App\Support\Modules::companyOf(auth()->user());
   $now = \App\Support\MonthlyExtras::forMonth($cid, now('Africa/Nairobi'));
   $seats = \App\Support\MonthlyExtras::aiSeats($cid);
-  $people = \Illuminate\Support\Facades\DB::table('users')->where('company_id', $cid)->orderBy('name')->get(['id', 'name', 'email']);
+  $people = \Illuminate\Support\Facades\DB::table('users')->where('company_id', $cid)
+      ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')->whereIn('roles.name', ['tenant', 'guest'])->select('model_has_roles.model_id'))
+      ->orderBy('name')->get(['id', 'name', 'email']);   // staff only: tenants never get AI seats
 @endphp
 <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
   <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">SMS and AI assistant</h3>
