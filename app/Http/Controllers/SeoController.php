@@ -99,7 +99,7 @@ class SeoController extends Controller
             '- Apartments: four area bands, KES 100 (prime: Westlands, Kilimani, Kileleshwa, Lavington, Karen, Nyali), 80 (mid-market: South B, South C, Lang\'ata, Syokimau, Ruaka, Kasarani), 60 (value: Ruiru, Juja, Thika, Embakasi, Kahawa), 40 (affordable: Kitengela, Rongai, Umoja, Kayole, Githurai) per unit a month.',
             '- Short stays / Airbnb: KES 1,000 / 700 / 550 / 400 per listing a month by the same area bands; no commission on bookings.',
             '- Offices and warehouses: priced like apartments by area (KES 40 to 100 per suite or bay a month). Hotels from KES 250 per room a month, charged by occupancy (2 booked nights = 1 day; a full month = the room rate, empty rooms free), with modules chosen per hotel; short stays from KES 400 per listing.',
-            '- Free up to 5 units, then a KES 1,000 minimum per account; units 101-500 are 25% off and above 500 half price; vacant units half price; free import of tenant lists from Excel.',
+            '- Free up to 5 units, then a KES 1,000 minimum per account; units 101-500 are 15% off, 501-1,000 25% off, above 1,000 40% off; vacant units half price; free import of tenant lists from Excel.',
             '- Data handled under Kenya\'s Data Protection Act, 2019.',
             '',
             '## Pages',

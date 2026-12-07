@@ -18,7 +18,7 @@ function packageBuilder(b) {
     weighted(full) { return this.used(full) + this.vac(full) * (100 - this.vacantRate) / 100; },
     // Area price with volume rates (in use first, then vacant at half price).
     areaFee(full) {
-      const used = this.used(full), all = used + this.vac(full), vol = this.priceList.volume || [[100, 1], [500, 0.75], [null, 0.5]];
+      const used = this.used(full), all = used + this.vac(full), vol = this.priceList.volume || [[100, 1], [500, 0.85], [1000, 0.75], [null, 0.6]];
       let sum = 0;
       for (let u = 1; u <= all; u++) { let f = 1; for (const [upTo, share] of vol) { if (upTo === null || u <= upTo) { f = share; break; } } sum += this.basePrice() * f * (u <= used ? 1 : (100 - this.vacantRate) / 100); }
       return sum;
@@ -68,7 +68,7 @@ function packageBuilder(b) {
       const b = this.best(), per = this.addonPerUnit(b.key, b.addons.filter(m => m !== 'assistant'));
       const notes = [];
       if (this.mode === 'build' && per > 0 && this.weighted() * per < this.addonMinimum) notes.push('Single modules have a minimum of KES ' + this.fmt(this.addonMinimum) + ' a month per business.');
-      if (n > 100) notes.push('Volume rates applied: 25% off units 101 to 500, 50% off above 500.');
+      if (n > 100) notes.push('Volume rates applied: 15% off units 101 to 500, 25% off 501 to 1,000, 40% off above 1,000.');
       return notes.join(' ');
     },
     aiLine() {

@@ -10,7 +10,7 @@
 @section('content')
 @php
 $faqs = [
-    ['How is my price worked out?', 'Property type, the area band your property is in, and the number of units. One flat price per unit per month by area, from KES 40 in places like Kitengela to KES 100 in Westlands or Kilimani, the same whatever rent you charge. Up to 5 units is free; units 101 to 500 are 25% off and above 500 half price.'],
+    ['How is my price worked out?', 'Property type, the area band your property is in, and the number of units. One flat price per unit per month by area, from KES 40 in places like Kitengela to KES 100 in Westlands or Kilimani, the same whatever rent you charge. Up to 5 units is free; units 101 to 500 are 15% off, 501 to 1,000 are 25% off and above 1,000 are 40% off.'],
     ['Do I pay for empty units?', 'Vacant or unlisted units are billed at half price, so listings, deposits and history stay live.'],
     ['I have apartments and an Airbnb. One account?', 'Yes. Each property is priced by its own type and area, on one bill and one dashboard.'],
     ['Do you work outside Kenya?', 'We are live in Kenya today, with Uganda, Tanzania and Rwanda next. If you manage property elsewhere in Africa, <a href="#africa">join the waitlist</a> and we will set you up first when we launch in your country. Properties in different countries can sit on one account.'],
@@ -171,7 +171,7 @@ $faqs = [
 @foreach (config('packages.price_list.types') as $t)<tr><th scope="row">{{ $t['name'] }}<br><span class="small muted">per {{ $t['unit'] }}</span></th>@foreach (array_reverse($t['rates']) as $r)<td class="num">{{ number_format($r + config('packages.all_in.per_unit')) }}</td>@endforeach</tr>@endforeach
 </tbody></table><p class="small muted" style="margin-top:6px">{{ config('packages.all_in.blurb') }} Single modules on top of a bundle are KES per unit with a minimum of KES {{ number_format(config('packages.addon_minimum')) }} a month per business. Pay monthly by M-Pesa, or yearly and get 2 months free.</p></div>
 <div class="card"><h3>Included on every plan</h3><p>M-Pesa and bank collection, automatic reminders, receipts, repairs, owner statements, Excel export. Tenants, guests and field staff never pay.</p></div>
-<div class="card"><h3>Volume and developers</h3><p>Free up to 5 units. Above that, a minimum of KES 1,000 a month per account, not per property. Units 101 to 500 are 25% off and every unit above 500 is half price. Developers get 3 months free on each new block handed over through scharge.</p></div>
+<div class="card"><h3>Volume and developers</h3><p>Free up to 5 units. Above that, a minimum of KES 1,000 a month per account, not per property. Units 101 to 500 are 15% off, 501 to 1,000 are 25% off and every unit above 1,000 is 40% off. Developers get 3 months free on each new block handed over through scharge.</p></div>
 </div></div>
 <p class="small muted">Prices are for Kenya, in KES; each new country gets local pricing in its own currency. Area bands are examples; our team confirms your band at sign-up. Launch offer: your first collection unlocks 2 extra months free.</p>
 </div></section>

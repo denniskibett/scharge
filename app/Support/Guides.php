@@ -10,7 +10,7 @@ namespace App\Support;
  * Keep facts true to the product and pricing (resources/views/welcome.blade.php #pricing-data):
  * apartments KES 40 to 100 per unit a month in four area bands (40 / 60 / 80 / 100),
  * short stays KES 1,500 / 1,000 / 700 / 400 per listing, offices and warehouses priced like apartments,
- * free up to 5 units, then a KES 1,000 minimum per account; 25% off units 101-500, 50% off above 500; vacant units half price.
+ * free up to 5 units, then a KES 1,000 minimum per account; 15% off units 101-500, 25% off 501-1,000, 40% off above 1,000; vacant units half price.
  */
 class Guides
 {
@@ -42,7 +42,7 @@ class Guides
 <tr><td>Value</td><td>Ruiru, Juja, Thika, Embakasi, Kahawa</td><td>KES 60</td></tr>
 <tr><td>Affordable</td><td>Kitengela, Rongai, Umoja, Kayole, Githurai</td><td>KES 40</td></tr>
 </tbody></table>
-<p>Free up to 5 units, then a minimum of KES 1,000 a month per account. Units 101 to 500 are 25% off and every unit above 500 is half price. Vacant units are billed at half price. Moving your tenant list from Excel or another system is free.</p>'],
+<p>Free up to 5 units, then a minimum of KES 1,000 a month per account. Units 101 to 500 are 15% off, 501 to 1,000 are 25% off and every unit above 1,000 is 40% off. Vacant units are billed at half price. Moving your tenant list from Excel or another system is free.</p>'],
                     ['Who it suits', '<p>Individual landlords with one block, family-owned estates, property management agencies with hundreds of units, developers handing over new apartments, and Airbnb hosts who also have long lets. Residential apartments in Kileleshwa, Kilimani, Lavington, Lang’ata, Upper Hill, Westlands, Ruaka and Ruiru are our core market; short stays, offices and warehouses run on the same account.</p>'],
                 ],
                 'faqs' => [
