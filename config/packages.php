@@ -31,7 +31,7 @@ return [
         ],
         'complete' => [
             'label' => 'Kamili', 'en' => 'Complete', 'per_unit' => 50,
-            'blurb' => 'The whole estate: gate passes and the guard\'s visitor log, your accounting and bank statements synced, and the AI assistant for reports and questions, on top of Kukua.',
+            'blurb' => 'The whole estate: gate passes and the guard\'s visitor log, and your accounting and bank statements synced, on top of Kukua. (The AI assistant is per user.)',
             'modules' => ['rent_automation', 'reports', 'water', 'sms', 'mobile_app', 'listings', 'maintenance', 'expenses', 'agents', 'bookings', 'gate', 'integrations', 'assistant'],
         ],
         'white_label' => [
@@ -51,7 +51,7 @@ return [
         'integrations' => 10,
         'website' => 25,
         'api_keys' => 25,
-        'assistant' => 10,
+        'assistant' => 0,   // AI is billed per user now (ai_seat), not per unit
     ],
 
     // Kila Kitu: everything in scharge, the client's own area price + KES 60 per unit. Cheaper than Jina Lako (+90) or
@@ -65,7 +65,7 @@ return [
     // Single modules (add-ons, AI included) cost KES per unit with a minimum per business per month; AI is shown per user.
     'addon_minimum' => 2000,
     // The AI assistant as a single module (on Msingi or Kukua): KES per unit with its own, lower minimum; shown per unit.
-    'ai_minimum' => 500,
+    'ai_minimum' => 0,
 
     // What each kind of client is offered first (companies.kind; hotels and commercial come from their CRM class).
     'recommended' => [
@@ -109,4 +109,9 @@ return [
         'nights_per_day' => 2,
         'days_per_month' => 15,
     ],
+
+    // Monthly extras (App\Support\MonthlyExtras, owner 7 Dec 2026), billed on the 1st and taken from settlements:
+    // SMS above 5 per unit per month at extra_price each; the AI assistant per user with a seat. Set on System › Money.
+    'sms' => ['included_per_unit' => 5, 'extra_price' => (float) env('SMS_EXTRA_PRICE', 1)],
+    'ai_seat' => ['enabled' => (bool) env('AI_SEAT_BILLING', true), 'price' => (float) env('AI_SEAT_PRICE', 2000)],
 ];

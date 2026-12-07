@@ -127,7 +127,7 @@
           {{ collect(['Rent collected, not yet paid out '.$money($wallet['gross']),
             $wallet['fee'] > 0 ? (\App\Services\Settlement::chargesEnabled() ? 'transaction charges '.$money($wallet['fee']) : 'scharge fee ('.rtrim(rtrim(number_format($wallet['fee_percent'], 2), '0'), '.').'%) '.$money($wallet['fee'])) : null,
             $wallet['debits'] > 0 ? 'bills paid from wallet '.$money($wallet['debits']) : null])->filter()->implode(' · ') }}.
-          Any unpaid scharge bill comes off first{{ \App\Services\Settlement::chargesEnabled() ? ', then a transaction charge on each settlement (what Sharet charges to send it, plus 50%; half if you are settled to your Sharet business account)' : '' }}; what is left is settled every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00 (Sunday collections go out on Monday), to the M-Pesa number, paybill, till or bank set in Integrations › Rent collection & payouts.
+          Any unpaid scharge bill comes off first{{ \App\Services\Settlement::chargesEnabled() ? ', then a small transaction charge on each settlement' : '' }}; what is left is settled every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00 (Sunday collections go out on Monday), to the M-Pesa number, paybill, till or bank set in Integrations › Rent collection & payouts.
         </p>
         @if ($wallet['gross'] > 0)
           <form method="POST" action="{{ route('billing.settle-now') }}" class="mt-3" onsubmit="this.querySelector('button').disabled = true">
@@ -157,6 +157,10 @@
 
     @if (! empty($advance))
       @include('billing.rent-advance')
+    @endif
+
+    @if (! empty($builder))
+      @include('billing.extras')
     @endif
 
     @if (! empty($builder) && \App\Services\SettlementRoutes::installed())

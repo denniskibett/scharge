@@ -22,6 +22,7 @@ class AssistantTest extends RentSchemaTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['packages.ai_seat.enabled' => false]);   // these tests cover the assistant itself; seats are tested in MonthlyExtrasTest
         Schema::dropIfExists('ai_drafts');
         Schema::create('ai_drafts', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('company_id')->nullable(), $t->string('kind'), $t->string('status')->default('draft'),
             $t->string('channel')->default('email'), $t->string('source_ref')->unique(), $t->string('to_name')->nullable(), $t->string('to_address')->nullable(), $t->string('subject')->nullable(),

@@ -23,6 +23,7 @@ class UnitPricingTest extends RentSchemaTestCase
             Schema::table('units', fn (Blueprint $t) => $t->string('status')->nullable());
         }
         config(['billing.vacant_discounts' => [6 => 25, 12 => 50]]);
+        config(['packages.price_list.free_units' => 0, 'packages.price_list.minimum' => 0]);   // five test units: look at the unit lines alone
         $this->co = $this->company('Kilimani Heights', [[], [], [], [], []], automation: false)['company'];
         $ids = DB::table('units')->orderBy('id')->pluck('id');
         DB::table('units')->whereIn('id', $ids->take(3))->update(['status' => 'occupied']);

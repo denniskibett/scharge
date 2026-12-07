@@ -109,6 +109,15 @@
         </section>
 
         <section class="{{ $card }} space-y-4">
+            <h2 class="{{ $h }}">SMS and AI (billed on the 1st, taken from settlements)</h2>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div><label class="{{ $lbl }}">SMS included per unit per month</label><input name="sms_included" type="number" min="0" max="100" value="{{ config('packages.sms.included_per_unit') }}" class="{{ $field }}"></div>
+                <div><label class="{{ $lbl }}">Price per extra SMS (KES)</label><input name="sms_price" type="number" step="0.1" min="0" value="{{ config('packages.sms.extra_price') }}" class="{{ $field }}"></div>
+                <div><label class="{{ $lbl }}">AI assistant per user per month (KES)</label><input name="ai_seat_price" type="number" step="100" min="0" value="{{ config('packages.ai_seat.price') }}" class="{{ $field }}"></div>
+            </div>
+        </section>
+
+        <section class="{{ $card }} space-y-4">
             <h2 class="{{ $h }}">Settlements</h2>
             <div class="grid gap-4 sm:grid-cols-3">
                 <div><label class="{{ $lbl }}">Settle every (hours)</label><input name="sweep_every_hours" type="number" min="1" max="12" value="{{ config('settlement.sweep_every_hours') }}" class="{{ $field }}"></div>

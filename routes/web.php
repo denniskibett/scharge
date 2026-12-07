@@ -441,6 +441,7 @@ Route::prefix('users')->name('admin.users.')->middleware(['access:team', 'role:s
     Route::post('/billing/settlement/accounts', [App\Http\Controllers\SettlementAccountsController::class, 'saveAccount'])->middleware('throttle:30,1,settlement-accounts')->name('billing.settlement.account');
     Route::post('/billing/settlement/accounts/{account}/delete', [App\Http\Controllers\SettlementAccountsController::class, 'deleteAccount'])->whereNumber('account')->name('billing.settlement.account.delete');
     Route::post('/billing/settlement/routes', [App\Http\Controllers\SettlementAccountsController::class, 'saveRoutes'])->middleware('throttle:30,1,settlement-accounts')->name('billing.settlement.routes');
+    Route::post('/billing/ai-seats', [App\Http\Controllers\BillingController::class, 'aiSeats'])->name('billing.ai-seats');
     Route::post('/billing/advance', [App\Http\Controllers\BillingController::class, 'requestAdvance'])->middleware('throttle:5,60,billing-advance')->name('billing.advance');
     Route::post('/billing/settle-now', [App\Http\Controllers\BillingController::class, 'settleNow'])->middleware('throttle:3,60,billing-settle-now')->name('billing.settle-now');
     Route::get('/billing/{invoice}', [App\Http\Controllers\BillingController::class, 'show'])->whereNumber('invoice')->name('billing.invoice');
@@ -526,7 +527,7 @@ Route::prefix('users')->name('admin.users.')->middleware(['access:team', 'role:s
     Route::post('/invoices/{invoice}/pay-link', App\Http\Controllers\InvoicePayLinkController::class)
         ->middleware('role:sysadmin|admin|accountant|property_manager')->name('invoices.pay-link');
     // Claude assistant: drafts wait here for a person to send (docs/ASSISTANT.md).
-    Route::middleware('role:sysadmin|account_manager|admin|accountant|property_manager')->prefix('assistant')->name('assistant.')->controller(App\Http\Controllers\AssistantController::class)->group(function () {
+    Route::middleware('role:sysadmin|account_manager|admin|accountant|property_manager')->middleware(App\Http\Middleware\AiSeat::class)->prefix('assistant')->name('assistant.')->controller(App\Http\Controllers\AssistantController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/run', 'run')->middleware('throttle:6,1,assistant-run')->name('run');
         Route::post('/{id}/send', 'send')->whereNumber('id')->middleware('throttle:60,1,assistant-send')->name('send');
