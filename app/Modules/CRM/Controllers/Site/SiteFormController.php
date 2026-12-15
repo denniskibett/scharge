@@ -26,6 +26,8 @@ class SiteFormController extends Controller
         'Joint venture with a developer',
         'Commercial or mixed use',
         'Property management portfolio',
+        'Rental buildings',
+        'Airbnb, serviced apartments or hotel',
     ];
 
     public function __construct(private LeadService $leads, private FormSubmissionService $submissions)

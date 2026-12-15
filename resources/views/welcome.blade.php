@@ -1,10 +1,10 @@
 @extends('home.layout')
 
 @section('title', 'scharge | Property management software in Kenya: rent, water & M-Pesa')
-@section('description', 'Collect rent, service charge and water bills on M-Pesa, with an AI assistant that drafts reminders and replies. Landlord and property management app for Nairobi and all of Kenya, from KES 40 per unit a month.')
+@section('description', 'What do late rent, month-end paperwork and water bills cost you? Put a number on it in 2 minutes. Property management for landlords, agents, developers and hosts in Kenya, on M-Pesa.')
 
 @section('header_cta')
-<a class="btn btn--primary" href="#pricing">Get started</a>
+<a class="btn btn--primary" href="#cost">Get started</a>
 @endsection
 
 @section('content')
@@ -16,7 +16,7 @@ $faqs = [
     ['Do you work outside Kenya?', 'We are live in Kenya today, with Uganda, Tanzania and Rwanda next. If you manage property elsewhere in Africa, <a href="#africa">join the waitlist</a> and we will set you up first when we launch in your country. Properties in different countries can sit on one account.'],
     ['I live abroad. Can I be paid in my home country?', 'Yes. We set up a Sharet Pay business account for you during onboarding, so you can send money to your bank at home in USD, KES or other currencies, and pay other Sharet accounts free. Your rent still settles to your own account in Kenya. KYC and account opening are done during onboarding.'],
     ['How do tenants and guests pay?', 'M-Pesa (prompt or Paybill), card or bank transfer. Payments match to the unit automatically and receipts go to both sides.'],
-    ['What does the AI assistant do?', 'It drafts payment reminders for late tenants, replies to tenant emails and fixes mistakes it finds in your records, like a unit marked vacant that has a tenant. A person on your team reads each draft and presses Send or Apply. It uses only your own records and works in English and Swahili. It costs KES '.number_format((float) config('packages.ai_seat.price', 2000)).' per user per month, for the people you choose. <a href="#ai">See the AI assistant</a>.'],
+    ['What does the AI assistant do?', 'It drafts payment reminders for late tenants, replies to tenant emails and fixes mistakes it finds in your records, like a unit marked vacant that has a tenant. A person on your team reads each draft and presses Send or Apply. It uses only your own records and works in English and Swahili. It costs KES '.number_format((float) config('packages.ai_seat.price', 2000)).' per user per month, for the people you choose.'],
     ['Can you move my existing tenant list?', 'Yes, free. Send us your Excel sheet or export from your current system and we set it up.'],
     ['When does my money reach me?', 'Tenants and guests pay by M-Pesa, card or bank through Sharet Pay, and every payment is matched to the right unit. Your rent is settled to your own Paybill, bank or M-Pesa number every 2 hours, Monday to Friday 08:00 to 16:00 and Saturday 08:00 to 12:00, or straight away when you press Settle now. Sunday collections go out on Monday morning. Every settlement is on your statement and you get an email when it lands.'],
     ['Are SMS included?', 'Yes: ' . (int) config('packages.sms.included_per_unit', 5) . ' SMS per unit per month are included (bills, reminders and receipts). Above that, each SMS is KES ' . rtrim(rtrim(number_format((float) config('packages.sms.extra_price', 1), 2), '0'), '.') . ', billed on the 1st with any AI assistant users and taken from your settlements.'],
@@ -30,94 +30,149 @@ $faqs = [
     ['Is tenant data protected?', 'We handle tenant and guest data under Kenya’s Data Protection Act, 2019, and the data protection law of every country we launch in. IDs are encrypted, visible only to people you choose, and deleted when you ask.'],
 ];
 @endphp
+{{-- Problem first (owner, 15 Dec 2026): the page names the visitor's problems and asks what they cost; what scharge does comes after they have priced them. --}}
 <section class="hero" data-slider aria-roledescription="carousel" aria-label="Highlights">
 <div class="hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 4">
 <div class="hero-bg" style="background-image:url('{{ asset('assets/images/slides/home-1.jpg') }}')"></div><div class="hero-shade"></div><div class="hero-stripe s-red"></div>
 <div class="wrap hero-content">
-<span class="hero-kicker k-red">Property software for Africa, starting in Kenya</span>
-<h1 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">From bedsitters to warehouses. Collect from every unit.</h1>
-<p>Rent, service charge, water and bookings collected on M-Pesa and bank, with repairs, payouts and reports in one app, and an AI assistant that drafts your reminders and replies. From KES 40 per unit a month.</p>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my property</a><a class="btn btn--glass" href="#who">See how it works</a></div>
+<span class="hero-kicker k-red">For property managers and agents</span>
+<h1 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How many hours did chasing rent cost you last month?</h1>
+<p>M-Pesa messages checked one by one, receipts and landlord statements at month end, water bills worked out by hand. Most teams have never added it up.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost" data-cost-group="rent">What is this costing you?</a><a class="btn btn--glass" href="#who">See the usual problems</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="2 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/home-2.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-teal"></div>
 <div class="wrap hero-content">
 <span class="hero-kicker k-teal">For developers</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Hand over buildings that already collect.</h2>
-<p>Service charge, utilities and caretaking set up before handover, so buyers move into a building that runs itself.</p>
-<div class="actions"><a class="btn btn--primary" href="{{ route('home.developers') }}">Plan my handover</a><a class="btn btn--glass" href="#who">See how it works</a></div>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How much service charge went uncollected after handover?</h2>
+<p>Residents who never start paying, buyer and resident payments reconciled by hand, and a water dispute in every estate.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost" data-cost-group="developer">What is this costing you?</a><a class="btn btn--glass" href="#who">See the usual problems</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="3 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/home-3.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-jac"></div>
 <div class="wrap hero-content">
-<span class="hero-kicker k-jac">For Airbnb owners</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">One calendar. No double bookings.</h2>
-<p>Airbnb, Booking.com and direct guests in one place, with lock codes, cleaners and payouts handled.</p>
-<div class="actions"><a class="btn btn--primary" href="{{ route('home.airbnb') }}">See hosting tools</a><a class="btn btn--glass" href="#who">See how it works</a></div>
+<span class="hero-kicker k-jac">For Airbnb hosts and hotels</span>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How much did commission and double bookings cost you this year?</h2>
+<p>A cut of every booking to the platforms, calendars kept by hand, and power bills you cannot trace to a stay.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost" data-cost-group="shortstay">What is this costing you?</a><a class="btn btn--glass" href="#who">See the usual problems</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/home-4.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-gold"></div>
 <div class="wrap hero-content">
 <span class="hero-kicker k-gold">For landlords &amp; landowners</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Know who paid before lunch.</h2>
-<p>Every payment, expense and payout on your phone, with rental income tax set aside each month.</p>
-<div class="actions"><a class="btn btn--primary" href="#pricing">See my price</a><a class="btn btn--glass" href="#who">See how it works</a></div>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How much rent came in late last month?</h2>
+<p>Late payers, units standing empty between tenants, and a statement from your agent you have to take on trust.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost" data-cost-group="rent">What is this costing you?</a><a class="btn btn--glass" href="#who">See the usual problems</a></div>
 </div>
 </div>
 <div class="hero-controls"><button class="hero-arrow hero-prev" aria-label="Previous slide">‹</button><button class="hero-dot" aria-label="Show slide 1" aria-current="true"></button><button class="hero-dot" aria-label="Show slide 2" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 3" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 4" aria-current="false"></button><button class="hero-arrow hero-next" aria-label="Next slide">›</button></div>
 </section>
-<section class="section section--dark" id="ai" aria-labelledby="ai-h"><div class="wrap stack-l">
-<div class="stack" style="max-width:48rem"><span class="label">AI built in</span><h2 id="ai-h">An AI assistant that does the routine work.</h2><p class="lead">scharge comes with an AI assistant for your team. It drafts the messages you would otherwise type every day and finds mistakes in your records. You read each draft and press Send. Nothing goes out, and nothing changes, until you approve it. KES {{ number_format((float) config('packages.ai_seat.price', 2000)) }} per user per month, for the people you choose.</p></div>
-<div class="grid">
-<div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z"/></svg></span><h3>Payment reminders</h3><p>Tenants who are 3, 7 or 14 days late get a polite reminder by SMS, WhatsApp or email, with the amount owed and a pay link. One a week at most.</p></div>
-<div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span><h3>Answers to tenant emails</h3><p>Emails from your tenants get a draft reply in the same thread, using their unit, balance and pay link. In English or Swahili, the way they wrote.</p></div>
-<div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4 M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></span><h3>Clean records</h3><p>It spots a unit marked vacant that has a tenant, a bill that doesn't add up or a tenancy that should have ended, explains it and fixes it when you approve.</p></div>
-<div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 0 1 4 4v2h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a4 4 0 0 1 4-4z M12 14v3"/></svg></span><h3>Your rules, your data</h3><p>Set its tone, sign-off and house rules. It uses only your own records, never makes up amounts or dates, and each company sees only its own data.</p></div>
-</div>
-<div class="actions"><a class="btn btn--primary" href="{{ route('home.developers') }}#talk">See it on my properties</a><a class="btn btn--glass" href="#pricing">Price my property</a></div>
-</div></section>
+@php
+    // Each kind of owner: the problems they live with (their words, no features) and which list the cost calculator asks about.
+    $who = [
+        ['Developers', 'developer', 'After handover, who collects?', 'Most developers find out at the first AGM how much service charge never came in.', [
+            ['Service charge not collected after handover', 'Residents move in and some never start paying. The shortfall comes out of your pocket.'],
+            ['Buyer and resident payments reconciled by hand', 'Instalments, deposits and service charge arrive by M-Pesa and bank with no name attached.'],
+            ['Water and power disputes in every estate', 'One meter, many homes, and a bill nobody agrees with.'],
+            ['Snags and complaints lost in WhatsApp', 'Buyers report defects in ten chats and nobody can say what was fixed.'],
+        ]],
+        ['Landlords &amp; owners', 'rent', 'Do you know who paid this month?', 'Most landlords find out when the agent sends a statement, if they send one.', [
+            ['Rent that comes in late or not at all', 'Every late tenant is a phone call, an excuse and a month of lost interest.'],
+            ['Not knowing who paid until someone tells you', 'You see the money weeks later, already net of costs you never approved.'],
+            ['Units standing empty between tenants', 'An empty unit for a month is a month of rent you never get back.'],
+            ['Deposits and move-out arguments', 'No photos, no record, and the tenant remembers it differently.'],
+        ]],
+        ['Property managers', 'rent', 'How much of your team\'s month goes on paperwork?', 'Most agencies have never counted the hours. When they do, it is often a full salary.', [
+            ['Chasing tenants and confirming M-Pesa messages', 'Someone checks every message against a list and calls the ones missing.'],
+            ['Month end: invoices, receipts and landlord statements', 'Three days of spreadsheets, every month, for every building.'],
+            ['Water and service charge worked out by hand', 'Readings on paper, sums in Excel, disputes on the phone.'],
+            ['Owners who doubt your statements', 'Every question costs you a call and a little more trust.'],
+            ['Every new building means hiring more staff', 'Your growth is capped by how many people you can pay.'],
+        ]],
+        ['Airbnb &amp; serviced apartments', 'shortstay', 'What does a booking really earn you?', 'After commission, cleaning and power, many hosts earn far less per night than they think.', [
+            ['Commission on every booking', 'Repeat and local guests still book through the platforms and pay their cut.'],
+            ['Double bookings and calendars kept by hand', 'One missed update and two guests arrive for the same night.'],
+            ['Turnovers you cannot check', 'You hear about a bad clean from the next guest\'s review.'],
+            ['Power and water you cannot trace to a stay', 'The token runs out mid-stay and you never know which guest used what.'],
+        ]],
+        ['Hotels', 'shortstay', 'How long does it take to know last night\'s revenue?', 'For many lodges and boutique hotels it is the next morning, from a spreadsheet.', [
+            ['Deposits and payments matched by hand', 'M-Pesa, card and cash in three places and one tired accountant.'],
+            ['Corporate and long-stay bills paid late', 'Invoices chased for weeks while the room is already let again.'],
+            ['Housekeeping run on paper', 'Rooms ready late because nobody knew the guest had left.'],
+            ['No live view of occupancy and revenue', 'Decisions made on last month\'s numbers.'],
+        ]],
+        ['Offices', 'rent', 'Which tenants are you chasing this month?', 'Corporate tenants pay late when their invoices are wrong.', [
+            ['Corporate tenants paying late', 'Their finance team wants a proper VAT invoice before anything moves.'],
+            ['Service charge and parking billed by hand', 'Every suite is different and every month the sums start again.'],
+            ['eTIMS invoices done separately', 'The same bill typed twice, once for the tenant and once for KRA.'],
+            ['Facilities complaints with no record', 'A lift, a leak, a light, and no way to show when it was fixed.'],
+        ]],
+        ['Warehouses', 'rent', 'Is every bay paying for what it uses?', 'Shared power and water often end up on the landlord\'s bill.', [
+            ['Power and water you cannot bill per bay', 'One meter for the park, and the heaviest user pays the same as the rest.'],
+            ['Lease escalations missed', 'The annual increase is in the lease, not in the invoice.'],
+            ['No record of who came through the gate', 'Trucks, drivers and times in a book that nobody reads.'],
+            ['Common area charges argued over', 'Every tenant thinks the split is unfair.'],
+        ]],
+        ['Tenants', null, 'Paid your rent and still waiting for a receipt?', 'Ask your landlord or manager to invite you. It is always free for tenants.', [
+            ['Paying and waiting for a receipt', 'You sent the M-Pesa. Now you wait to be told it arrived.'],
+            ['Water bills you cannot check', 'A number on a paper, with no reading to compare.'],
+            ['Repairs that take weeks', 'You report it, then report it again.'],
+            ['Visitors stuck at the gate', 'A call to the guard every time someone comes to see you.'],
+        ]],
+    ];
+    $groups = ['rent' => 'Landlords, managers, offices and warehouses', 'developer' => 'Developers and estates', 'shortstay' => 'Airbnb, serviced apartments and hotels'];
+    $problems = collect(\App\Modules\CRM\Support\ProblemCost::PROBLEMS)->map(fn ($list) => collect($list)->map(fn ($p, $k) => ['key' => $k, 'label' => $p[0], 'unit' => $p[1]])->values());
+@endphp
 <section class="section" id="who" data-tabs><div class="wrap stack-l">
-<h2>Pick your property. See what you get.</h2>
-<div role="tablist" aria-label="Choose your property type" class="tabs"><button role="tab" class="tab" id="tab-0" aria-controls="aud-0">Developers</button><button role="tab" class="tab" id="tab-1" aria-controls="aud-1">Landlords &amp; owners</button><button role="tab" class="tab" id="tab-2" aria-controls="aud-2">Property managers</button><button role="tab" class="tab" id="tab-3" aria-controls="aud-3">Airbnb &amp; serviced apartments</button><button role="tab" class="tab" id="tab-4" aria-controls="aud-4">Hotels</button><button role="tab" class="tab" id="tab-5" aria-controls="aud-5">Offices</button><button role="tab" class="tab" id="tab-6" aria-controls="aud-6">Warehouses</button><button role="tab" class="tab" id="tab-7" aria-controls="aud-7">Tenants</button></div>
-<div role="tabpanel" id="aud-0" aria-labelledby="tab-0" class="panel" hidden>
-<div class="stack"><h3>Hand over buildings that already collect.</h3><p class="lead">Set up service charge, utilities and caretaking before handover, so buyers and tenants move into a building that runs itself.</p><div class="pitch"><span class="label">Why it pays</span><p>Sell units faster with a managed-building promise, and keep a recurring income stream after handover.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Plan my handover</a></div><p class="small muted">3 months free per new block, then location pricing</p></div>
-<div class="grid"><div class="card"><h3>Off-plan instalments</h3><p>Collect buyer deposits and instalments on M-Pesa with statements.</p></div><div class="card"><h3>Snag lists</h3><p>Buyers report defects with photos during the liability period.</p></div><div class="card"><h3>Service charge from day one</h3><p>Budgets, sinking fund and owner statements ready at handover.</p></div><div class="card"><h3>Hand over to a manager</h3><p>Transfer the whole building, history included, in one step.</p></div></div>
-</div><div role="tabpanel" id="aud-1" aria-labelledby="tab-1" class="panel" hidden>
-<div class="stack"><h3>Know who paid before lunch.</h3><p class="lead">Self-manage or watch your agent: every payment, expense and payout in one place.</p><div class="pitch"><span class="label">Why it pays</span><p>Stop chasing tenants on the phone. Reminders, receipts and payouts happen on their own.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my building</a></div><p class="small muted">From KES 40 per unit per month</p></div>
-<div class="grid"><div class="card"><h3>Payout to your bank</h3><p>With a statement of every shilling in and out.</p></div><div class="card"><h3>Rental income tax ready</h3><p>Calculated and set aside each month.</p></div><div class="card"><h3>Fill vacancies faster</h3><p>List units, book viewings, screen tenants.</p></div><div class="card"><h3>Deposits tracked</h3><p>Refunds against move-out photos.</p></div></div>
-</div><div role="tabpanel" id="aud-2" aria-labelledby="tab-2" class="panel" hidden>
-<div class="stack"><h3>Run 20 buildings like one.</h3><p class="lead">Collections, arrears, repairs and owner reports across your whole portfolio, live.</p><div class="pitch"><span class="label">Why it pays</span><p>Take on more buildings without hiring more staff, and send owners statements they trust.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my portfolio</a></div><p class="small muted">Volume pricing from 100 units</p></div>
-<div class="grid"><div class="card"><h3>Auto-collect on M-Pesa</h3><p>STK, Paybill and bank, matched to the right unit.</p></div><div class="card"><h3>Arrears that chase themselves</h3><p>SMS and WhatsApp reminders, payment plans.</p></div><div class="card"><h3>Repairs with approval limits</h3><p>Photo reports, quotes, approvals.</p></div><div class="card"><h3>Unit transfer</h3><p>Move tenants between units, history kept.</p></div></div>
-</div><div role="tabpanel" id="aud-3" aria-labelledby="tab-3" class="panel" hidden>
-<div class="stack"><h3>Hosting without the hustle.</h3><p class="lead">Calendars, smart-lock codes, cleaners and payouts, next to your long lets.</p><div class="pitch"><span class="label">Why it pays</span><p>One calendar for Airbnb, Booking.com and direct guests, with no double bookings.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my listings</a></div><p class="small muted">From KES 400 per listing per month</p></div>
-<div class="grid"><div class="card"><h3>Channel sync</h3><p>Airbnb, Booking.com and direct bookings in one calendar.</p></div><div class="card"><h3>Smart-lock codes</h3><p>Sent to guests for their stay only.</p></div><div class="card"><h3>Cleaner checklists</h3><p>Photo proof and damage claims.</p></div><div class="card"><h3>Earnings by channel</h3><p>Net of cleaning and fees.</p></div></div>
-</div><div role="tabpanel" id="aud-4" aria-labelledby="tab-4" class="panel" hidden>
-<div class="stack"><h3>Rooms, housekeeping and payments, joined up.</h3><p class="lead">For boutique hotels and lodges that need more than a spreadsheet and less than an enterprise system.</p><div class="pitch"><span class="label">Why it pays</span><p>Take M-Pesa deposits, run housekeeping from phones and see occupancy and revenue live.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my rooms</a></div><p class="small muted">From KES 250 per room per month, paid by occupancy: 2 booked nights count as 1 day, empty rooms cost nothing</p></div>
-<div class="grid"><div class="card"><h3>Bookings &amp; deposits</h3><p>Direct bookings with M-Pesa deposits and receipts.</p></div><div class="card"><h3>Housekeeping board</h3><p>Room status and checklists on staff phones.</p></div><div class="card"><h3>Maintenance tickets</h3><p>From any room, tracked to done.</p></div><div class="card"><h3>Nightly reports</h3><p>Occupancy, revenue per room, outstanding balances.</p></div></div>
-</div><div role="tabpanel" id="aud-5" aria-labelledby="tab-5" class="panel" hidden>
-<div class="stack"><h3>Service charge and tenants for office blocks.</h3><p class="lead">Bill rent, service charge, parking and utilities per suite, and give tenants one place to raise issues.</p><div class="pitch"><span class="label">Why it pays</span><p>Corporate tenants get proper invoices and statements; you get paid on time.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my building</a></div><p class="small muted">From KES 600 per suite per month</p></div>
-<div class="grid"><div class="card"><h3>Invoices with VAT</h3><p>Tax invoices per suite, eTIMS-ready in Kenya.</p></div><div class="card"><h3>Parking &amp; access cards</h3><p>Allocate bays and cards, bill them automatically.</p></div><div class="card"><h3>Help desk</h3><p>Tenants log facilities issues with SLAs.</p></div><div class="card"><h3>Visitor management</h3><p>Pre-registered guests and reception log.</p></div></div>
-</div><div role="tabpanel" id="aud-6" aria-labelledby="tab-6" class="panel" hidden>
-<div class="stack"><h3>Bay leases, utilities and gate logs.</h3><p class="lead">For godowns and logistics parks: lease each bay, sub-meter power and water, and track every truck.</p><div class="pitch"><span class="label">Why it pays</span><p>Bill each bay exactly for what it uses, and keep a record of who came through the gate.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Price my park</a></div><p class="small muted">From KES 800 per bay per month</p></div>
-<div class="grid"><div class="card"><h3>Bay leases &amp; escalations</h3><p>Annual increases applied automatically.</p></div><div class="card"><h3>Sub-metered utilities</h3><p>Power and water billed per bay from readings.</p></div><div class="card"><h3>Gate &amp; truck log</h3><p>Plate, driver and time for every entry.</p></div><div class="card"><h3>Common area charges</h3><p>Split fairly by floor area.</p></div></div>
-</div><div role="tabpanel" id="aud-7" aria-labelledby="tab-7" class="panel" hidden>
-<div class="stack"><h3>Rent, water and repairs. Sorted.</h3><p class="lead">Pay in three taps, see what you are charged for and get repairs fixed faster.</p><div class="pitch"><span class="label">Why it pays</span><p>Always free for tenants. Ask your landlord or manager for an invite.</p></div>
-<div class="actions"><a class="btn btn--primary" href="#pricing">Get the app</a></div><p class="small muted">Free</p></div>
-<div class="grid"><div class="card"><h3>Pay on M-Pesa</h3><p>Instant receipts your landlord can see.</p></div><div class="card"><h3>Fair water bills</h3><p>Every bill comes with the meter photo.</p></div><div class="card"><h3>Report a repair</h3><p>Snap a photo and track the fundi.</p></div><div class="card"><h3>Gate passes</h3><p>Send visitors a QR pass on WhatsApp.</p></div></div>
+<div class="stack" style="max-width:48rem"><span class="label">The problems nobody adds up</span><h2>Pick your property. See what it is costing you.</h2></div>
+<div role="tablist" aria-label="Choose your property type" class="tabs">@foreach ($who as $i => $w)<button role="tab" class="tab" id="tab-{{ $i }}" aria-controls="aud-{{ $i }}">{!! $w[0] !!}</button>@endforeach</div>
+@foreach ($who as $i => [$label, $group, $title, $lead, $items])
+<div role="tabpanel" id="aud-{{ $i }}" aria-labelledby="tab-{{ $i }}" class="panel" hidden>
+<div class="stack"><h3>{{ $title }}</h3><p class="lead">{{ $lead }}</p>
+@if ($group)<div class="pitch"><span class="label">Put a number on it</span><p>Two minutes: a rough figure for each, and you see what they cost you in a year. If that is worth stopping, we will show you how.</p></div>
+<div class="actions"><a class="btn btn--primary" href="#cost" data-cost-group="{{ $group }}">What is this costing you?</a></div>
+@else<div class="actions"><a class="btn btn--primary" href="{{ route('home.developers') }}#app">Get the free app</a></div>@endif</div>
+<div class="grid">@foreach ($items as [$h, $p])<div class="card"><h3>{{ $h }}</h3><p>{{ $p }}</p></div>@endforeach</div>
+</div>
+@endforeach
+</div></section>
+<section class="section section--blush" id="cost" aria-labelledby="cost-h"><div class="wrap stack-l">
+<div class="stack" style="max-width:48rem"><span class="label">2 minutes</span><h2 id="cost-h">What is this costing you?</h2><p class="lead">Put a rough number on each problem. Hours a month, or shillings a month. Leave out anything that does not apply.</p></div>
+<div class="row" style="align-items:flex-start">
+<div class="calc" style="flex:1 1 440px" data-cost>
+<div class="chip-row" role="group" aria-label="Your property">@foreach ($groups as $g => $gl)<button type="button" class="chip" data-group="{{ $g }}" aria-pressed="{{ $g === 'rent' ? 'true' : 'false' }}">{{ $gl }}</button>@endforeach</div>
+@foreach ($problems as $g => $list)
+<div class="stack" data-list="{{ $g }}" @if ($g !== 'rent') hidden @endif style="gap:12px">
+@foreach ($list as $p)
+<label class="cost-row"><span>{{ $p['label'] }}</span><span class="cost-in"><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-key="{{ $p['key'] }}" data-unit="{{ $p['unit'] }}" data-label="{{ $p['label'] }}"><small>{{ $p['unit'] === 'hours' ? 'hours a month' : 'KES a month' }}</small></span></label>
+@endforeach
+</div>
+@endforeach
+<label class="cost-row"><span>What a month of staff time costs you <small class="muted">(salary, to turn hours into shillings)</small></span><span class="cost-in"><input type="number" inputmode="decimal" min="0" step="any" value="{{ \App\Modules\CRM\Support\ProblemCost::DEFAULT_STAFF_COST }}" data-staff><small>KES a month</small></span></label>
+<div class="result" aria-live="polite"><span class="small muted">What these cost you</span><span class="amount" data-year>KES 0</span><span class="small muted">a year · <span data-month>KES 0</span> a month</span></div>
+</div>
+<div class="stack" style="flex:1 1 360px;background:#fff;border-radius:24px;padding:clamp(18px,3vw,26px);box-shadow:var(--shadow-m)">
+<h3 style="font-family:var(--font-display)">If that is worth stopping, we will show you how.</h3>
+<p class="muted">On one of your own properties, in 30 minutes, with what you would save in shillings. Your numbers come with your request.</p>
+<form class="form" method="POST" action="{{ route('site.demo.store') }}" data-remote novalidate>@csrf<div class="fields form">
+<label for="c-name">Your name</label><input id="c-name" name="name" type="text" autocomplete="name" required maxlength="120">
+<label for="c-company">Company</label><input id="c-company" name="company" type="text" autocomplete="organization" required maxlength="190">
+<label for="c-phone">Phone or WhatsApp</label><input id="c-phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="0712 345 678">
+<label for="c-email">Email <span class="muted" style="font-weight:400">(optional)</span></label><input id="c-email" name="email" type="email" autocomplete="email" maxlength="190">
+<label for="c-country">Country</label><select id="c-country" name="country" required>@foreach ($demoCountries as $code => $name)<option value="{{ $code }}" @selected($code === 'KE')>{{ $name }}</option>@endforeach</select>
+<label for="c-size">Units, rooms or plots</label><input id="c-size" name="units" type="number" min="1" max="1000000" required>
+<input type="hidden" name="project_type" value="Rental buildings" data-project>
+<input type="hidden" name="message" value="" data-message>
+<input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn btn--primary" type="submit">Show me how to stop it</button></div>
+<div class="thanks stack" tabindex="-1"><h3>Thank you.</h3><p class="muted">We have your numbers. We will call within one working day to set a time.</p><button type="button" class="btn btn--ghost" data-reset>Send another request</button></div></form>
+</div>
 </div>
 </div></section>
-<section class="section section--dark" id="features"><div class="wrap stack-l"><h2>One platform for every kind of property.</h2><div class="grid"><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3z M3 11h18"/></svg></span><h3>Auto collection</h3><p>Rent, service charge, water, bookings and bay leases. M-Pesa and other mobile money, card and bank.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></span><h3>Metered utilities</h3><p>Water and power readings with photo proof become bills automatically.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14 M15 4l4 4-4 4 M20 16H6 M9 12l-4 4 4 4"/></svg></span><h3>Unit transfer</h3><p>Tenants move units without a new account. History comes with them.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12 M13 7l5 5-5 5"/></svg></span><h3>Expenses and payroll</h3><p>Pay utilities, staff and fundis straight from collections, every payment recorded.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><h3>AI assistant</h3><p>Drafts payment reminders and tenant replies, and fixes record mistakes. You approve every one.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg></span><h3>Live analytics</h3><p>Collection rate, occupancy and profit per property. Export to Excel.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l4 4-8 8H6v-4z"/></svg></span><h3>Repairs &amp; fundis</h3><p>Photo reports, quotes, approvals and ratings.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M15 3v4h4"/></svg></span><h3>Statements, invoices &amp; tax</h3><p>Owner payouts, VAT invoices and rental income tax set aside.</p></div><div class="card card--dark"><span class="icon-tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M9 4v16"/></svg></span><h3>Gate, visitors &amp; bookings</h3><p>QR passes, guard and truck logs, guest check-in codes.</p></div></div></div></section>
-<section class="section"><div class="wrap stack-l"><h2>Live in an afternoon.</h2><div class="steps">
-<div class="step"><span class="step-n">01</span><h3>Add your properties</h3><p class="muted">Upload units from Excel, set rent, service charge and water rates.</p></div>
-<div class="step"><span class="step-n">02</span><h3>Invite tenants by SMS</h3><p class="muted">They pay by M-Pesa from day one. Reminders go out automatically.</p></div>
-<div class="step"><span class="step-n">03</span><h3>Pay, track, report</h3><p class="muted">Pay expenses from collections and send owners a statement in one tap.</p></div>
+<section class="section"><div class="wrap stack-l"><h2>How it works.</h2><div class="steps">
+<div class="step"><span class="step-n">01</span><h3>Put a number on it</h3><p class="muted">Two minutes: what chasing rent, month end and late payers cost you today.</p></div>
+<div class="step"><span class="step-n">02</span><h3>See what you would save</h3><p class="muted">On a call, on one of your own properties, in shillings, after our fee.</p></div>
+<div class="step"><span class="step-n">03</span><h3>Stop it</h3><p class="muted">We move your units and tenants for you, free. Most owners are collecting within the week.</p></div>
 </div></div></section>
 <section class="section section--blush" id="africa"><div class="wrap stack-l">
 <div class="stack" style="max-width:48rem"><span class="label">Built in Kenya, made for Africa</span><h2>Starting in Kenya. Growing across Africa.</h2><p class="lead">We started where mobile money started. scharge is live in Kenya today and launches next in Uganda, Tanzania and Rwanda, with local mobile money, local currency and local tax rules in each country.</p></div>
@@ -184,8 +239,52 @@ $faqs = [
 <blockquote>Every owner can see what service charge came in and where it went. The AGM was the shortest we have ever had.</blockquote><figcaption><span class="t-logo">HC</span><span style="display:flex;flex-direction:column"><b>Harlequins Court HOA</b><span class="small" style="opacity:.85">Owners’ association</span></span></figcaption></figure></div></div></div>
 </section>
 <section class="section section--blush" id="faq"><div class="wrap stack-l" style="max-width:860px"><h2>Quick answers</h2><div class="faq stack">@foreach ($faqs as [$q, $a])<details><summary>{{ $q }}</summary><p>{!! $a !!}</p></details>@endforeach</div></div></section>
-<section class="section section--red"><div class="wrap row" style="align-items:center;justify-content:space-between"><div class="stack"><h2>Apartments, hotels, offices or warehouses. Live this week.</h2><p>We import your units and tenants for free. Tenants, ask your manager for an invite.</p></div><div class="actions"><a class="btn btn--light" href="#pricing">Start collecting</a><a class="btn btn--glass" href="{{ route('home.developers') }}#talk">Book a demo</a></div></div></section>
+<section class="section section--red"><div class="wrap row" style="align-items:center;justify-content:space-between"><div class="stack"><h2>Worth stopping? We will show you how.</h2><p>Put a number on your problems first. We move your units and tenants for free.</p></div><div class="actions"><a class="btn btn--light" href="#cost">What is this costing you?</a><a class="btn btn--glass" href="#pricing">See prices</a></div></div></section>
 @endsection
+
+@push('styles')
+<style>
+.cost-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-weight:500}
+.cost-row>span:first-child{flex:1 1 220px}
+.cost-in{display:flex;align-items:center;gap:8px}
+.cost-in input{width:120px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);font:1rem var(--font-body);text-align:right}
+.cost-in input:focus{outline:2px solid var(--rose);border-color:var(--red)}
+.cost-in small{width:96px;color:var(--muted)}
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+  var box = document.querySelector('[data-cost]'); if (!box) return;
+  var form = document.querySelector('#cost form'), msg = form.querySelector('[data-message]'), proj = form.querySelector('[data-project]');
+  var staff = box.querySelector('[data-staff]'), group = 'rent';
+  var projects = { rent: 'Rental buildings', developer: 'Apartments, off-plan', shortstay: 'Airbnb, serviced apartments or hotel' };
+  var kes = function (v) { return 'KES ' + Math.round(v).toLocaleString('en-KE'); };
+  function pick(g) {
+    group = g;
+    box.querySelectorAll('[data-group]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.group === g ? 'true' : 'false'); });
+    box.querySelectorAll('[data-list]').forEach(function (l) { l.hidden = l.dataset.list !== g; });
+    proj.value = projects[g] || projects.rent; calc();
+  }
+  function calc() {
+    var hourly = (parseFloat(staff.value) || 30000) / 176, month = 0, lines = [];
+    box.querySelectorAll('[data-list="' + group + '"] input').forEach(function (i) {
+      var v = Math.max(0, parseFloat(i.value) || 0); if (!v) return;
+      var c = i.dataset.unit === 'hours' ? v * hourly : v; month += c;
+      lines.push('- ' + i.dataset.label + ': ' + (i.dataset.unit === 'hours' ? v + ' hours a month' : kes(v) + ' a month'));
+    });
+    box.querySelector('[data-month]').textContent = kes(month);
+    box.querySelector('[data-year]').textContent = kes(month * 12);
+    msg.value = lines.length ? ('What it costs them today (homepage):\n' + lines.join('\n') + '\nStaff time: ' + kes(parseFloat(staff.value) || 30000) + ' a month\nTotal: about ' + kes(month) + ' a month, ' + kes(month * 12) + ' a year').slice(0, 1000) : '';
+  }
+  box.addEventListener('input', calc);
+  box.querySelectorAll('[data-group]').forEach(function (b) { b.addEventListener('click', function () { pick(b.dataset.group); }); });
+  document.querySelectorAll('[data-cost-group]').forEach(function (a) { a.addEventListener('click', function () { pick(a.dataset.costGroup); }); });
+  pick('rent');
+})();
+</script>
+@endpush
 
 @push('page_data')
 <script type="application/json" id="pricing-data">{!! json_encode(config('packages.price_list') + ['processing_percent' => (float) config('settlement.processing.percent', 0.75)] + ['packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'en' => $p['en'], 'per_unit' => $p['per_unit'], 'blurb' => $p['blurb']])] + ['audienceType' => [0, 0, 0, 1, 2, 3, 4, 0]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
