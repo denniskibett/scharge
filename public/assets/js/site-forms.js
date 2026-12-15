@@ -82,7 +82,7 @@
     } else if (form.dataset.context === 'listing-search') {
       var max = $('#lmax');
       setField(form, 'search_kind', kind);
-      setField(form, 'search_area', text('#area-chips [aria-pressed="true"]'));
+      setField(form, 'search_area', $('#larea') ? $('#larea').value : '');
       setField(form, 'search_max', max && !max.closest('[hidden]') ? max.value : ''); // no price cap on the All tab
     }
   }
