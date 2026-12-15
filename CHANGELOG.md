@@ -3,6 +3,14 @@
 Every build that leaves this Mac has a section here and a tag `mobile-v<version>`. Builds before 1.1.1+3 were made
 before the app was in git and are not recorded.
 
+## 1.4.1+7 (15 Dec 2026)
+
+- In-app updates: when a newer version is published, the app opens on an update screen (what's new, Update now /
+  Later). Update now downloads it inside the app, checks it and opens Android's installer: one tap on Install, no
+  browser. Later hides it until the next start; with no newer version, or offline, nothing shows.
+- The app reads `scharge.sharet.africa/downloads/version.json` (version, build, notes, sha256, APK link) beside the APK.
+- This build must be installed by hand once; later builds offer themselves.
+
 ## 1.4.0+6 (30 Nov 2026)
 
 - Sysadmins open on two boards: Business Dev (deals to close by stage, replies waiting, demos, onboarding, account
