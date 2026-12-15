@@ -19,7 +19,10 @@ class HomeController extends Controller
             Countries::waitlist()
         );
 
-        return view('welcome', compact('waitlistCountries'));
+        // The homepage cost calculator ends in a demo request (any country we list).
+        $demoCountries = array_map(fn ($country) => $country['name'], Countries::ordered());
+
+        return view('welcome', compact('waitlistCountries', 'demoCountries'));
     }
 
     public function developers(): View
