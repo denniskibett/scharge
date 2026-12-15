@@ -24,22 +24,22 @@
       ['Occupancy', $n['occupancy'] === null ? '—' : $n['occupancy'].'%', null],
     ];
   @endphp
-  <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="mb-6 rounded-3xl bg-white p-6 shadow-[0_1px_2px_rgba(26,18,20,0.04),0_8px_24px_-12px_rgba(26,18,20,0.12)] dark:bg-white/[0.04] dark:shadow-none">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Reports &amp; analytics</h3>
+        <h3 class="text-lg font-semibold text-sc-ink dark:text-white/90">Reports &amp; analytics</h3>
         <p class="text-sm text-gray-500 dark:text-gray-400">This month against last month · billed vs collected over 6 months</p>
       </div>
-      <a href="{{ route('reports.index') }}" class="inline-flex h-9 items-center gap-1 rounded-lg bg-gray-900 px-3 text-sm font-medium text-white hover:bg-gray-800 dark:bg-brand-500">Open reports →</a>
+      <a href="{{ route('reports.index') }}" class="inline-flex h-9 items-center gap-1 rounded-full bg-sc-ink px-4 text-sm font-medium text-white hover:bg-black dark:bg-white dark:text-sc-ink">Open reports →</a>
     </div>
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
       <div class="grid grid-cols-2 gap-3 lg:col-span-2">
         @foreach ($tiles as [$label, $value, $change])
-          <div class="rounded-xl bg-gray-50 p-3 dark:bg-white/5">
+          <div class="rounded-2xl bg-sc-blush/60 p-3 dark:bg-white/5">
             <p class="text-xs text-gray-500 dark:text-gray-400">{{ $label }}</p>
-            <p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{{ $value }}</p>
+            <p class="mt-1 text-lg font-semibold text-sc-ink dark:text-white">{{ $value }}</p>
             @if ($change !== null)
-              <p class="text-xs {{ $change >= 0 ? 'text-emerald-600' : 'text-red-600' }}">{{ $change >= 0 ? '▲' : '▼' }} {{ abs($change) }}% vs last month</p>
+              <p class="text-xs {{ $change >= 0 ? 'text-sc-teal' : 'text-sc-red' }}">{{ $change >= 0 ? '▲' : '▼' }} {{ abs($change) }}% vs last month</p>
             @endif
           </div>
         @endforeach

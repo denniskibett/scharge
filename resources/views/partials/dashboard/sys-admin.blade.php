@@ -11,196 +11,78 @@
         @include('partials.dashboard.hero')
 
         {{-- Two boards: Business Dev (closing businesses) and OPS (the state of every client's properties). --}}
+        @php
+            $card = 'rounded-3xl bg-white p-6 shadow-[0_1px_2px_rgba(26,18,20,0.04),0_8px_24px_-12px_rgba(26,18,20,0.12)] dark:bg-white/[0.04] dark:shadow-none';
+            $dot = fn ($c, $label) => '<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full '.$c.'"></span>'.e($label).'</span>';
+        @endphp
+        {{-- Two boards: Business Dev (closing businesses) and OPS (the state of every client's properties). --}}
         <div x-data="{ board: (() => { try { return localStorage.getItem('sa_board') || 'bd' } catch (e) { return 'bd' } })() }" x-init="$watch('board', v => { try { localStorage.setItem('sa_board', v) } catch (e) {} })">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-white/[0.03]" role="tablist">
-                <button type="button" role="tab" @click="board = 'bd'" :aria-selected="board === 'bd'" :class="board === 'bd' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-lg px-5 py-2 text-sm font-semibold">Business Dev</button>
-                <button type="button" role="tab" @click="board = 'ops'" :aria-selected="board === 'ops'" :class="board === 'ops' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-lg px-5 py-2 text-sm font-semibold">OPS</button>
+            <div class="inline-flex rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(26,18,20,0.06)] dark:bg-white/[0.04]" role="tablist">
+                <button type="button" role="tab" @click="board = 'bd'" :aria-selected="board === 'bd'" :class="board === 'bd' ? 'bg-sc-red text-white shadow-sm' : 'text-sc-muted hover:text-sc-ink dark:text-gray-300'" class="rounded-full px-5 py-2 text-sm font-semibold transition">Business Dev</button>
+                <button type="button" role="tab" @click="board = 'ops'" :aria-selected="board === 'ops'" :class="board === 'ops' ? 'bg-sc-red text-white shadow-sm' : 'text-sc-muted hover:text-sc-ink dark:text-gray-300'" class="rounded-full px-5 py-2 text-sm font-semibold transition">OPS</button>
             </div>
-            <a href="{{ route('dashboard', ['refresh' => 1]) }}" class="text-xs text-gray-500 hover:text-brand-500">Refresh numbers (they update every 5 minutes)</a>
+            <a href="{{ route('dashboard', ['refresh' => 1]) }}" class="text-xs text-gray-500 hover:text-sc-red">Refresh numbers (they update every 5 minutes)</a>
         </div>
         <div x-show="board === 'bd'">@include('partials.dashboard.board-bd', ['bd' => $board['bd']])</div>
         <div x-show="board === 'ops'">
         @include('partials.dashboard.board-ops', ['ops' => $board['ops']])
-        <h3 class="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-gray-500">Accounts, users and subscriptions</h3>
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6 mb-6">
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-sm text-gray-500 dark:text-gray-400">Total Companies</span>
-                        <h4 class="stat-num mt-2">
-                            {{ number_format($stats['total_companies'] ?? 0) }}
-                        </h4>
-                    </div>
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-500/15">
-                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center gap-3 text-xs">
-                    <div class="flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-green-500"></span>
-                        <span>Active: {{ number_format($stats['active_companies'] ?? 0) }}</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-yellow-500"></span>
-                        <span>Pending: {{ number_format($stats['pending_companies'] ?? 0) }}</span>
-                    </div>
-                </div>
-            </div>
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-sm text-gray-500 dark:text-gray-400">Total Users</span>
-                        <h4 class="stat-num mt-2">
-                            {{ number_format($stats['total_users'] ?? 0) }}
-                        </h4>
-                    </div>
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/15">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-4 flex items-center gap-3 text-xs">
-                    <div class="flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-green-500"></span>
-                        <span>Verified: {{ number_format($stats['verified_users'] ?? 0) }}</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <span class="h-2 w-2 rounded-full bg-yellow-500"></span>
-                        <span>Pending: {{ number_format($stats['pending_verification_users'] ?? 0) }}</span>
-                    </div>
-                </div>
+        {{-- Accounts: companies, users, units, subscriptions and plan revenue in one panel. --}}
+        <section class="{{ $card }} mt-6 mb-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-base font-semibold text-sc-ink dark:text-white/90">Accounts, users and subscriptions</h2>
+                <span class="text-xs text-gray-500">MRR {{ \App\Support\Money::show($stats['monthly_recurring_revenue'] ?? 0, null, null, 0) }}</span>
             </div>
-
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-sm text-gray-500 dark:text-gray-400">Platform Metrics</span>
-                        <h4 class="stat-num mt-2">
-                            {{ number_format($stats['total_units'] ?? 0) }} Units
-                        </h4>
+            <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                @foreach ([
+                    ['Companies', number_format($stats['total_companies'] ?? 0), $dot('bg-sc-teal', number_format($stats['active_companies'] ?? 0).' active').' '.$dot('bg-sc-gold', number_format($stats['pending_companies'] ?? 0).' pending')],
+                    ['Users', number_format($stats['total_users'] ?? 0), $dot('bg-sc-teal', number_format($stats['verified_users'] ?? 0).' verified').' '.$dot('bg-sc-gold', number_format($stats['pending_verification_users'] ?? 0).' pending')],
+                    ['Units', number_format($stats['total_units'] ?? 0), e(number_format($stats['total_tenants'] ?? 0).' tenants')],
+                    ['Revenue', \App\Support\Money::show($stats['total_revenue'] ?? 0, null, null, 0), 'all time'],
+                    ['Subscriptions', number_format($subscriptionStats['active'] ?? 0), e(number_format($subscriptionStats['trial'] ?? 0).' trial · '.number_format($subscriptionStats['past_due'] ?? 0).' past due')],
+                ] as [$label, $value, $sub])
+                    <div class="rounded-2xl bg-sc-blush/60 p-4 dark:bg-white/5">
+                        <div class="text-xs text-sc-muted dark:text-gray-400">{{ $label }}</div>
+                        <div class="mt-1 text-2xl font-bold tracking-tight text-sc-ink dark:text-white">{{ $value }}</div>
+                        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">{!! $sub !!}</div>
                     </div>
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 dark:bg-green-500/15">
-                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16v16H4V4z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-4 text-xs text-gray-600 dark:text-gray-400">
-                    {{ number_format($stats['total_tenants'] ?? 0) }} Tenants | 
-                    {{ \App\Support\Money::show($stats['total_revenue'] ?? 0, null, null, 0) }} Revenue
-                </div>
+                @endforeach
             </div>
-
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-sm text-gray-500 dark:text-gray-400">Monthly Recurring Revenue</span>
-                        <h4 class="mt-2 text-title-sm font-bold text-gray-800 dark:text-white/90">
-                            {{ \App\Support\Money::show($stats['monthly_recurring_revenue'] ?? 0, null, null, 0) }}
-                        </h4>
-                    </div>
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 dark:bg-orange-500/15">
-                        <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-4 text-xs text-gray-600 dark:text-gray-400">
-                    Platform-wide MRR
-                </div>
+            <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800">
+                {!! $dot('bg-sc-teal', 'Active '.number_format($subscriptionStats['active'] ?? 0)) !!}
+                {!! $dot('bg-sc-ink', 'Trial '.number_format($subscriptionStats['trial'] ?? 0)) !!}
+                {!! $dot('bg-sc-gold', 'Past due '.number_format($subscriptionStats['past_due'] ?? 0)) !!}
+                {!! $dot('bg-sc-red', 'Cancelled '.number_format($subscriptionStats['cancelled'] ?? 0)) !!}
+                {!! $dot('bg-gray-300', 'Expired '.number_format($subscriptionStats['expired'] ?? 0)) !!}
+                <span class="ml-auto">Monthly {{ number_format($subscriptionStats['monthly_cycle'] ?? 0) }} · Yearly {{ number_format($subscriptionStats['yearly_cycle'] ?? 0) }}</span>
             </div>
-        </div>
+            @if (! empty($subscriptionStats['revenue_by_plan']))
+            <div class="mt-5 space-y-3">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Revenue by plan</h3>
+                @foreach ($subscriptionStats['revenue_by_plan'] as $plan)
+                    @php $percentage = $maxRevenue > 0 ? min(100, (($plan['revenue'] ?? 0) / $maxRevenue) * 100) : 0; @endphp
+                    <div>
+                        <div class="mb-1 flex justify-between text-sm">
+                            <span class="font-medium text-sc-ink dark:text-gray-200">{{ $plan['plan_name'] }}</span>
+                            <span class="text-gray-500">{{ number_format($plan['count']) }} companies · {{ number_format($plan['avg_units'] ?? 0) }} avg units · {{ \App\Support\Money::show($plan['revenue'] ?? 0, null, null, 0) }}</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-sc-line dark:bg-white/10"><div class="h-2 rounded-full bg-sc-red" style="width: {{ max(0, $percentage) }}%"></div></div>
+                    </div>
+                @endforeach
+            </div>
+            @endif
+        </section>
 
         @include('partials.dashboard.analytics-summary')
 
-        <!-- Subscription Stats Card -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 mb-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-sm text-gray-500 dark:text-gray-400">Active Subscriptions</span>
-                    <h4 class="stat-num mt-2">
-                        {{ number_format($subscriptionStats['active'] ?? 0) }}
-                    </h4>
-                </div>
-                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-500/15">
-                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4 flex flex-wrap items-center gap-3 text-xs">
-                <div class="flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-green-500"></span>
-                    <span>Active: {{ number_format($subscriptionStats['active'] ?? 0) }}</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-blue-500"></span>
-                    <span>Trial: {{ number_format($subscriptionStats['trial'] ?? 0) }}</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-yellow-500"></span>
-                    <span>Past Due: {{ number_format($subscriptionStats['past_due'] ?? 0) }}</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-red-500"></span>
-                    <span>Cancelled: {{ number_format($subscriptionStats['cancelled'] ?? 0) }}</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="h-2 w-2 rounded-full bg-gray-500"></span>
-                    <span>Expired: {{ number_format($subscriptionStats['expired'] ?? 0) }}</span>
-                </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                <div class="flex justify-between text-xs">
-                    <span class="text-gray-500">MRR: <strong class="text-gray-900 dark:text-white">{{ \App\Support\Money::show($subscriptionStats['total_mrr'] ?? 0, null, null, 0) }}</strong></span>
-                    <span class="text-gray-500">Monthly: {{ number_format($subscriptionStats['monthly_cycle'] ?? 0) }}</span>
-                    <span class="text-gray-500">Yearly: {{ number_format($subscriptionStats['yearly_cycle'] ?? 0) }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Revenue by Plan Chart -->
-        @if(!empty($subscriptionStats['revenue_by_plan']) && count($subscriptionStats['revenue_by_plan']) > 0)
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 mb-6">
-            <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 mb-4">Revenue by Plan</h4>
-            <div class="space-y-3">
-                @foreach($subscriptionStats['revenue_by_plan'] as $plan)
-                <div>
-                    <div class="flex justify-between text-sm mb-1">
-                        <span class="font-medium text-gray-700 dark:text-gray-300">{{ $plan['plan_name'] }}</span>
-                        <span class="text-gray-600 dark:text-gray-400">
-                            {{ number_format($plan['count']) }} companies · 
-                            {{ number_format($plan['avg_units'] ?? 0) }} avg units · 
-                            {{ \App\Support\Money::show($plan['revenue'] ?? 0, null, null, 0) }}
-                        </span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                        @php
-                            $percentage = $maxRevenue > 0 ? min(100, (($plan['revenue'] ?? 0) / $maxRevenue) * 100) : 0;
-                        @endphp
-                        <div class="bg-purple-600 h-2 rounded-full" 
-                            style="width: {{ max(0, $percentage) }}%">
-                        </div>
-                    </div>
-                </div>
-                @endforeach
-            </div>
-        </div>
-        @endif
-
         <!-- Tab Navigation -->
         <div class="mt-6">
-            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                <div class="border-b border-gray-200 px-5 pt-4 dark:border-gray-800">
+            <div class="{{ $card }} !p-0">
+                <div class="border-b border-gray-100 px-5 pt-4 dark:border-gray-800">
                     <div class="flex flex-wrap gap-2">
                         <!-- Tab 1: Companies -->
-                        <button @click="activeTab = 'companies'" :class="activeTab === 'companies' ? 'border-purple-500 text-purple-600 dark:text-purple-400 border-b-2 -mb-px' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
+                        <button @click="activeTab = 'companies'" :class="activeTab === 'companies' ? 'border-sc-red text-sc-ink dark:text-white border-b-2 -mb-px' : 'text-gray-500 hover:text-sc-ink dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
                             <svg class="inline w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                             </svg>
@@ -208,7 +90,7 @@
                         </button>
                         
                         <!-- Tab 2: Pending Users -->
-                        <button @click="activeTab = 'users'" :class="activeTab === 'users' ? 'border-purple-500 text-purple-600 dark:text-purple-400 border-b-2 -mb-px' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
+                        <button @click="activeTab = 'users'" :class="activeTab === 'users' ? 'border-sc-red text-sc-ink dark:text-white border-b-2 -mb-px' : 'text-gray-500 hover:text-sc-ink dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
                             <svg class="inline w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
                             </svg>
@@ -216,7 +98,7 @@
                         </button>
                         
                         <!-- Tab 3: Subscription Plans -->
-                        <button @click="activeTab = 'subscription_plans'" :class="activeTab === 'subscription_plans' ? 'border-purple-500 text-purple-600 dark:text-purple-400 border-b-2 -mb-px' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
+                        <button @click="activeTab = 'subscription_plans'" :class="activeTab === 'subscription_plans' ? 'border-sc-red text-sc-ink dark:text-white border-b-2 -mb-px' : 'text-gray-500 hover:text-sc-ink dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
                             <svg class="inline w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                             </svg>
@@ -224,7 +106,7 @@
                         </button>
                         
                         <!-- Tab 4: Company Subscriptions -->
-                        <button @click="activeTab = 'company_subscriptions'" :class="activeTab === 'company_subscriptions' ? 'border-purple-500 text-purple-600 dark:text-purple-400 border-b-2 -mb-px' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
+                        <button @click="activeTab = 'company_subscriptions'" :class="activeTab === 'company_subscriptions' ? 'border-sc-red text-sc-ink dark:text-white border-b-2 -mb-px' : 'text-gray-500 hover:text-sc-ink dark:text-gray-400'" class="px-4 py-2 text-sm font-medium transition-colors">
                             <svg class="inline w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                             </svg>
@@ -258,15 +140,15 @@
                                     <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-900">
                                         <td class="p-4 whitespace-nowrap">
                                             <div class="flex items-center gap-3">
-                                                <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-purple-100">
-                                                    <span class="text-sm font-medium text-purple-600">{{ substr($user['name'], 0, 1) }}</span>
+                                                <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-sc-blush">
+                                                    <span class="text-sm font-semibold text-sc-red">{{ substr($user['name'], 0, 1) }}</span>
                                                 </div>
                                                 <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ $user['name'] }}</span>
                                             </div>
                                         </td>
                                         <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ $user['email'] }}</td>
                                         <td class="p-4 whitespace-nowrap">
-                                            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                                            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-sc-warn text-sc-warn-ink dark:bg-amber-900 dark:text-amber-200">
                                                 {{ ucfirst($user['role_name']) }}
                                             </span>
                                         </td>
@@ -314,7 +196,7 @@
                                 <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">Subscription Plans</h4>
                                 <p class="text-sm text-gray-500 dark:text-gray-400">Manage available subscription plans and pricing tiers</p>
                             </div>
-                            <a href="{{ route('admin.subscriptions.plans.index') }}" class="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition">
+                            <a href="{{ route('admin.subscriptions.plans.index') }}" class="inline-flex items-center px-4 py-2 bg-sc-red hover:bg-sc-deep text-white text-sm font-semibold rounded-full transition">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                                 </svg>
@@ -331,7 +213,7 @@
                                 <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">Company Subscriptions</h4>
                                 <p class="text-sm text-gray-500 dark:text-gray-400">View which companies are subscribed to which plans</p>
                             </div>
-                            <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+                            <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center px-4 py-2 bg-sc-ink hover:bg-black text-white text-sm font-semibold rounded-full transition">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                                 </svg>
@@ -361,16 +243,16 @@
                                             {{ $subscription['company_name'] ?? 'N/A' }}
                                         </td>
                                         <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-sc-blush text-sc-deep dark:bg-sc-red/20 dark:text-sc-rose">
                                                 {{ $subscription['plan_name'] ?? 'N/A' }}
                                             </span>
                                         </td>
                                         <td class="p-4 whitespace-nowrap">
                                             <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium
-                                                @if($subscription['status'] === 'active') bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
-                                                @elseif($subscription['status'] === 'trial') bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200
-                                                @elseif($subscription['status'] === 'past_due') bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200
-                                                @elseif($subscription['status'] === 'cancelled') bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200
+                                                @if($subscription['status'] === 'active') bg-sc-ok text-sc-ok-ink dark:bg-green-900 dark:text-green-200
+                                                @elseif($subscription['status'] === 'trial') bg-gray-100 text-sc-ink dark:bg-gray-700 dark:text-gray-200
+                                                @elseif($subscription['status'] === 'past_due') bg-sc-warn text-sc-warn-ink dark:bg-amber-900 dark:text-amber-200
+                                                @elseif($subscription['status'] === 'cancelled') bg-sc-blush text-sc-red dark:bg-red-900 dark:text-red-200
                                                 @else bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300
                                                 @endif">
                                                 {{ ucfirst($subscription['status'] ?? 'N/A') }}
@@ -387,7 +269,7 @@
                                         </td>
                                         <td class="p-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                                             <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium
-                                                @if($subscription['auto_renew']) bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
+                                                @if($subscription['auto_renew']) bg-sc-ok text-sc-ok-ink dark:bg-green-900 dark:text-green-200
                                                 @else bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300
                                                 @endif">
                                                 {{ $subscription['auto_renew'] ? 'Yes' : 'No' }}
@@ -445,9 +327,7 @@ function sysAdminDashboard() {
         activeTab: 'companies',
         currentDate: new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
         
-        init() {
-            console.log('SysAdmin Dashboard loaded');
-        },
+        init() {},
         
         verifyUser(userId) {
             if (confirm('Verify this user? They will be able to log in and access the system.')) {

@@ -39,6 +39,23 @@ module.exports = {
         "theme-xs": ["12px", "18px"],
       },
       colors: {
+        // scharge's own colours (the public site's palette, public/assets/css/styles.css).
+        sc: {
+          red: "#DC2626",
+          deep: "#991B1B",
+          blush: "#FEF2F2",
+          line: "#FEE2E2",
+          rose: "#FCA5A5",
+          ink: "#1A1214",
+          muted: "#5C4A4E",
+          teal: "#0F766E",
+          gold: "#F2B33D",
+          sand: "#F5EBDD",
+          ok: "#F3FFD0",
+          "ok-ink": "#3B5200",
+          warn: "#FFF4DB",
+          "warn-ink": "#7A4F00",
+        },
         current: "currentColor",
         transparent: "transparent",
         white: "#FFFFFF",

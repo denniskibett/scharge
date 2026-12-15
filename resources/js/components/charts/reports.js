@@ -106,7 +106,7 @@ export default function reportCharts() {
         { name: "Billed", data: s.map((m) => conv(m.billed)) },
         { name: "Collected", data: s.map((m) => conv(m.collected)) },
       ],
-      colors: ["#465fff", "#12b76a"],
+      colors: ["#1A1214", "#DC2626"], // scharge ink (billed) and red (collected)
       stroke: { curve: "monotoneCubic", width: 2 },
       fill: { type: "gradient", gradient: { opacityFrom: 0.35, opacityTo: 0 } },
       xaxis: { categories: s.map((m) => m.month), axisBorder: { show: false }, axisTicks: { show: false } },
