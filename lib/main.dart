@@ -12,6 +12,7 @@ import 'core/device.dart';
 import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'core/updates.dart';
 import 'shared/gate_screen.dart';
 import 'shared/motion.dart';
 import 'shared/ui.dart';
@@ -159,7 +160,11 @@ class _ScAppState extends State<ScApp> with WidgetsBindingObserver {
         data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.of(context).textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.25)),
         child: child!,
       ),
-      home: AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: KeyedSubtree(key: ValueKey(home.runtimeType), child: home)),
+      // a newer APK in /downloads shows the update screen after the splash (owner, 15 Dec 2026)
+      home: UpdateGate(
+        ready: s.ready && !_mustUpdate,
+        child: AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: KeyedSubtree(key: ValueKey(home.runtimeType), child: home)),
+      ),
     );
   }
 }
