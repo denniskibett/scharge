@@ -13,10 +13,11 @@
 
 @section('content')
 @php
-    // Real counts per type; the page opens on the type asked for (?type=stays), else on All (3): every listing, filtered the same way.
+    // Real counts per type; the page opens on the type asked for (?type=stays), else on All (3): every listing, filtered the same way. Types with nothing listed get no tab.
     $kindCount = [0, 0, 0];
     foreach ($listingItems ?? [] as $h) { $kindCount[$h['k']] = ($kindCount[$h['k']] ?? 0) + 1; }
     $startKind = ['stays' => 1, 'bnb' => 1, 'plots' => 2, 'rent' => 0, 'all' => 3][request('type')] ?? 3;
+    if ($startKind < 3 && ! $kindCount[$startKind]) { $startKind = 3; } // a type with nothing listed has no tab: show All
 @endphp
 <section class="mk-top"><div class="wrap">
 <h1>Homes, short stays and plots across Kenya</h1>
@@ -29,7 +30,7 @@
 </div></section>
 <section class="section mk-browse" id="browse" data-kind="{{ $startKind }}" data-today="{{ now('Africa/Nairobi')->toDateString() }}"><div class="wrap stack">
 <div class="mk-bar">
-<div role="tablist" aria-label="Listing type" class="tabs"><button role="tab" class="tab" data-kind="3" aria-selected="false">All ({{ array_sum($kindCount) }})</button><button role="tab" class="tab" data-kind="0" aria-selected="false">Homes to rent ({{ $kindCount[0] }})</button><button role="tab" class="tab" data-kind="1" aria-selected="false">Short stays · BnB ({{ $kindCount[1] }})</button><button role="tab" class="tab" data-kind="2" aria-selected="false">Plots for sale ({{ $kindCount[2] }})</button></div>
+<div role="tablist" aria-label="Listing type" class="tabs"><button role="tab" class="tab" data-kind="3" aria-selected="false">All ({{ array_sum($kindCount) }})</button>@if ($kindCount[0])<button role="tab" class="tab" data-kind="0" aria-selected="false">Homes to rent ({{ $kindCount[0] }})</button> @endif @if ($kindCount[1])<button role="tab" class="tab" data-kind="1" aria-selected="false">Short stays · BnB ({{ $kindCount[1] }})</button> @endif @if ($kindCount[2])<button role="tab" class="tab" data-kind="2" aria-selected="false">Plots for sale ({{ $kindCount[2] }})</button> @endif </div>
 <div class="mk-controls">
 <label class="mk-price" for="lmax" id="lmax-wrap"><span class="range-label"><span id="lmax-label">Max rent</span> <b id="lmax-out"></b></span><input id="lmax" type="range"></label>
 <label class="check mk-check"><input id="lver" type="checkbox"> Inspected only</label>
