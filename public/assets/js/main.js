@@ -324,7 +324,7 @@
 
   var lroot = $('#browse');
   if (L && lroot) {
-    var ls = { kind: +(lroot.dataset.kind || 0), area: 'All', max: null, ver: false, sel: null };
+    var ls = { kind: +(lroot.dataset.kind || 0), area: 'All', max: null, ver: false, sel: null, q: '', sort: 'new' };
     var grid = $('#listing-grid'), detail = $('#detail'), backdrop = $('#detail-backdrop'), lastOpen = null;
     function closeDetail() { ls.sel = null; lrender(); }
     var TAG = [['var(--teal)', '#FFF'], ['var(--jac)', '#FFF'], ['var(--gold)', 'var(--ink)']];
@@ -333,25 +333,33 @@
       var K = L.kinds[ls.kind]; if (ls.max === null) ls.max = K.all ? Infinity : K.def;
       var pool = K.all ? L.items.slice() : L.items.filter(function (h) { return h.k === ls.kind; });
       var areas = ['All'].concat(pool.map(function (h) { return h.area; }).filter(function (a, i, arr) { return arr.indexOf(a) === i; }));
-      $('#area-chips').innerHTML = areas.map(function (a) { return '<button type="button" class="chip" aria-pressed="' + (a === ls.area) + '" data-area="' + esc(a) + '">' + esc(a) + '</button>'; }).join('');
-      $$('#area-chips .chip').forEach(function (b) { b.addEventListener('click', function () { ls.area = b.dataset.area; lrender(); }); });
+      if (areas.indexOf(ls.area) < 0) ls.area = 'All';
+      $('#larea').innerHTML = areas.map(function (a) { return '<option' + (a === ls.area ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
       $('#lmax-wrap').hidden = !!K.all;
       if (!K.all) { var pr = $('#lmax'); pr.min = K.min; pr.max = K.max; pr.step = K.step; pr.value = ls.max;
       $('#lmax-label').textContent = K.priceLabel; $('#lmax-out').textContent = 'KES ' + fmt(ls.max); }
       $$('[data-kind]', lroot).forEach(function (b) { b.setAttribute('aria-selected', +b.dataset.kind === ls.kind ? 'true' : 'false'); });
-      var list = pool.filter(function (h) { return h.price <= ls.max && (ls.area === 'All' || h.area === ls.area) && (!ls.ver || h.verified); });
-      $('#result-line').textContent = list.length + ' ' + K.name.toLowerCase() + (ls.area === 'All' ? '' : ' in ' + ls.area);
+      var q = ls.q.trim().toLowerCase();
+      var list = pool.filter(function (h) { return h.price <= ls.max && (ls.area === 'All' || h.area === ls.area) && (!ls.ver || h.verified)
+        && (!q || (h.title + ' ' + h.area + ' ' + (h.host || '') + ' ' + (h.owner || '')).toLowerCase().indexOf(q) > -1); });
+      if (ls.sort !== 'new') list.sort(function (a, b) { return ls.sort === 'low' ? a.price - b.price : b.price - a.price; });
+      $('#result-line').innerHTML = '<b>' + list.length + '</b> ' + (list.length === 1 ? ['home to rent', 'short stay', 'plot for sale', 'listing'][ls.kind] : K.name.toLowerCase()) + (ls.area === 'All' ? '' : ' in ' + esc(ls.area)) + (q ? ' matching “' + esc(ls.q.trim()) + '”' : '');
       grid.innerHTML = list.map(function (h) {
         var on = ls.sel === h.id, HK = L.kinds[h.k];
         // "Two Bedroom BnB · Capital Gardens": the home on one line, the building and area under it.
         var cut = h.title.indexOf(' · '), name = cut < 0 ? [h.title, ''] : [h.title.slice(0, cut), h.title.slice(cut + 3)];
-        return '<article class="listing' + (on ? ' is-selected' : '') + '"><div class="listing-photo" style="background-image:url(' + h.photo + ')"><span class="pill" style="background:' + TAG[h.k][0] + ';color:' + TAG[h.k][1] + '">' + esc(h.avail) + '</span>' + (h.verified ? '<span class="pill pill--ink">✓ Inspected</span>' : '') + '</div>' +
-          '<div class="listing-body">' + (h.url ? '<a class="listing-title" href="' + esc(h.url) + '">' + esc(name[0]) + '</a>' : '<b class="listing-title">' + esc(name[0]) + '</b>') +
-          '<span class="listing-where">' + esc((name[1] ? name[1] + ' · ' : '') + h.area) + '</span>' +
+        var where = (name[1] ? name[1] + ' · ' : '') + h.area;
+        return '<article class="listing mk-card' + (on ? ' is-selected' : '') + '">' +
+          '<button type="button" class="listing-photo" data-open="' + h.id + '" aria-label="' + esc(HK.btn + ': ' + h.title) + '" style="background-image:url(' + h.photo + ')">' +
+          '<span class="pill" style="background:' + TAG[h.k][0] + ';color:' + TAG[h.k][1] + '">' + esc(HK.tag) + '</span>' + (h.verified ? '<span class="pill pill--ink">✓ Inspected</span>' : '') + '</button>' +
+          '<div class="listing-body">' +
+          '<span class="mk-card-price">KES ' + fmt(h.price) + ' <small>' + HK.per + '</small></span>' +
+          (h.url ? '<a class="listing-title" href="' + esc(h.url) + '">' + esc(name[0]) + '</a>' : '<b class="listing-title">' + esc(name[0]) + '</b>') +
+          '<span class="listing-where">' + esc(where) + '</span>' +
           (h.host ? '<span class="listing-where">Hosted by <b style="color:var(--ink)">' + esc(h.host) + '</b></span>' : '') +
-          '<div class="listing-foot"><span class="listing-price">KES ' + fmt(h.price) + ' <span class="small muted" style="font-family:var(--font-body)">' + HK.per + '</span></span>' +
-          (h.k === 1 ? '' : '<span class="small muted">' + esc(h.costs) + '</span>') +
-          '<button type="button" class="btn ' + (on ? 'btn--ink' : 'btn--primary') + '" data-open="' + h.id + '">' + (on ? 'Selected' : HK.btn) + '</button></div></div></article>';
+          '<span class="mk-avail"><i></i>' + esc(h.avail) + '</span>' +
+          (h.k === 1 ? '' : '<span class="mk-costs">' + esc(h.costs) + '</span>') +
+          '<button type="button" class="mk-act" data-open="' + h.id + '">' + (on ? 'Selected' : esc(HK.btn)) + ' →</button></div></article>';
       }).join('');
       $('#none').hidden = list.length > 0;
       // Renter demand (docs/RENTER_DEMAND.md): what was searched and how many matched, once the person stops changing filters.
@@ -385,6 +393,10 @@
     $$('[data-kind]', lroot).forEach(function (b) { b.addEventListener('click', function () { ls.kind = +b.dataset.kind; ls.area = 'All'; ls.max = null; ls.sel = null; $('#d-form').classList.remove('is-sent'); lrender(); }); });
     $('#lmax').addEventListener('input', function () { ls.max = +this.value; lrender(); });
     $('#lver').addEventListener('change', function () { ls.ver = this.checked; lrender(); });
+    $('#larea').addEventListener('change', function () { ls.area = this.value; lrender(); });
+    $('#lsort').addEventListener('change', function () { ls.sort = this.value; lrender(); });
+    $('#lq').addEventListener('input', function () { ls.q = this.value; lrender(); });
+    $('#mk-search').addEventListener('submit', function () { ls.q = $('#lq').value; lrender(); lroot.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); });
     $('#d-close').addEventListener('click', closeDetail);
     if (backdrop) backdrop.addEventListener('click', closeDetail);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !detail.hidden) closeDetail(); });
