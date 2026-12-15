@@ -75,7 +75,7 @@
       setField(form, 'listing_title', text('#d-title'));
       setField(form, 'listing_area', comma > -1 ? sub.slice(0, comma) : sub);
       setField(form, 'listing_owner', comma > -1 ? sub.slice(comma + 2) : '');
-      setField(form, 'listing_kind', kind);
+      setField(form, 'listing_kind', ($('#detail') && $('#detail').dataset.kind) || kind); // the listing's own type, also from the All tab
       setField(form, 'listing_action', text('#d-form-title'));
       var detail = $('#detail');
       setField(form, 'listing_slug', detail ? detail.dataset.slug : ''); // which listing: routes the request to its landlord
@@ -83,7 +83,7 @@
       var max = $('#lmax');
       setField(form, 'search_kind', kind);
       setField(form, 'search_area', text('#area-chips [aria-pressed="true"]'));
-      setField(form, 'search_max', max ? max.value : '');
+      setField(form, 'search_max', max && !max.closest('[hidden]') ? max.value : ''); // no price cap on the All tab
     }
   }
 

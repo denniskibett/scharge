@@ -329,54 +329,57 @@
     function closeDetail() { ls.sel = null; lrender(); }
     var TAG = [['var(--teal)', '#FFF'], ['var(--jac)', '#FFF'], ['var(--gold)', 'var(--ink)']];
     function lrender() {
-      var K = L.kinds[ls.kind]; if (ls.max === null) ls.max = K.def;
-      var pool = L.items.filter(function (h) { return h.k === ls.kind; });
+      // All (K.all): every listing; prices differ by type (a month, a night, a plot), so no price slider there.
+      var K = L.kinds[ls.kind]; if (ls.max === null) ls.max = K.all ? Infinity : K.def;
+      var pool = K.all ? L.items.slice() : L.items.filter(function (h) { return h.k === ls.kind; });
       var areas = ['All'].concat(pool.map(function (h) { return h.area; }).filter(function (a, i, arr) { return arr.indexOf(a) === i; }));
       $('#area-chips').innerHTML = areas.map(function (a) { return '<button type="button" class="chip" aria-pressed="' + (a === ls.area) + '" data-area="' + esc(a) + '">' + esc(a) + '</button>'; }).join('');
       $$('#area-chips .chip').forEach(function (b) { b.addEventListener('click', function () { ls.area = b.dataset.area; lrender(); }); });
-      var pr = $('#lmax'); pr.min = K.min; pr.max = K.max; pr.step = K.step; pr.value = ls.max;
-      $('#lmax-label').textContent = K.priceLabel; $('#lmax-out').textContent = 'KES ' + fmt(ls.max);
+      $('#lmax-wrap').hidden = !!K.all;
+      if (!K.all) { var pr = $('#lmax'); pr.min = K.min; pr.max = K.max; pr.step = K.step; pr.value = ls.max;
+      $('#lmax-label').textContent = K.priceLabel; $('#lmax-out').textContent = 'KES ' + fmt(ls.max); }
       $$('[data-kind]', lroot).forEach(function (b) { b.setAttribute('aria-selected', +b.dataset.kind === ls.kind ? 'true' : 'false'); });
       var list = pool.filter(function (h) { return h.price <= ls.max && (ls.area === 'All' || h.area === ls.area) && (!ls.ver || h.verified); });
       $('#result-line').textContent = list.length + ' ' + K.name.toLowerCase() + (ls.area === 'All' ? '' : ' in ' + ls.area);
       grid.innerHTML = list.map(function (h) {
-        var on = ls.sel === h.id;
+        var on = ls.sel === h.id, HK = L.kinds[h.k];
         // "Two Bedroom BnB · Capital Gardens": the home on one line, the building and area under it.
         var cut = h.title.indexOf(' · '), name = cut < 0 ? [h.title, ''] : [h.title.slice(0, cut), h.title.slice(cut + 3)];
-        return '<article class="listing' + (on ? ' is-selected' : '') + '"><div class="listing-photo" style="background-image:url(' + h.photo + ')"><span class="pill" style="background:' + TAG[ls.kind][0] + ';color:' + TAG[ls.kind][1] + '">' + esc(h.avail) + '</span>' + (h.verified ? '<span class="pill pill--ink">✓ Inspected</span>' : '') + '</div>' +
+        return '<article class="listing' + (on ? ' is-selected' : '') + '"><div class="listing-photo" style="background-image:url(' + h.photo + ')"><span class="pill" style="background:' + TAG[h.k][0] + ';color:' + TAG[h.k][1] + '">' + esc(h.avail) + '</span>' + (h.verified ? '<span class="pill pill--ink">✓ Inspected</span>' : '') + '</div>' +
           '<div class="listing-body">' + (h.url ? '<a class="listing-title" href="' + esc(h.url) + '">' + esc(name[0]) + '</a>' : '<b class="listing-title">' + esc(name[0]) + '</b>') +
           '<span class="listing-where">' + esc((name[1] ? name[1] + ' · ' : '') + h.area) + '</span>' +
           (h.host ? '<span class="listing-where">Hosted by <b style="color:var(--ink)">' + esc(h.host) + '</b></span>' : '') +
-          '<div class="listing-foot"><span class="listing-price">KES ' + fmt(h.price) + ' <span class="small muted" style="font-family:var(--font-body)">' + K.per + '</span></span>' +
-          (ls.kind === 1 ? '' : '<span class="small muted">' + esc(h.costs) + '</span>') +
-          '<button type="button" class="btn ' + (on ? 'btn--ink' : 'btn--primary') + '" data-open="' + h.id + '">' + (on ? 'Selected' : K.btn) + '</button></div></div></article>';
+          '<div class="listing-foot"><span class="listing-price">KES ' + fmt(h.price) + ' <span class="small muted" style="font-family:var(--font-body)">' + HK.per + '</span></span>' +
+          (h.k === 1 ? '' : '<span class="small muted">' + esc(h.costs) + '</span>') +
+          '<button type="button" class="btn ' + (on ? 'btn--ink' : 'btn--primary') + '" data-open="' + h.id + '">' + (on ? 'Selected' : HK.btn) + '</button></div></div></article>';
       }).join('');
       $('#none').hidden = list.length > 0;
       // Renter demand (docs/RENTER_DEMAND.md): what was searched and how many matched, once the person stops changing filters.
       clearTimeout(lrender.demandTimer);
       lrender.demandTimer = setTimeout(function () {
-        try { navigator.sendBeacon('/t', JSON.stringify({ type: 'search', path: location.pathname, kind: K.name, area: ls.area, max: ls.max, results: list.length })); } catch (e) {}
+        try { navigator.sendBeacon('/t', JSON.stringify({ type: 'search', path: location.pathname, kind: K.name, area: ls.area, max: K.all ? null : ls.max, results: list.length })); } catch (e) {}
       }, 1500);
       $$('[data-open]', grid).forEach(function (b) { b.addEventListener('click', function () { ls.sel = +b.dataset.open; lastOpen = ls.sel; lrender(); $('#d-close').focus(); listingViewed($('#d-title').textContent); }); });
-      var S = L.items.filter(function (h) { return h.id === ls.sel && h.k === ls.kind; })[0];
+      var S = L.items.filter(function (h) { return h.id === ls.sel && (K.all || h.k === ls.kind); })[0];
       var wasOpen = !detail.hidden;
       detail.hidden = !S; if (backdrop) backdrop.hidden = !S;
       document.body.classList.toggle('modal-open', !!S);
       if (wasOpen && !S && lastOpen !== null) { var back = $('[data-open="' + lastOpen + '"]', grid); if (back) back.focus(); }
       if (S) {
+        var SK = L.kinds[S.k]; detail.dataset.kind = SK.name;
         $('#d-title').textContent = S.title; $('#d-sub').textContent = S.area + ', ' + S.owner + (S.host ? ' · Hosted by ' + S.host : ''); $('#detail').dataset.slug = S.slug || '';
-        $('#d-lines').innerHTML = [[ls.kind === 2 ? 'Price' : ls.kind === 1 ? 'Per night' : 'Rent', 'KES ' + fmt(S.price)], ['Other costs', S.costs], ['Availability', S.avail], ['Inspected by scharge', S.verified ? 'Yes' : 'Listed by owner']].map(function (r) { return '<div class="kv"><span class="muted">' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
+        $('#d-lines').innerHTML = [[S.k === 2 ? 'Price' : S.k === 1 ? 'Per night' : 'Rent', 'KES ' + fmt(S.price)], ['Other costs', S.costs], ['Availability', S.avail], ['Inspected by scharge', S.verified ? 'Yes' : 'Listed by owner']].map(function (r) { return '<div class="kv"><span class="muted">' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
         if (S.photos && S.photos.length) {
           $('#d-lines').insertAdjacentHTML('afterbegin', galleryHtml(S.photos, S.title));
           gallery($('#d-lines'));
         }
-        if (ls.kind === 1 && lroot.dataset.today) {
+        if (S.k === 1 && lroot.dataset.today) {
           $('#d-lines').insertAdjacentHTML('beforeend', '<h4 class="cal-title">Free dates</h4><div class="cal-wrap">' + stayCalendar(S.booked, lroot.dataset.today) + '</div>');
           pickDates($('#d-lines .cal-wrap'), $('#d-when'));
         }
         $('#d-tags').innerHTML = S.tags.map(function (t) { return '<span class="pill" style="background:var(--blush)">' + esc(t) + '</span>'; }).join('');
-        $('#d-form-title').textContent = K.formTitle; $('#d-when-label').textContent = K.whenLabel; $('#d-when').placeholder = K.whenHint;
-        $('#d-submit').textContent = K.formBtn; $('#d-thanks-msg').textContent = K.sentMsg;
+        $('#d-form-title').textContent = SK.formTitle; $('#d-when-label').textContent = SK.whenLabel; $('#d-when').placeholder = SK.whenHint;
+        $('#d-submit').textContent = SK.formBtn; $('#d-thanks-msg').textContent = SK.sentMsg;
       }
     }
     $$('[data-kind]', lroot).forEach(function (b) { b.addEventListener('click', function () { ls.kind = +b.dataset.kind; ls.area = 'All'; ls.max = null; ls.sel = null; $('#d-form').classList.remove('is-sent'); lrender(); }); });
