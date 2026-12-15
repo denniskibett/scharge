@@ -72,11 +72,13 @@ class Playbook
     {
         $book = self::for($company);
         $subject = $company->profile('email_subject') ?: $book['subject'];
-        $body = $company->profile('email_body') ?: $book['body'];
-        // The template's own text gets the owners-abroad line (Sharet Pay) once; a saved draft is left as the manager wrote it.
-        if (! $company->profile('email_body') && ($abroad = self::abroad($company)) && ! str_contains($body, 'Two ways to pay') && ! str_contains($body, 'scharge can manage your hotel')) {
-            $body = preg_replace('/\n\nYou can pick a time/', "\n\n".$abroad."\n\nYou can pick a time", $body, 1);
+        // No saved draft: the problem-first email (their problems, priced by them; never our features).
+        if (! $company->profile('email_body')) {
+            $mail = self::compose($company, $manager, [], null);
+
+            return ['subject' => $company->profile('email_subject') ? self::fill($subject, $company, $manager) : $mail['subject'], 'body' => $mail['body']];
         }
+        $body = $company->profile('email_body');
 
         return ['subject' => self::fill($subject, $company, $manager), 'body' => self::fill($body, $company, $manager)];
     }
@@ -186,12 +188,13 @@ class Playbook
     }
 
     /**
-     * A researched email: what we noticed about them, the problems that come with it, how scharge fixes each, and the
-     * demo link. $research is the account manager's own finding (one or two sentences).
+     * A researched, problem-first email (owner, 15 Dec 2026): what we noticed about them, the problems that come with it
+     * (never how scharge fixes them), and a link to put a number on each; the saving is shown once they have.
+     * $research is the account manager's own finding (one or two sentences).
      */
     public static function compose(Company $company, ?User $manager, array $painKeys, ?string $research): array
     {
-        $pains = array_intersect_key(self::pains($company), array_flip($painKeys)) ?: array_slice(self::pains($company), 0, 2, true);
+        $pains = array_intersect_key(self::pains($company), array_flip($painKeys)) ?: array_slice(self::pains($company), 0, 3, true);
         $name = preg_replace('/\s*\([^()]*\)\s*$/', '', $company->name);
         $city = $company->profile('city') ?: 'Kenya';
         $noticed = trim((string) $research) !== ''
@@ -199,15 +202,12 @@ class Playbook
             : 'We were looking at '.$name.' and the properties you handle in '.$city.'.';
 
         $lines = ["Hello {$name} team,", "We are from scharge. {$noticed}"];
-        $lines[] = 'Teams in your position usually tell us about '.(count($pains) > 1 ? 'a few headaches' : 'one headache').":\n"
-            .collect($pains)->map(fn ($x) => '• '.$x[0].' → '.$x[1])->join("\n");
-        if ($abroad = self::abroad($company)) {
-            $lines[] = $abroad;
-        }
-        $lines[] = 'If any of that sounds familiar, we can show you how it would work on one of your properties in 20 minutes.';
+        $lines[] = 'Teams in your position usually lose time and money to '.(count($pains) > 1 ? 'a few things' : 'one thing').":\n"
+            .collect($pains)->map(fn ($x) => '• '.$x[0])->join("\n");
+        $lines[] = 'Have you ever put a number on what '.(count($pains) > 1 ? 'these cost' : 'it costs').' you a month? Most teams haven\'t, and it is usually more than they think.';
         $first = array_values($pains)[0][0] ?? 'Month-end billing';
         $hook = preg_split('/ (and|until|that|by|on|in) /', rtrim($first, '.'))[0];
-        $subject = $name.': '.lcfirst($hook).'?';
+        $subject = $name.': what does '.lcfirst($hook).' cost you?';
 
         return [
             'subject' => self::fill(\Illuminate\Support\Str::limit($subject, 110, '…'), $company, $manager),
@@ -307,7 +307,8 @@ class Playbook
 
     public const OPT_OUT = "If you'd rather not hear from us, reply \"stop\" and we won't email you again.";
 
-    private const SIGN = "\n\nYou can pick a time and tell us about your properties here (2 minutes): {demo_link}\n\nKind regards,\n{manager}\nAccount Manager, scharge\n{manager_email}  {manager_phone}\nhttps://scharge.sharet.africa";
+    /** Problem first (owner, 15 Dec 2026): ask them to price their problems; the saving is shown on the demo page. */
+    private const SIGN = "\n\nPut a rough number on each here (2 minutes) and we'll show you, in shillings, what you'd save: {demo_link}\n\nIf someone else runs this day to day, forward them this email; the link works for them too.\n\nKind regards,\n{manager}\nAccount Manager, scharge\n{manager_email}  {manager_phone}\nhttps://scharge.sharet.africa";
 
     private const BOOKS = [
         'seller' => [

@@ -195,6 +195,15 @@ class DemoRequestService
                 'contact' => ['date' => $data['contact_date'], 'window' => $data['contact_window'], 'channel' => $data['channel']],
                 'project_type' => self::ROLES[$data['role']] ?? null,
             ];
+            // Problem first (owner, 15 Dec 2026): what their problems cost them a month, and what scharge would save.
+            $group = \App\Modules\CRM\Support\ProblemCost::group($data['role'], $mix);
+            $answers = (array) (($data['costs'] ?? [])[$group] ?? []);
+            if ($answers) {
+                $details['problem_cost'] = \App\Modules\CRM\Support\ProblemCost::estimate($group, $answers, isset($data['staff_cost']) ? (int) $data['staff_cost'] : null,
+                    $totalUnits, (int) ($data['avg_rent'] ?? 0), (int) ($data['vacant_units'] ?? 0));
+                $profile['problem_cost'] = ['monthly' => $details['problem_cost']['cost'], 'saving' => $details['problem_cost']['saving'], 'at' => now()->toDateString()];
+                $company->update(['crm_profile' => $profile]);
+            }
             // One open request per ref: the same answers again (a double click, a resubmit) change nothing; new
             // answers are merged into the open request (what is new wins, what only the old one had is kept).
             $open = self::openFor($company, $ref);

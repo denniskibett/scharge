@@ -53,15 +53,15 @@ class FollowUpEmail
     public static function compose(Company $company, ?User $manager, CrmFollowUp $first): array
     {
         $name = preg_replace('/\s*\([^()]*\)\s*$/', '', $company->name);
-        $fixes = collect(Playbook::pains($company))->take(2)->map(fn ($p) => '• '.ucfirst(rtrim($p[1], '.')))->join("\n");
+        // Problem first (owner, 15 Dec 2026): remind them of the problems, never list our features.
+        $problems = collect(Playbook::pains($company))->take(2)->map(fn ($p) => '• '.ucfirst(rtrim($p[0], '.')))->join("\n");
         $sent = Carbon::parse($first->created_at)->tz(config('app.schedule_timezone', 'Africa/Nairobi'));
         $subject = trim(preg_replace('/^Cold email:\s*/', '', (string) $first->title));
 
         $body = "Hello {$name} team,\n\n"
-            .'I am following up on my email of '.$sent->format('j F')." in case it got buried. In short, with scharge:\n{$fixes}\n\n"
-            .(Playbook::abroad($company) ? Playbook::abroad($company)."\n\n" : '')
-            ."If that would help, I can show you how it works on one of your own properties in 20 minutes. You can pick a time here (2 minutes): {demo_link}\n\n"
-            ."Or reply with a good time and number, and I will call you.\n\n"
+            .'I am following up on my email of '.$sent->format('j F')." in case it got buried. One question: what do these cost you a month?\n{$problems}\n\n"
+            ."Put a rough number on each here (2 minutes) and we'll show you, in shillings, what you'd save: {demo_link}\n\n"
+            ."If someone else runs this day to day, forward them this email; the link works for them too.\n\n"
             ."Kind regards,\n{manager}\nAccount Manager, scharge\n{manager_email}  {manager_phone}\nhttps://scharge.sharet.africa";
 
         return [

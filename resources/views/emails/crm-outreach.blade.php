@@ -5,8 +5,8 @@
   $logoSrc = isset($message) ? $message->embed(public_path('images/email/scharge-logo-white.png')) : asset('images/email/scharge-logo-white.png');
   $sans = "'DM Sans','Helvetica Neue',Helvetica,Arial,sans-serif";
   $display = "'Unbounded','Arial Black',Arial,sans-serif";
-  $offers = array_values(array_filter($book['offers'] ?? [], fn ($o) => ! str_starts_with($o, 'Pricing')));
-  $offers = array_slice($offers, 0, 4);
+  // Problem first (owner, 15 Dec 2026): cold emails name their problems, never our features; no offers list.
+  $offers = [];
   $demoHref = $company ? \App\Modules\CRM\Support\Playbook::demoUrl($company).(! empty($track) ? '?t='.$track : '') : $base;
   $plain = \App\Modules\CRM\Support\EmailBody::toText($body);
   $paragraphs = preg_split("/\n{2,}/", $plain);
@@ -54,9 +54,9 @@
       @unless (! empty($client))
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr>
         <td style="border-radius:12px;background:#DC2626;">
-          <a href="{{ $demoHref }}" style="display:inline-block;padding:14px 26px;font-family:{!! $sans !!};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;">Book your demo</a>
+          <a href="{{ $demoHref }}" style="display:inline-block;padding:14px 26px;font-family:{!! $sans !!};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;">What is this costing you?</a>
         </td>
-        <td style="padding-left:16px;font-family:{!! $sans !!};font-size:13px;color:#5C4A4E;">2 minutes: your properties<br>and a time that suits you</td>
+        <td style="padding-left:16px;font-family:{!! $sans !!};font-size:13px;color:#5C4A4E;">2 minutes: put a number on it<br>and see what you'd save</td>
       </tr></table>
       @endunless
     </td></tr>
