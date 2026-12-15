@@ -69,6 +69,8 @@ class DemoRequestController extends Controller
             'contact_window' => in_array($in['contact_window'] ?? null, Demo::WINDOWS, true) ? $in['contact_window'] : null,
             'channel' => in_array($in['channel'] ?? null, Demo::CHANNELS, true) ? $in['channel'] : null,
             'message' => $str($in['message'] ?? null, 2000),
+            'costs' => self::costs($in['costs'] ?? null) ?: null,
+            'staff_cost' => is_numeric($in['staff_cost'] ?? null) ? max(0, min(10000000, (int) $in['staff_cost'])) : null,
             'company' => array_filter([
                 'entity_type' => in_array($in['company']['entity_type'] ?? null, ['business', 'individual'], true) ? $in['company']['entity_type'] : null,
                 'legal_name' => $str($in['company']['legal_name'] ?? null, 190), 'kra_pin' => $str($in['company']['kra_pin'] ?? null, 20),
@@ -132,6 +134,10 @@ class DemoRequestController extends Controller
             'contact_window' => ['required', Rule::in(Demo::WINDOWS)],
             'channel' => ['required', Rule::in(Demo::CHANNELS)],
             'message' => ['nullable', 'string', 'max:2000'],
+            'costs' => ['nullable', 'array'],
+            'costs.*' => ['nullable', 'array'],
+            'costs.*.*' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'staff_cost' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'consent' => ['accepted'],
         ], ['consent.accepted' => 'Please agree to be contacted about the demo.', 'properties.*.type.required_with' => 'Pick a property type for each property (apartments, offices, Airbnb…).', 'company.kra_pin.regex' => 'A KRA PIN looks like P051234567X (a letter, 9 digits, a letter).'], ['properties.*.units' => 'units', 'properties.*.type' => 'property type']);
         if (! Normalizer::phone($data['phone'], '254')) {
@@ -141,6 +147,7 @@ class DemoRequestController extends Controller
             throw ValidationException::withMessages(['properties' => 'Add at least one property (a name or a number of units).']);
         }
 
+        $data['costs'] = self::costs($data['costs'] ?? null);
         $this->demos->submit($company, $data, strtoupper($ref));
         $fresh = $company->fresh();                            // booked: the half-filled draft is no longer needed
         $profile = (array) $fresh->crm_profile;
@@ -148,6 +155,23 @@ class DemoRequestController extends Controller
         $fresh->forceFill(['crm_profile' => $profile])->saveQuietly();
 
         return redirect()->route('site.demo-request.thanks', $ref);
+    }
+
+    /** Problem costs from the form, only known groups and problems, as numbers: [group => [key => value]]. */
+    private static function costs(mixed $in): array
+    {
+        $out = [];
+        foreach (\App\Modules\CRM\Support\ProblemCost::PROBLEMS as $group => $problems) {
+            foreach (array_keys($problems) as $key) {
+                $v = $in[$group][$key] ?? null;
+                if (is_numeric($v) && (float) $v > 0) {
+                    $f = min(100000000, (float) $v);
+                    $out[$group][$key] = floor($f) === $f ? (int) $f : $f;
+                }
+            }
+        }
+
+        return $out;
     }
 
     public function thanks(string $ref): View

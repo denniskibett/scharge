@@ -45,13 +45,17 @@ class DemoFormStepsTest extends RentSchemaTestCase
         $this->assertArrayNotHasKey('channel', $draft['data']);           // only known channels are kept
     }
 
-    public function test_the_way_they_want_to_pay_is_kept(): void
+    public function test_problem_costs_are_kept_and_the_page_asks_for_them_not_our_features(): void
     {
-        $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'pricing_model' => 'rent_collection', 'avg_rent' => '18000'])->assertOk();
-        $this->assertSame(['rent_collection', 18000], [$this->profile()['demo_draft']['data']['pricing_model'], $this->profile()['demo_draft']['data']['avg_rent']]);
-        $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'pricing_model' => 'free money'])->assertOk();
-        $this->assertArrayNotHasKey('pricing_model', $this->profile()['demo_draft']['data']);
-        $this->get('/demo/'.self::REF)->assertOk()->assertSee('Rent collection')->assertSee('Per unit per month');
+        $this->post('/demo/'.self::REF.'/draft', ['step' => 3, 'avg_rent' => '18000', 'staff_cost' => '40000',
+            'costs' => ['rent' => ['chasing' => '20', 'arrears' => '50000', 'made_up' => '9'], 'nope' => ['x' => '1']]])->assertOk();
+        $data = $this->profile()['demo_draft']['data'];
+        $this->assertSame([18000, 40000], [$data['avg_rent'], $data['staff_cost']]);
+        $this->assertSame(['rent' => ['chasing' => 20, 'arrears' => 50000]], $data['costs']);   // only known problems are kept
+
+        $this->get('/demo/'.self::REF)->assertOk()
+            ->assertSee('What do these cost you today?')->assertSee('Chasing tenants for rent')
+            ->assertDontSee('How would you like to pay?')->assertDontSee('What would you like to see?');
     }
 
     public function test_coming_back_continues_at_the_saved_step_with_answers_filled_in(): void

@@ -50,10 +50,27 @@
   </table>
   @if ($f->detail('mix'))<p><strong>Property type:</strong> {{ $f->detail('property_class') }} · {{ Demo::mixLabel($f->detail('mix')) }}</p>@endif
 
+  @php $pc = $f->detail('problem_cost'); @endphp
+  @if ($pc && ! empty($pc['lines']))
+  <h2>What their problems cost them (their own numbers): open the demo here</h2>
+  <table>
+    <tr><th>Problem</th><th class="num">Costs a month</th><th class="num">scharge saves</th></tr>
+    @foreach ($pc['lines'] as $l)
+      <tr><td>{{ $l['problem'] }}@if ($l['unit'] === 'hours')<br><span style="color:#5C4A4E;font-size:10px">{{ $l['value'] }} hours a month at KES {{ number_format($pc['staff_cost']) }} a month of staff time</span>@endif</td><td class="num">KES {{ number_format($l['cost']) }}</td><td class="num">KES {{ number_format($l['saving']) }}</td></tr>
+    @endforeach
+    <tr><td><strong>Total</strong></td><td class="num"><strong>KES {{ number_format($pc['cost']) }}</strong></td><td class="num">KES {{ number_format($pc['saving_gross']) }}</td></tr>
+    <tr><td colspan="2">Less {{ $pc['fee_label'] }}</td><td class="num">− KES {{ number_format($pc['fee']) }}</td></tr>
+    <tr><td colspan="2"><strong>Net saving a month (shown to them)</strong></td><td class="num"><strong>KES {{ number_format($pc['saving']) }}</strong></td></tr>
+  </table>
+  <p style="font-size:10px;color:#5C4A4E">Run the call problem first: go through each line in their words and confirm their number, then show how each one goes away on their own building. Pricing comes last.</p>
+  @endif
+
+  @if ($f->detail('interests'))
   <h2>Wants to see</h2>
   <table>
-    @forelse ($f->detail('interests', []) as $i)<tr><td>✓ {{ Demo::INTERESTS[$i] ?? $i }}</td></tr>@empty<tr><td>-</td></tr>@endforelse
+    @foreach ($f->detail('interests', []) as $i)<tr><td>✓ {{ Demo::INTERESTS[$i] ?? $i }}</td></tr>@endforeach
   </table>
+  @endif
 
   @if ($f->notes)<h2>Their note</h2><p>{{ $f->notes }}</p>@endif
 </div>

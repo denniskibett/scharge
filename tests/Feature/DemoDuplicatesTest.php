@@ -61,6 +61,21 @@ class DemoDuplicatesTest extends RentSchemaTestCase
         $this->assertSame($mails, count(Mail::sent(\App\Modules\CRM\Mail\DemoRequestNotice::class)));
     }
 
+    public function test_their_problem_costs_become_a_saving_on_the_request_and_the_thanks_page(): void
+    {
+        $company = \App\Models\Company::withoutGlobalScopes()->find($this->co);
+        $demo = app(DemoRequestService::class)->submit($company, $this->form(['role' => 'agent', 'avg_rent' => 15000, 'staff_cost' => 35200,
+            'costs' => ['rent' => ['chasing' => 44, 'month_end' => 22], 'shortstay' => ['commission' => 90000]]]), 'RESIDENTIAL-TEST01');
+
+        $pc = $demo->detail('problem_cost');
+        $this->assertSame('rent', $pc['group']);
+        $this->assertSame(['chasing', 'month_end'], array_column($pc['lines'], 'key'));   // only the list for their role
+        $this->assertSame(8800 + 4400, $pc['cost']);
+        $this->assertSame($pc['cost'], $company->fresh()->profile('problem_cost.monthly'));
+        $this->get('/demo/RESIDENTIAL-TEST01/thanks')->assertOk()
+            ->assertSee('What it costs you today')->assertSee('KES 13,200')->assertSee('a month');
+    }
+
     public function test_new_answers_merge_into_the_open_request(): void
     {
         $service = app(DemoRequestService::class);

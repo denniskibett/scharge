@@ -1,20 +1,23 @@
 @extends('home.layout')
 @section('robots', 'noindex,nofollow')
 @section('title', 'Book your scharge demo | '.$company->name)
-@section('description', 'Tell us about your properties and pick a time for your scharge demo.')
+@section('description', 'Put a rough number on what rent collection costs you today, and see what you would save.')
 
 @php
     use App\Modules\CRM\Services\DemoRequestService as Demo;
+    use App\Modules\CRM\Support\ProblemCost as Cost;
     $companyName = preg_replace('/\s*\([^()]*\)\s*$/', '', $company->name);
     $draft = $draft ?? [];
     $val = fn (string $k, $default = null) => old($k, data_get($draft, $k, $default));
     $oldProps = $val('properties', [['name' => '', 'type' => '', 'location' => $company->profile('area') ?: $company->profile('city'), 'units' => '']]);
-    $steps = [1 => 'Who you are', 2 => 'What to see', 3 => 'Your properties', 4 => 'When to talk'];
+    // Problem first (owner, 15 Dec 2026): their properties, then what today's problems cost them; the saving comes after.
+    $steps = [1 => 'Who you are', 2 => 'Your properties', 3 => 'What it costs you', 4 => 'When to talk'];
+    $group = Cost::group($val('role'));
     // Validation errors open the step that has the first one; otherwise continue where they stopped.
     $errStep = collect($errors->keys())->map(fn ($k) => match (true) {
         in_array(explode('.', $k)[0], ['role', 'name', 'job_title', 'phone', 'email'], true) => 1,
-        str_starts_with($k, 'interests') => 2,
-        str_starts_with($k, 'properties') || $k === 'billing_now' => 3,
+        str_starts_with($k, 'properties') || in_array($k, ['billing_now', 'avg_rent', 'vacant_units'], true) => 2,
+        str_starts_with($k, 'costs') || $k === 'staff_cost' => 3,
         default => 4,
     })->min();
     $startStep = $errStep ?: max(1, min(4, (int) ($draftStep ?? 1)));
@@ -66,6 +69,26 @@
         @if ($done?->detail('contact.date')) on {{ \Illuminate\Support\Carbon::parse($done->detail('contact.date'))->format('l j F') }}, {{ $done->detail('contact.window') }}, by {{ $done->detail('contact.channel') === 'WhatsApp' ? 'WhatsApp' : lcfirst($done->detail('contact.channel')) }}@endif
         to set up your demo for {{ $companyName }}.
     </p>
+    @php $pc = $done?->detail('problem_cost'); $kes = fn ($n) => 'KES '.number_format((int) $n); @endphp
+    @if ($pc && ! empty($pc['lines']))
+    <div class="dr-company" style="border-style:solid;padding:16px">
+        <span class="label">What it costs you today, and what you'd save</span>
+        <table style="width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px">
+            <tr class="muted small"><th style="text-align:left;padding:6px 0">Problem</th><th style="text-align:right">Costs you a month</th><th style="text-align:right">You'd save</th></tr>
+            @foreach ($pc['lines'] as $l)
+                <tr style="border-top:1px solid var(--line)"><td style="padding:8px 8px 8px 0">{{ $l['problem'] }}<br><span class="muted small">{{ $l['unit'] === 'hours' ? rtrim(rtrim(number_format($l['value'], 1), '0'), '.').' hours a month · ' : '' }}{{ round($l['share'] * 100) }}% less: {{ $l['why'] }}</span></td><td style="text-align:right;white-space:nowrap">{{ $kes($l['cost']) }}</td><td style="text-align:right;white-space:nowrap">{{ $kes($l['saving']) }}</td></tr>
+            @endforeach
+            <tr style="border-top:2px solid var(--line);font-weight:600"><td style="padding:8px 0">Total</td><td style="text-align:right">{{ $kes($pc['cost']) }}</td><td style="text-align:right">{{ $kes($pc['saving_gross']) }}</td></tr>
+            <tr><td style="padding:4px 0" class="muted">Less {{ $pc['fee_label'] }}</td><td></td><td style="text-align:right">− {{ $kes($pc['fee']) }}</td></tr>
+        </table>
+        @if ($pc['saving'] > 0)
+            <p style="margin:12px 0 0;font-size:1.25rem"><b>You'd save about {{ $kes($pc['saving']) }} a month</b> <span class="muted">({{ $kes($pc['saving'] * 12) }} a year)</span></p>
+        @else
+            <p style="margin:12px 0 0"><b>On these numbers scharge would cost about what the problems cost you today.</b> <span class="muted">We'll look at it with you honestly in the demo.</span></p>
+        @endif
+        <p class="muted small" style="margin:8px 0 0">Your own numbers, with a month of staff time at {{ $kes($pc['staff_cost']) }}. The shares saved are cautious estimates, not promises; {{ $manager?->name ?? 'your account manager' }} will go through them with you on your own buildings.</p>
+    </div>
+    @endif
     <p class="muted">Keep your reference <strong class="dr-ref">{{ $ref }}</strong>. If anything changes, reply to our email or use this page again.</p>
     @unless ($company->profile('setup.started_at'))
     <div class="dr-company" style="border-style:solid;padding:16px">
@@ -76,9 +99,9 @@
     @endunless
     <a class="btn btn--glass" href="{{ route('home') }}" style="align-self:flex-start">Back to scharge</a>
 @else
-    <span class="label">Book your demo · <span class="dr-ref">{{ $ref }}</span></span>
-    <h1 style="font-size:1.6rem">{{ $companyName }}, let's set up your scharge demo</h1>
-    <p class="muted">Four short steps, two minutes. Each step is saved as you go, so you can stop and come back to this link. {{ $manager ? $manager->name.', your account manager,' : 'Your account manager' }} will prepare the demo around your buildings.</p>
+    <span class="label">What it costs you · <span class="dr-ref">{{ $ref }}</span></span>
+    <h1 style="font-size:1.6rem">{{ $companyName }}: what is rent collection costing you?</h1>
+    <p class="muted">Two minutes. Tell us about your properties and put a rough number on the problems you have today; we'll show you, in shillings, what you'd save. Each step is saved as you go, and you can forward this link to whoever runs it day to day.</p>
 
     <div class="dr-progress" aria-label="Progress">
         <div class="dr-bar"><span id="dr-bar"></span></div>
@@ -121,16 +144,7 @@
         </div>
 
         <div class="stack dr-step" data-step="2" style="gap:10px" role="group" aria-labelledby="dr-h2">
-            <h2 id="dr-h2">2. What would you like to see?</h2>
-            <div class="dr-chips">
-                @foreach (Demo::INTERESTS as $key => $label)
-                    <label class="dr-chip"><input type="checkbox" name="interests[]" value="{{ $key }}" @checked(in_array($key, (array) $val('interests', []), true))> {{ $label }}</label>
-                @endforeach
-            </div>
-        </div>
-
-        <div class="stack dr-step" data-step="3" style="gap:10px" role="group" aria-labelledby="dr-h3">
-            <h2 id="dr-h3">3. Your properties</h2>
+            <h2 id="dr-h2">2. Your properties</h2>
             <p class="muted" style="margin:0">One row per building or estate: pick its type and give a rough number of units.</p>
             <div class="dr-props" id="dr-props">
                 @foreach (array_values($oldProps) as $i => $pr)
@@ -150,38 +164,37 @@
             <label class="dr-field">How do you bill and collect today?
                 <select name="billing_now"><option value="">Choose…</option>@foreach (Demo::BILLING_NOW as $b)<option value="{{ $b }}" @selected($val('billing_now') === $b)>{{ $b }}</option>@endforeach</select>
             </label>
-            <fieldset class="dr-company" style="border-style:solid">
-                <legend style="padding:0 6px"><b>How would you like to pay?</b> <span class="muted" style="font-weight:400">(optional, change it any time)</span></legend>
-                <div class="dr-chips" style="margin:6px 0 8px">
-                    <label class="dr-chip"><input type="radio" name="pricing_model" value="rent_collection" @checked($val('pricing_model') === 'rent_collection')> <span><b>Rent collection</b> {{ rtrim(rtrim(number_format((float) config('settlement.processing.percent', 0.75), 2), '0'), '.') }}% of what we collect<br><span class="muted small">scharge collects rent, water, service charge and other bills through you and settles you every 2 hours. The processing fee plus a small transaction charge per settlement; no subscription.</span></span></label>
-                    <label class="dr-chip"><input type="radio" name="pricing_model" value="per_unit" @checked($val('pricing_model', 'per_unit') === 'per_unit')> <span><b>Per unit per month</b><br><span class="muted small">Your area price per unit, plus a small transaction charge per settlement.</span></span></label>
-                </div>
-                <label class="dr-field" id="dr-rent-row" style="display:none">Average rent per unit (KES)
+            <div class="dr-grid">
+                <label class="dr-field">Average rent per unit a month (KES) <span class="muted" style="font-weight:400">(rough)</span>
                     <input name="avg_rent" id="dr-rent" type="number" min="0" max="10000000" step="500" value="{{ $val('avg_rent') }}" inputmode="numeric" placeholder="15000"></label>
-                <p class="muted small dr-per-unit" style="margin:4px 0 8px">One price per unit per month, paid by M-Pesa. Your area price already includes Msingi: bills by SMS, M-Pesa matched to the right unit, water bills, reminders, listings and the app.</p>
-                <div class="dr-chips dr-per-unit">
-                    @foreach (config('packages.packages') as $pk => $pp)
-                        <label class="dr-chip"><input type="radio" name="package" value="{{ $pk }}" data-per-unit="{{ $pp['per_unit'] }}" @checked($val('package') === $pk)> <span><b>{{ $pp['label'] }}</b> {{ $pp['per_unit'] ? '+KES '.$pp['per_unit'].' a unit' : 'included' }}<br><span class="muted small">{{ \Illuminate\Support\Str::before($pp['blurb'], ':') }}</span></span></label>
+                <label class="dr-field">How many are vacant now? <span class="muted" style="font-weight:400">(optional)</span>
+                    <input name="vacant_units" id="dr-vacant" type="number" min="0" max="100000" value="{{ $val('vacant_units') }}" inputmode="numeric" placeholder="0"></label>
+            </div>
+        </div>
+
+        <div class="stack dr-step" data-step="3" style="gap:10px" role="group" aria-labelledby="dr-h3">
+            <h2 id="dr-h3">3. What do these cost you today?</h2>
+            <p class="muted" style="margin:0">Put a rough number on the ones you have. A guess is fine; leave the rest empty.</p>
+            @foreach (Cost::PROBLEMS as $g => $problems)
+                <div class="stack dr-costs" data-group="{{ $g }}" style="gap:8px" @if ($g !== $group) hidden @endif>
+                    @foreach ($problems as $key => [$problem, $unit])
+                        <label class="dr-chip" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
+                            <span style="flex:1 1 260px">{{ $problem }}</span>
+                            <span style="display:flex;align-items:center;gap:6px;flex:0 0 auto">
+                                <input name="costs[{{ $g }}][{{ $key }}]" type="number" min="0" max="100000000" step="{{ $unit === 'hours' ? 1 : 500 }}" inputmode="numeric" value="{{ $val('costs.'.$g.'.'.$key) }}" data-unit="{{ $unit }}" data-key="{{ $key }}" class="dr-cost" style="width:120px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid #EBD5D5" aria-label="{{ $problem }}" @if ($g !== $group) disabled @endif>
+                                <span class="muted small" style="width:96px">{{ $unit === 'hours' ? 'hours a month' : 'KES a month' }}</span>
+                            </span>
+                        </label>
                     @endforeach
-                    <label class="dr-chip"><input type="radio" name="package" value="all_in" data-per-unit="" @checked($val('package') === 'all_in')> <span><b>{{ config('packages.all_in.label') }}</b> everything<br><span class="muted small">One all-in price per unit</span></span></label>
-                    <label class="dr-chip"><input type="radio" name="package" value="unsure" data-per-unit="" @checked($val('package') === 'unsure')> <span><b>Not sure yet</b><br><span class="muted small">We'll suggest one in the demo</span></span></label>
                 </div>
-                <div class="dr-grid" style="margin-top:10px">
-                    <label class="dr-field">Property type
-                        <select name="price_type" id="dr-ptype">@foreach (config('packages.price_list.types') as $ti => $t)<option value="{{ $ti }}" @selected((string) $val('price_type', '0') === (string) $ti)>{{ $t['name'] }}</option>@endforeach</select></label>
-                    <label class="dr-field">Area
-                        <select name="price_band" id="dr-pband">@foreach (config('packages.price_list.bands') as $bi => $bd)<option value="{{ $bi }}" @selected((string) $val('price_band', (string) (count(config('packages.price_list.bands')) - 1)) === (string) $bi)>{{ $bd['name'] }} ({{ \Illuminate\Support\Str::after($bd['eg'], 'e.g. ') }})</option>@endforeach</select></label>
-                    <label class="dr-field">How many are vacant now? <span class="muted" style="font-weight:400">(optional)</span>
-                        <input name="vacant_units" id="dr-vacant" type="number" min="0" max="100000" value="{{ $val('vacant_units') }}" inputmode="numeric" placeholder="0"></label>
-                </div>
-                <div id="dr-price" class="dr-company" style="border-style:solid;margin-top:10px;display:none">
-                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end">
-                        <div><span class="muted small">Your estimate</span><br><b id="dr-price-pkg"></b><br><span class="small muted" id="dr-price-rate"></span></div>
-                        <div style="text-align:right"><b id="dr-price-now" style="font-size:1.4rem"></b><br><span class="small muted" id="dr-price-now-note"></span><br><span class="small" id="dr-price-max"></span></div>
-                    </div>
-                    <p class="small muted" id="dr-price-tip" style="margin:8px 0 0"></p>
-                </div>
-            </fieldset>
+            @endforeach
+            <label class="dr-field">What does a month of the person doing this cost you? (salary, KES)
+                <input name="staff_cost" id="dr-staff" type="number" min="0" max="10000000" step="1000" value="{{ $val('staff_cost') }}" inputmode="numeric" placeholder="{{ Cost::DEFAULT_STAFF_COST }}"></label>
+            <div class="dr-company" style="border-style:solid;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <span>These problems cost you about</span>
+                <b id="dr-cost-total" style="font-size:1.4rem">KES 0 a month</b>
+            </div>
+            <p class="muted small" style="margin:0">Next, pick a time to talk. As soon as you send this, we show you what scharge would save you.</p>
         </div>
 
         <div class="stack dr-step" data-step="4" style="gap:10px" role="group" aria-labelledby="dr-h4">
@@ -203,7 +216,7 @@
             <button class="btn btn--ghost" type="button" id="dr-back">← Back</button>
             <span class="dr-saved muted" id="dr-saved" aria-live="polite"></span>
             <button class="btn btn--primary" type="button" id="dr-next">Next →</button>
-            <button class="btn btn--primary" type="submit" id="dr-submit">Book my demo</button>
+            <button class="btn btn--primary" type="submit" id="dr-submit">Show me what I'd save</button>
         </div>
     </form>
 @endisset
@@ -280,53 +293,28 @@
   show(current, false);
 })();
 
-  // Price builder on the demo form: the same rules as billing (config packages): area price by type and area, volume
-  // rates, free up to N units, a minimum per account, vacant at half price; a bundle or Kila Kitu per unit on top.
+  // Problem cost (ProblemCost): the list that fits the role they picked, and a live monthly total of what they told us.
   (function () {
-    var P = {!! json_encode(['processing_percent' => (float) config('settlement.processing.percent', 0.75), 'price_list' => config('packages.price_list'), 'packages' => collect(config('packages.packages'))->map(fn ($p) => ['label' => $p['label'], 'per_unit' => $p['per_unit']]), 'all_in' => config('packages.all_in.per_unit'), 'all_in_label' => config('packages.all_in.label')], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
-    var box = document.getElementById('dr-price');
-    if (!box) return;
-    var fmt = function (n) { return 'KES ' + Math.round(n).toLocaleString('en-KE'); };
-    function fee(rate, perUnit, inUse, vacant) {
-      var vol = P.price_list.volume || [[100, 1]], all = inUse + vacant, area = 0;
-      for (var u = 1; u <= all; u++) { var f = 1; for (var i = 0; i < vol.length; i++) { if (vol[i][0] === null || u <= vol[i][0]) { f = vol[i][1]; break; } } area += rate * f * (u <= inUse ? 1 : 0.5); }
-      var total = area + (inUse + vacant * 0.5) * perUnit;
-      if (all > 0 && all <= (P.price_list.free_units || 0)) return 0;
-      return Math.max(P.price_list.minimum || 0, total);
-    }
+    var total = document.getElementById('dr-cost-total'); if (!total) return;
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.dr-costs'));
+    var fmt = function (n) { return 'KES ' + Math.round(n).toLocaleString('en-KE') + ' a month'; };
+    function groupFor(role) { return role === 'bnb_host' ? 'shortstay' : (role === 'developer' ? 'developer' : 'rent'); }
     function upd() {
-      var units = parseInt((document.getElementById('dr-sum') || {}).textContent.replace(/[^0-9]/g, '') || '0', 10) || 0;
-      var t = P.price_list.types[+document.getElementById('dr-ptype').value] || P.price_list.types[0];
-      var rate = t.rates[+document.getElementById('dr-pband').value] || 0;
-      var vacant = Math.min(units, Math.max(0, parseInt(document.getElementById('dr-vacant').value || '0', 10) || 0)), inUse = units - vacant;
-      var r = document.querySelector('input[name="package"]:checked'), key = r ? r.value : 'essentials';
-      if (key === 'unsure') key = 'essentials';
-      var per = key === 'all_in' ? P.all_in : (P.packages[key] ? P.packages[key].per_unit : 0);
-      var label = key === 'all_in' ? P.all_in_label + ' (everything)' : (P.packages[key] ? P.packages[key].label : 'Msingi');
-      var pm = document.querySelector('input[name="pricing_model"]:checked'), collect = pm && pm.value === 'rent_collection';
-      document.getElementById('dr-rent-row').style.display = collect ? '' : 'none';
-      Array.prototype.forEach.call(document.querySelectorAll('.dr-per-unit'), function (e) { e.style.display = collect ? 'none' : ''; });
-      if (!units) { box.style.display = 'none'; return; }
-      box.style.display = '';
-      if (collect) {
-        var rent = parseInt(document.getElementById('dr-rent').value || '0', 10) || 0, pct = P.processing_percent || 0.75;
-        var collected = inUse * rent;
-        document.getElementById('dr-price-pkg').textContent = 'Rent collection · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
-        document.getElementById('dr-price-rate').textContent = pct + '% of what we collect through you: rent, water, service charge and other bills';
-        document.getElementById('dr-price-now').textContent = rent ? fmt(collected * pct / 100) + ' a month + transaction charge' : 'Add your average rent';
-        document.getElementById('dr-price-now-note').textContent = rent ? 'on about ' + fmt(collected) + ' collected from ' + inUse + ' let ' + t.unit + (inUse === 1 ? '' : 's') : '';
-        document.getElementById('dr-price-max').textContent = vacant && rent ? 'Vacant ' + t.unit + 's cost nothing' : '';
-        document.getElementById('dr-price-tip').textContent = 'Plus a small transaction charge per settlement, both taken at each 2-hour settlement: no subscription, no bill. Expense management, suppliers and payroll included.';
-        return;
-      }
-      var now = fee(rate, per, inUse, vacant), max = fee(rate, per, units, 0);
-      document.getElementById('dr-price-pkg').textContent = label + ' · ' + units + ' ' + t.unit + (units === 1 ? '' : 's');
-      document.getElementById('dr-price-rate').textContent = fmt(rate) + ' per ' + t.unit + ' a month for your area' + (per ? ' + ' + fmt(per) + ' for ' + label : '');
-      document.getElementById('dr-price-now').textContent = now ? fmt(now) + ' a month' : 'Free';
-      document.getElementById('dr-price-now-note').textContent = now ? (vacant ? 'now, with ' + vacant + ' vacant at half price' : 'a month') : 'up to ' + P.price_list.free_units + ' ' + t.unit + 's cost nothing';
-      document.getElementById('dr-price-max').textContent = vacant && max ? 'The most you would pay, with every ' + t.unit + ' let: ' + fmt(max) : '';
-      var all = fee(rate, P.all_in, inUse, vacant);
-      document.getElementById('dr-price-tip').textContent = (units > 100 ? 'Lower rates applied above 100 ' + t.unit + 's. ' : '') + (key !== 'all_in' && per < P.all_in ? 'Everything, AI included (' + P.all_in_label + '): ' + fmt(all) + ' a month.' : '') + ' Your account manager confirms your price in the demo; no setup fee.';
+      var r = document.querySelector('input[name="role"]:checked'), g = groupFor(r ? r.value : '');
+      groups.forEach(function (box) {
+        var on = box.dataset.group === g; box.hidden = !on;
+        box.querySelectorAll('input').forEach(function (i) { i.disabled = !on; });
+      });
+      var units = parseInt(((document.getElementById('dr-sum') || {}).textContent || '0').replace(/[^0-9]/g, ''), 10) || 0;
+      var rent = parseInt((document.getElementById('dr-rent') || {}).value || '0', 10) || 0;
+      var vacant = Math.min(units, parseInt((document.getElementById('dr-vacant') || {}).value || '0', 10) || 0);
+      var vac = document.querySelector('.dr-costs[data-group="rent"] input[data-key="vacancy"]');
+      if (vac) vac.placeholder = rent && vacant ? String(rent * vacant) : '';
+      var hourly = (parseInt(document.getElementById('dr-staff').value || '0', 10) || {{ Cost::DEFAULT_STAFF_COST }}) / {{ Cost::HOURS_A_MONTH }}, sum = 0;
+      document.querySelectorAll('.dr-costs:not([hidden]) .dr-cost').forEach(function (i) {
+        var v = parseFloat(i.value || '0') || 0; sum += i.dataset.unit === 'hours' ? v * hourly : v;
+      });
+      total.textContent = fmt(sum);
     }
     document.addEventListener('change', upd); document.addEventListener('input', upd); upd();
   })();
