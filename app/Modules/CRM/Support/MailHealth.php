@@ -54,7 +54,8 @@ class MailHealth
     public static function alert(): void
     {
         $h = self::check();
-        if ($h['sent'] > 0) {
+        // Only worth an email when there was something to send (owner's call, 15 Dec 2026): nobody to email is not news.
+        if ($h['sent'] > 0 || ($h['fresh'] + $h['follow_ups_due']) === 0) {
             return;
         }
         $to = array_values(array_unique(array_filter(array_merge(

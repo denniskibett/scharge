@@ -39,6 +39,13 @@ class DailyRecap extends Command
         ];
         $admins = $this->option('to') ? [$this->option('to')]
             : User::whereHas('roles', fn ($q) => $q->where('name', 'sysadmin'))->pluck('email')->filter()->all();
+        // Only when something happened (owner's call, 15 Dec 2026): emails out, opens, replies, demo requests, new prospects or warm leads.
+        $activity = $team['funnel']['sent'] + $team['funnel']['opened'] + $team['totals']['replies'] + $team['totals']['demo_requests']
+            + $team['totals']['new_prospects'] + $team['hot']->count();
+        if (! $activity && ! $this->option('to')) {
+            $this->info('No CRM activity in the window: no team recap.');
+            $admins = [];
+        }
         foreach ($admins as $to) {
             Mail::to($to)->send(new CrmDailyRecap('CRM recap: '.$team['funnel']['sent'].' sent, '.$team['funnel']['opened'].' opened, '.$team['totals']['replies'].' replies · '.$window, $team));
             $this->info('Team recap sent to '.$to);
