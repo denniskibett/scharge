@@ -1,14 +1,14 @@
 @extends('home.layout')
 
 @section('title', 'Airbnb host tools in Kenya | Calendar, smart locks, M-Pesa | scharge')
-@section('description', 'Airbnb and short-stay host software for Kenya: one calendar, smart-lock codes, cleaner checklists and M-Pesa payouts. Flat fee per listing, no commission.')
+@section('description', 'What do platform commission, double bookings and guest calls cost you? Put a number on it in 2 minutes. For Airbnb and short-stay hosts in Kenya.')
 
 @section('header_cta')
 <a class="btn btn--primary" href="{{ route('host.register') }}">Add my listing</a>
 @endsection
 
 @section('subnav')
-<nav class="subnav" aria-label="On this page"><div class="wrap"><a href="#sync">Calendar sync</a><a href="#calc">Pricing</a><a href="#features">Features</a><a href="#how">How a stay runs</a><a href="#faq">FAQ</a></div></nav>
+<nav class="subnav" aria-label="On this page"><div class="wrap"><a href="#problems">The problems</a><a href="#cost">What it costs you</a><a href="#calc">Pricing</a><a href="#sync">Calendar sync</a><a href="#faq">FAQ</a></div></nav>
 @endsection
 
 @section('content')
@@ -22,42 +22,57 @@ $faqs = [
     ['Is guest data safe?', 'Yes. We follow Kenya’s Data Protection Act, 2019, and the data law of each country we launch in. Guest IDs are encrypted, shown only to you and your team, and deleted 90 days after checkout unless there is an open damage claim.'],
 ];
 @endphp
+{{-- Problem first (owner, 15 Dec 2026): hosts see what commission, double bookings and turnovers cost them before anything about scharge. --}}
 <section class="hero" data-slider aria-roledescription="carousel" aria-label="Highlights">
 <div class="hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 4">
 <div class="hero-bg" style="background-image:url('{{ asset('assets/images/slides/airbnb-1.jpg') }}')"></div><div class="hero-shade"></div><div class="hero-stripe s-jac"></div>
 <div class="wrap hero-content">
-<span class="hero-kicker k-jac">For Airbnb owners</span>
-<h1 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Host more. Answer the phone less.</h1>
-<p>Lock codes, Wi-Fi and gate passes go to guests automatically. Cleaners tick off a photo checklist. You see what each listing really earns.</p>
-<div class="actions"><a class="btn btn--primary" href="#calc">Work out my cost</a><a class="btn btn--glass" href="#calc">Work out my cost</a></div>
+<span class="hero-kicker k-jac">For Airbnb hosts</span>
+<h1 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How much did you pay the platforms in commission this year?</h1>
+<p>Repeat guests and locals still book through Airbnb and Booking.com, and every booking pays their cut.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost">What is this costing you?</a><a class="btn btn--glass" href="#problems">See the usual problems</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="2 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/airbnb-2.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-teal"></div>
 <div class="wrap hero-content">
-<span class="hero-kicker k-teal">Calendar sync</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">One calendar. No double bookings.</h2>
-<p>Airbnb, Booking.com and direct guests in one place. A night booked anywhere closes everywhere else.</p>
-<div class="actions"><a class="btn btn--primary" href="#sync">See the sync</a><a class="btn btn--glass" href="#calc">Work out my cost</a></div>
+<span class="hero-kicker k-teal">Calendars</span>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">When did you last sell the same night twice?</h2>
+<p>Calendars updated by hand, one missed sync, and two guests at the door with a bad review to follow.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost">What is this costing you?</a><a class="btn btn--glass" href="#sync">See what happens</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="3 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/airbnb-3.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-gold"></div>
 <div class="wrap hero-content">
-<span class="hero-kicker k-gold">Direct bookings</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Your website. Your guests. No commission.</h2>
-<p>Embed a booking calendar on your own site and take an M-Pesa deposit. Repeat guests book you directly.</p>
-<div class="actions"><a class="btn btn--primary" href="{{ route('home.api') }}#code">See the booking widget</a><a class="btn btn--glass" href="#calc">Work out my cost</a></div>
+<span class="hero-kicker k-gold">Guest calls</span>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">How many calls did your guests make this week?</h2>
+<p>Lock codes, Wi-Fi, directions and the guard at the gate, every stay, by phone, often at midnight.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost">What is this costing you?</a><a class="btn btn--glass" href="#problems">See the usual problems</a></div>
 </div>
 </div><div class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 of 4">
 <div class="hero-bg" data-bg="assets/images/slides/airbnb-4.jpg"></div><div class="hero-shade"></div><div class="hero-stripe s-red"></div>
 <div class="wrap hero-content">
 <span class="hero-kicker k-red">Turnovers</span>
-<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Every clean checked with photos.</h2>
-<p>Your cleaner gets the checklist, you get the photos, and damage claims come with proof.</p>
-<div class="actions"><a class="btn btn--primary" href="#how">How a stay runs</a><a class="btn btn--glass" href="#calc">Work out my cost</a></div>
+<h2 class="hero-title" style="font-size:clamp(2.1rem,5.2vw,4.2rem)">Was your last clean done properly?</h2>
+<p>Most hosts find out from the next guest's review, and a damage claim without photos goes nowhere.</p>
+<div class="actions"><a class="btn btn--primary" href="#cost">What is this costing you?</a><a class="btn btn--glass" href="#problems">See the usual problems</a></div>
 </div>
 </div>
 <div class="hero-controls"><button class="hero-arrow hero-prev" aria-label="Previous slide">‹</button><button class="hero-dot" aria-label="Show slide 1" aria-current="true"></button><button class="hero-dot" aria-label="Show slide 2" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 3" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 4" aria-current="false"></button><button class="hero-arrow hero-next" aria-label="Next slide">›</button></div>
 </section>
+<section class="section" id="problems"><div class="wrap stack-l">
+<div class="stack" style="max-width:48rem"><span class="label">The problems nobody adds up</span><h2>What does a booking really earn you?</h2><p class="lead">After commission, cleaning, power and the calls, many hosts earn far less per night than they think.</p></div>
+<div class="grid">
+@foreach ([
+    ['Commission on every booking', 'Repeat guests and locals still book through the platforms and pay their cut.'],
+    ['Double bookings', 'One missed calendar update and two guests arrive for the same night.'],
+    ['Guests calling for codes, Wi-Fi and directions', 'Every stay, the same calls, often late at night.'],
+    ['Turnovers you cannot check', 'You hear about a bad clean from the next guest.'],
+    ['Damage with no proof', 'Without photos, a damage claim is your word against theirs.'],
+    ['Not knowing what each listing really earns', 'Power, cleaning and fees come out of a payout you never see itemised.'],
+] as [$h, $p])<div class="card"><h3>{{ $h }}</h3><p>{{ $p }}</p></div>@endforeach
+</div>
+</div></section>
+@include('home.partials.cost-calculator', ['costGroup' => 'shortstay', 'costGroups' => ['shortstay']])
 <section class="section" id="calc"><div class="wrap stack-l">
 <div class="stack"><h2>A flat fee per listing. Never a cut of your bookings.</h2><p class="lead">Your price depends on the area. Your bookings stay yours.</p></div>
 <div class="row" style="align-items:flex-start" id="host-calc">
@@ -80,7 +95,6 @@ $faqs = [
 <section class="section"><div class="wrap"><div class="section--dark row" style="border-radius:28px;padding:clamp(24px,4vw,44px);align-items:center">
 <div class="stack" style="flex:1 1 360px"><span class="label">Direct bookings</span><h2>Take bookings on your own website, with no platform commission.</h2><p class="lead">Embed a booking calendar that shows your real availability across Airbnb and Booking.com, takes an M-Pesa deposit and closes the dates everywhere.</p></div>
 <div class="actions" style="flex:1 1 280px"><a class="btn btn--primary" href="{{ route('home.api') }}#code">See the booking widget</a><a class="btn btn--glass" href="{{ route('home.listings') }}">Your listings on open listings</a></div></div></div></section>
-<section class="section section--dark" id="features"><div class="wrap stack-l"><h2>Everything between the booking and the payout.</h2><div class="grid"><div class="card card--dark"><h3>Smart-lock codes</h3><p>A unique code for each stay, valid only from check-in to checkout.</p></div><div class="card card--dark"><h3>Gate pass for the guard</h3><p>Your building’s guard gets the guest’s name and car plate before they arrive.</p></div><div class="card card--dark"><h3>Auto check-in guide</h3><p>Directions, Wi-Fi and house rules sent on WhatsApp the morning of arrival.</p></div><div class="card card--dark"><h3>Guest ID check</h3><p>Passport or ID collected before the code is released.</p></div><div class="card card--dark"><h3>Cleaner checklists</h3><p>Photo proof of every turnover, restock list and damage reports.</p></div><div class="card card--dark"><h3>Damage deposits</h3><p>Hold a deposit and claim against it with the cleaner’s photos.</p></div><div class="card card--dark"><h3>Direct bookings on M-Pesa</h3><p>Repeat guests book with you directly, no platform commission.</p></div><div class="card card--dark"><h3>Earnings per listing</h3><p>Bookings minus cleaning, restocking and fees, exportable for your accountant.</p></div><div class="card card--dark"><h3>Airbnb &amp; Booking.com calendar sync</h3><p>One calendar, no double bookings.</p></div></div></div></section>
 <section class="section" id="how"><div class="wrap stack-l"><h2>How a stay runs on scharge.</h2><div class="steps"><div class="step"><span class="label">Booked</span><h3>Guest books</h3><p class="muted">On Airbnb, Booking.com or directly on M-Pesa.</p></div><div class="step"><span class="label">Day before</span><h3>ID &amp; deposit</h3><p class="muted">Guest uploads ID; deposit held.</p></div><div class="step"><span class="label">Morning of</span><h3>Codes sent</h3><p class="muted">Lock code, Wi-Fi, directions; guard gets the gate pass.</p></div><div class="step"><span class="label">During</span><h3>Stay</h3><p class="muted">Guest messages and issues in one thread.</p></div><div class="step"><span class="label">Checkout</span><h3>Turnover</h3><p class="muted">Cleaner runs the photo checklist; code expires.</p></div><div class="step"><span class="label">Month end</span><h3>Payout report</h3><p class="muted">Net earnings per listing and channel.</p></div></div></div></section>
 <section class="section section--blush" id="faq"><div class="wrap stack-l" style="max-width:860px"><h2>Host questions</h2><div class="faq stack">@foreach ($faqs as [$q, $a])<details><summary>{{ $q }}</summary><p>{!! $a !!}</p></details>@endforeach</div></div></section>
 <section class="section"><div class="wrap stack-l">
@@ -90,7 +104,7 @@ $faqs = [
 <div class="card"><h3>How we protect data</h3><p>We handle tenant and guest data under Kenya’s Data Protection Act, 2019, and the data protection law of every country we launch in. IDs are encrypted, visible only to people you choose, and deleted when you ask.</p></div>
 <div class="card section--red" style="border:0"><h3>Free move-in</h3><p style="color:#fff">We import your units, listings and history for free, and your first collection unlocks 2 extra months.</p></div>
 </div></div></section>
-<section class="section section--red"><div class="wrap row" style="align-items:center;justify-content:space-between"><div class="stack"><h2>Your next guest checks in on scharge.</h2><p>Set up your first listing in 15 minutes. Free for your cleaner and caretaker.</p></div><a class="btn btn--light" href="#calc">Add my listing</a></div></section>
+<section class="section section--red"><div class="wrap row" style="align-items:center;justify-content:space-between"><div class="stack"><h2>Worth stopping? We will show you how.</h2><p>Put a number on it first. Free for your cleaner and caretaker.</p></div><a class="btn btn--light" href="#cost">What is this costing you?</a></div></section>
 @endsection
 
 @push('page_data')
