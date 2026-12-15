@@ -13,10 +13,10 @@
 
 @section('content')
 @php
-    // Real counts per type; the page opens on the type asked for (?type=stays), else the first type that has listings.
+    // Real counts per type; the page opens on the type asked for (?type=stays), else on All (3): every listing, filtered the same way.
     $kindCount = [0, 0, 0];
     foreach ($listingItems ?? [] as $h) { $kindCount[$h['k']] = ($kindCount[$h['k']] ?? 0) + 1; }
-    $startKind = ['stays' => 1, 'bnb' => 1, 'plots' => 2, 'rent' => 0][request('type')] ?? (collect($kindCount)->search(fn ($n) => $n > 0) ?: 0);
+    $startKind = ['stays' => 1, 'bnb' => 1, 'plots' => 2, 'rent' => 0, 'all' => 3][request('type')] ?? 3;
 @endphp
 <section class="hero" data-slider aria-roledescription="carousel" aria-label="Highlights">
 <div class="hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 4">
@@ -55,9 +55,9 @@
 <div class="hero-controls"><button class="hero-arrow hero-prev" aria-label="Previous slide">‹</button><button class="hero-dot" aria-label="Show slide 1" aria-current="true"></button><button class="hero-dot" aria-label="Show slide 2" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 3" aria-current="false"></button><button class="hero-dot" aria-label="Show slide 4" aria-current="false"></button><button class="hero-arrow hero-next" aria-label="Next slide">›</button></div>
 </section>
 <section class="section" id="browse" data-kind="{{ $startKind }}" data-today="{{ now('Africa/Nairobi')->toDateString() }}"><div class="wrap stack-l">
-<div class="filters"><div role="tablist" aria-label="Listing type" class="tabs"><button role="tab" class="tab" data-kind="0" aria-selected="false">Homes to rent ({{ $kindCount[0] }})</button><button role="tab" class="tab" data-kind="1" aria-selected="false">Short stays · BnB ({{ $kindCount[1] }})</button><button role="tab" class="tab" data-kind="2" aria-selected="false">Plots for sale ({{ $kindCount[2] }})</button></div>
+<div class="filters"><div role="tablist" aria-label="Listing type" class="tabs"><button role="tab" class="tab" data-kind="3" aria-selected="false">All ({{ array_sum($kindCount) }})</button><button role="tab" class="tab" data-kind="0" aria-selected="false">Homes to rent ({{ $kindCount[0] }})</button><button role="tab" class="tab" data-kind="1" aria-selected="false">Short stays · BnB ({{ $kindCount[1] }})</button><button role="tab" class="tab" data-kind="2" aria-selected="false">Plots for sale ({{ $kindCount[2] }})</button></div>
 <div class="filters-row"><div class="chip-row" style="align-items:center"><span class="small muted" style="font-weight:600">Area</span><span class="chip-row" id="area-chips"></span></div>
-<label class="price" for="lmax"><span class="range-label"><span id="lmax-label">Max rent</span><b id="lmax-out" style="color:var(--ink)"></b></span><input id="lmax" type="range"></label>
+<label class="price" for="lmax" id="lmax-wrap"><span class="range-label"><span id="lmax-label">Max rent</span><b id="lmax-out" style="color:var(--ink)"></b></span><input id="lmax" type="range"></label>
 <label class="check" style="gap:10px"><input id="lver" type="checkbox"> Inspected only</label></div></div>
 <div class="row" style="justify-content:space-between;align-items:center"><span class="muted" id="result-line" aria-live="polite"></span><form class="row" style="gap:8px;align-items:center" method="POST" action="{{ route('site.listings.alert') }}" data-remote data-context="listing-search" novalidate>@csrf<label class="small" for="alert-ph">SMS me new matches</label><input id="alert-ph" name="phone" type="tel" required maxlength="40" placeholder="07XX XXX XXX" style="min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);font:inherit;width:150px"><input type="hidden" name="search_kind"><input type="hidden" name="search_area"><input type="hidden" name="search_max"><input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn--ink" type="submit" style="min-height:40px">Alert me</button></form></div>
 <div class="listing-grid" id="listing-grid"></div>
@@ -84,7 +84,7 @@
 
 @push('page_data')
 @verbatim
-<script type="application/json" id="listings-data">{"items": @endverbatim@json($listingItems ?? [])@verbatim, "kinds": [{"name": "Homes to rent", "per": "/ month", "priceLabel": "Max rent", "min": 5000, "max": 150000, "step": 5000, "def": 150000, "btn": "Book a viewing", "formTitle": "Book a viewing", "whenLabel": "Preferred day", "whenHint": "e.g. Saturday morning", "formBtn": "Request viewing", "sentMsg": "The caretaker will WhatsApp you a time today."}, {"name": "Short stays", "per": "/ night", "priceLabel": "Max per night", "min": 2000, "max": 30000, "step": 500, "def": 30000, "btn": "Check dates", "formTitle": "Request these dates", "whenLabel": "Check-in and check-out", "whenHint": "e.g. 17\u201318 Oct", "formBtn": "Request booking", "sentMsg": "The host confirms on WhatsApp, then you pay a deposit on M-Pesa."}, {"name": "Plots for sale", "per": "total", "priceLabel": "Max price", "min": 300000, "max": 5000000, "step": 50000, "def": 5000000, "btn": "Book a site visit", "formTitle": "Book a site visit", "whenLabel": "Preferred day", "whenHint": "Site visits on Saturdays", "formBtn": "Request site visit", "sentMsg": "The landowner\u2019s team will call to arrange transport to the site."}]}</script>
+<script type="application/json" id="listings-data">{"items": @endverbatim@json($listingItems ?? [])@verbatim, "kinds": [{"name": "Homes to rent", "per": "/ month", "priceLabel": "Max rent", "min": 5000, "max": 150000, "step": 5000, "def": 150000, "btn": "Book a viewing", "formTitle": "Book a viewing", "whenLabel": "Preferred day", "whenHint": "e.g. Saturday morning", "formBtn": "Request viewing", "sentMsg": "The caretaker will WhatsApp you a time today."}, {"name": "Short stays", "per": "/ night", "priceLabel": "Max per night", "min": 2000, "max": 30000, "step": 500, "def": 30000, "btn": "Check dates", "formTitle": "Request these dates", "whenLabel": "Check-in and check-out", "whenHint": "e.g. 17\u201318 Oct", "formBtn": "Request booking", "sentMsg": "The host confirms on WhatsApp, then you pay a deposit on M-Pesa."}, {"name": "Plots for sale", "per": "total", "priceLabel": "Max price", "min": 300000, "max": 5000000, "step": 50000, "def": 5000000, "btn": "Book a site visit", "formTitle": "Book a site visit", "whenLabel": "Preferred day", "whenHint": "Site visits on Saturdays", "formBtn": "Request site visit", "sentMsg": "The landowner\u2019s team will call to arrange transport to the site."}, {"name": "Listings", "all": true}]}</script>
 @endverbatim
 @endpush
 
