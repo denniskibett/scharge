@@ -25,7 +25,7 @@ class BillingLock
     public const PAYERS = ['admin', 'accountant'];
 
     /** Addresses that stay open while locked (prefixes, without the leading slash). */
-    private const OPEN = ['billing', 'logout', 'profile', 'password', 'confirm-password', 'confirm-email', 'reset-password',
+    private const OPEN = ['billing', 'logout', 'profile', 'password', 'confirm-password', 'confirm-email', 'two-factor', 'reset-password',
         'forgot-password', 'login', 'api/v1/app/auth', 'api/v1/app/errors', 'api/v1/app/device', 'up'];
 
     private static array $memo = [];

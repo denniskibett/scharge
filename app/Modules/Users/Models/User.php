@@ -55,6 +55,8 @@ class User extends Authenticatable implements Wallet
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',          // staff two-step sign-in (App\Support\TwoFactor): never serialised
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -65,6 +67,7 @@ class User extends Authenticatable implements Wallet
     protected $casts = [
         'email_verified_at' => 'datetime',
         'email_confirmed_at' => 'datetime', // confirmed with an emailed code (App\Services\EmailOtp)
+        'two_factor_confirmed_at' => 'datetime', // staff two-step sign-in turned on (App\Support\TwoFactor)
         'social' => 'array',
         'status' => 'boolean',
     ];

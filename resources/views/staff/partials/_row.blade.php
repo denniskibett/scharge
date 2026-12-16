@@ -36,6 +36,7 @@
       <div x-show="open" x-cloak :style="`position:fixed;top:${y}px;left:${x - 160}px`" class="shadow-theme-lg dark:bg-gray-dark z-50 w-40 space-y-1 rounded-2xl border border-gray-200 bg-white p-2 text-left dark:border-gray-800">
         <a href="{{ route('staff.show', $user->id) }}" class="{{ $menuItem }}">View</a>
         <div class="{{ $menuItem }}"><x-reverify-email :user="$user" label="Re-verify email" /></div>
+        @if (auth()->user()?->hasRole('sysadmin') && ! $user->is(auth()->user()) && $user->two_factor_confirmed_at)<div class="{{ $menuItem }}"><x-reset-two-factor :user="$user" label="Reset two-step" /></div>@endif
         @if (! (auth()->user()?->hasRole('sysadmin') || auth()->user()?->can('team.manage')))
           {{-- can see the team, cannot change it --}}
         @elseif ((int) $user->status !== 0)
