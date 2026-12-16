@@ -1,4 +1,4 @@
-{{-- Email code (KYC) in the "Ink" direction from the email canvas (B · dark header carries the key figure).
+{{-- Email code (KYC; also the staff sign-in code: \App\Mail\StaffSignInCode sets $pill, $intro, $warning) in the "Ink" direction from the email canvas (B · dark header carries the key figure).
      Table layout and inline styles for Gmail/Outlook. $logo: embedded image (cid) or URL. --}}
 @php
   $first = \Illuminate\Support\Str::of($user->name ?? '')->before(' ')->trim()->value() ?: 'there';
@@ -27,7 +27,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td align="left" valign="middle"><img src="{{ $logoSrc }}" alt="scharge" width="104" style="display:block;width:104px;height:auto;border:0;"></td>
-          <td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#DC2626;color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:.04em;">Confirm your email</span></td>
+          <td align="right" valign="middle"><span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#DC2626;color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:.04em;">{{ $pill ?? 'Confirm your email' }}</span></td>
         </tr>
       </table>
       <h1 style="margin:22px 0 0;font-family:{!! $display !!};font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">Your sign-in code</h1>
@@ -42,7 +42,7 @@
 
     {{-- Body --}}
     <tr><td style="padding:30px 32px 34px;font-family:{!! $sans !!};color:#1A1214;">
-      <p style="margin:0;font-size:15px;line-height:1.65;">Hi {{ $first }}, enter this code on scharge to confirm this is your email. We check it once, so your bills, receipts and invites always reach the right inbox.</p>
+      <p style="margin:0;font-size:15px;line-height:1.65;">Hi {{ $first }}, {{ $intro ?? 'enter this code on scharge to confirm this is your email. We check it once, so your bills, receipts and invites always reach the right inbox.' }}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;font-size:14px;">
         @foreach ([['Account', $user->email], ['Requested', $now->format('j M Y, H:i').' EAT'], ['Expires', $now->copy()->addMinutes($minutes)->format('H:i').' EAT']] as [$k, $v])
           <tr>
@@ -51,7 +51,7 @@
           </tr>
         @endforeach
       </table>
-      <p style="margin:26px 0 0;font-size:15px;line-height:1.65;">Didn't try to sign in? Ignore this email. Without the code nobody can use your account.</p>
+      <p style="margin:26px 0 0;font-size:15px;line-height:1.65;">{{ $warning ?? "Didn't try to sign in? Ignore this email. Without the code nobody can use your account." }}</p>
     </td></tr>
 
     {{-- Dark footer --}}
