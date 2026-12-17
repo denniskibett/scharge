@@ -19,10 +19,10 @@ class SetupMode
 {
     /** Pages a client may open during setup (GET), by path prefix. '' is the home page. */
     public const VIEW = ['', 'dashboard', 'units', 'properties', 'guide', 'setup', 'profile', 'notifications', 'search',
-        'logout', 'login', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'verify-email', 'email', 'account', 'api/v1/app/me'];
+        'logout', 'login', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'verify-email', 'email', 'account', 'api/v1/app/me', 'two-factor'];
 
     /** What a client may change during setup, by path prefix: units (and their photos and readings), their own profile and password. */
-    public const CHANGE = ['units', 'profile', 'logout', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'email', 'account', 'guide/tenant-list', 'sharet/business'];
+    public const CHANGE = ['units', 'profile', 'logout', 'password', 'reset-password', 'forgot-password', 'confirm-password', 'email', 'account', 'guide/tenant-list', 'sharet/business', 'two-factor'];
 
     private static array $cache = [];
 

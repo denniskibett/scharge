@@ -734,6 +734,16 @@ Route::prefix('users')->name('admin.users.')->middleware(['access:team', 'role:s
         Route::post('/change', 'change')->middleware('throttle:5,1,otp-change')->name('change');
     });
 
+    // Staff two-step sign-in (App\Support\TwoFactor). App\Http\Middleware\StaffTwoFactor sends staff here.
+    Route::prefix('two-factor')->name('two-factor.')->controller(\App\Http\Controllers\Auth\TwoFactorController::class)->group(function () {
+        Route::get('/setup', 'setup')->name('setup');
+        Route::post('/setup', 'confirm')->middleware('throttle:10,1,2fa-setup')->name('confirm');
+        Route::get('/', 'challenge')->name('challenge');
+        Route::post('/', 'verify')->middleware('throttle:10,1,2fa-verify')->name('verify');
+        Route::post('/send', 'send')->middleware('throttle:3,10,2fa-send')->name('send');
+    });
+    Route::post('/users/{user}/two-factor/reset', [\App\Http\Controllers\Auth\TwoFactorController::class, 'reset'])->middleware('role:sysadmin')->name('users.two-factor.reset');
+
     // Self-serve activation: a sign-up with no business sets one up (pending page form).
     Route::post('/account/activate', [\App\Http\Controllers\Auth\AccountActivationController::class, 'store'])->middleware('throttle:10,1,account-activate')->name('account.activate');
 

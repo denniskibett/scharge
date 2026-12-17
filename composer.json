@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.2",
         "anthropic-ai/sdk": "^1.8",
+        "bacon/bacon-qr-code": "^3.0",
         "barryvdh/laravel-dompdf": "^3.1",
         "bavix/laravel-wallet": "^11.5",
         "chillerlan/php-qrcode": "^5.0",

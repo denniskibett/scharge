@@ -69,12 +69,15 @@ rsync -az --checksum --human-readable "${mode[@]}" -e "ssh ${SSH_OPTS[*]}" \
   --exclude='*.sql' --exclude='*.sql.gz' --exclude='database/*.sqlite' \
   --exclude='public/hot' --exclude='public/storage' --exclude='public/uploads/' \
   --exclude='storage/' --exclude='bootstrap/cache/*.php' --exclude='error_log' --exclude='.user.ini' \
+  --exclude='public/downloads/*.apk' \
   ./ "${DEPLOY_HOST}:${APP_PATH}/"
 
-# Public assets to the web root too (built CSS/JS, images), never its index.php or .htaccess.
+# Public assets to the web root too (built CSS/JS, images), never its index.php or .htaccess, and never the app APKs:
+# those are released on their own and live is often newer than this Mac (16 Dec: a deploy would have put back 24 Nov builds).
 if [ "$web_ok" -eq 1 ]; then
   rsync -az --checksum --human-readable "${mode[@]}" -e "ssh ${SSH_OPTS[*]}" \
     --exclude='.DS_Store' --exclude='index.php' --exclude='.htaccess' --exclude='hot' --exclude='storage' --exclude='uploads/' --exclude='.well-known/' \
+    --exclude='downloads/*.apk' \
     public/ "${DEPLOY_HOST}:${WEB_PATH}/"
 fi
 
