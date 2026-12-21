@@ -3,6 +3,12 @@
 Every build that leaves this Mac has a section here and a tag `mobile-v<version>`. Builds before 1.1.1+3 were made
 before the app was in git and are not recorded.
 
+## 1.4.2+8 (22 Dec 2026)
+
+- Notifications switched on: the app now carries the scharge Firebase file, so bills, reminders, bill links and
+  receipts arrive as phone notifications (tap one to open the bill). The server's Firebase key is saved on
+  Integrations › scharge app. Without notifications allowed, the server still falls back to SMS.
+
 ## 1.4.1+7 (15 Dec 2026)
 
 - In-app updates: when a newer version is published, the app opens on an update screen (what's new, Update now /

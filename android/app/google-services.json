@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "399726015995",
+    "project_id": "scharge-app",
+    "storage_bucket": "scharge-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:399726015995:android:8b02f035025f1f8d0a075e",
+        "android_client_info": {
+          "package_name": "africa.sharet.scharge_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZV3rWhpgeDdF2bM60xdkVXB4rrRq4sfw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
