@@ -17,9 +17,9 @@ $platforms = [
         'swap' => ['Merry Christmas from Sharet<' => 'Merry Christmas from Sharet Loans<', 'trusting Sharet with your payments' => 'choosing Sharet Loans', 'The Sharet team' => 'The Sharet Loans team', 'a Sharet account' => 'a Sharet Loans account']],
     'breve' => ['name' => 'Breve', 'match' => '/breve/', 'font' => 'schibstedgrotesk', 'size' => 30, 'line' => 1.2, 'ink' => '101828', 'paper' => 'FFFFFF'],
     'imaginenation' => ['name' => 'Imagine Nation', 'match' => '/breve/', 'font' => 'schibstedgrotesk', 'size' => 32, 'line' => 1.15, 'ink' => '0A0A0A', 'paper' => 'FFFFFF'],
-    'aiyotickets' => ['name' => 'aiyotickets', 'match' => '/aiyoticket/', 'font' => 'outfit', 'size' => 32, 'line' => 1.2, 'ink' => '1B1424', 'paper' => 'FFFFFF'],
-    'aiyoinvites' => ['name' => 'AiyoInvites', 'match' => '/aiyoinvite/', 'font' => 'outfit', 'size' => 31, 'line' => 1.2, 'ink' => '1B1424', 'paper' => 'FFFFFF', 'subject' => 'A Christmas card from AiyoInvites', 'heading' => 'This one is for you, '],
-    'eserviz' => ['name' => 'eServiz', 'match' => '/eserviz/', 'font' => 'publicsans', 'size' => 30, 'line' => 1.2, 'ink' => '0B1F17', 'paper' => 'FFFFFF', 'subject' => 'Heri ya Krismasi from eServiz', 'heading' => 'Heri ya Krismasi, '],
+    'aiyotickets' => ['name' => 'aiyotickets', 'match' => '/^(www\.)?aiyotickets\.com$/', 'db' => 'aiyo_tickets', 'font' => 'outfit', 'size' => 32, 'line' => 1.2, 'ink' => '1B1424', 'paper' => 'FFFFFF'],
+    'aiyoinvites' => ['name' => 'AiyoInvites', 'match' => '/^invites\.aiyotickets\.com$/', 'db' => 'invi_main', 'font' => 'outfit', 'size' => 31, 'line' => 1.2, 'ink' => '1B1424', 'paper' => 'FFFFFF', 'subject' => 'A Christmas card from AiyoInvites', 'heading' => 'This one is for you, '],
+    'eserviz' => ['name' => 'eServiz', 'match' => '/^eserviz\./', 'db' => 'eser_main', 'font' => 'publicsans', 'size' => 30, 'line' => 1.2, 'ink' => '0B1F17', 'paper' => 'FFFFFF', 'subject' => 'Heri ya Krismasi from eServiz', 'heading' => 'Heri ya Krismasi, '],
 ];
 
 function stop(string $why): never
