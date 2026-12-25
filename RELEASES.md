@@ -1,0 +1,25 @@
+# scharge releases
+
+Every deploy is a version: `VERSION` holds the number, this file says what it changes, and `scripts/push.sh --go`
+ships a frozen copy of the commit, adds a line to `/home/scharge.sharet.africa/releases/VERSIONS.log` on the server,
+and tags it `v<version>` in git once it is live. To put an older version back:
+
+    bash scripts/push.sh --go --rollback-to v1.0.0
+
+That is a full deploy of that version's code through the same steps (database backup first, listed migrations,
+caches). Files that a later version added are not removed (uploads never delete); the database stays as it is.
+
+## v1.1.0 (25 Dec 2026)
+- Christmas email to verified, active customer-company users and tenants, each with their own version: `emails:christmas` counts, `--test=<email>`
+  sends samples, `--send` sends. From the Mac: `bash scripts/christmas.sh test <email>`, then `send`. Nobody gets it twice.
+- Greetings calendar: 28 public holidays, special days and company days with their wording, at Greetings in the sysadmin menu
+  (`/admin/greetings`). `emails:greeting` lists and sends them, only on the day unless `--any-day`. Nothing goes out on its own.
+- Who was sent each greeting and who viewed it, from a 1x1 picture in the email (approximate).
+- Unsubscribe link and mail-app button in greetings (`/unsubscribe/user/{id}`, signed). Account emails still go. Rolling back to
+  v1.0.0 breaks these links in emails already sent.
+- Migrations (additive, rollback safe): `email_opt_outs`, `greeting_sends`, `greeting_occasions`.
+
+## v1.0.0 (19 Dec 2026, baseline)
+Everything live on 19 Dec 2026: staging commit dc35f7b (staff two-step sign-in, APKs never uploaded by deploys).
+Checked read-only: a checksum comparison of that commit against the server's app folder differed only in
+`database/data/crm/*.csv` seed files; all code matched.
