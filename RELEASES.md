@@ -17,6 +17,7 @@ caches). Files that a later version added are not removed (uploads never delete)
 - Who was sent each greeting and who viewed it, from a 1x1 picture in the email (approximate).
 - Unsubscribe link and mail-app button in greetings (`/unsubscribe/user/{id}`, signed). Account emails still go. Rolling back to
   v1.0.0 breaks these links in emails already sent.
+- `push.sh` no longer uploads the frozen copy's `.git` file (it could stop the upload halfway).
 - Migrations (additive, rollback safe): `email_opt_outs`, `greeting_sends`, `greeting_occasions`.
 
 ## v1.0.0 (19 Dec 2026, baseline)

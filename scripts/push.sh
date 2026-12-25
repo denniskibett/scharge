@@ -92,7 +92,7 @@ fi
 # The app (no --delete: the server keeps files the repo does not have).
 # --checksum: only files whose content differs travel (timestamps differ on almost everything).
 rsync -az --checksum --human-readable "${mode[@]}" -e "ssh ${SSH_OPTS[*]}" \
-  --exclude='.env' --exclude='.env.*' --exclude='.git/' --exclude='.DS_Store' --exclude='.phpunit.result.cache' \
+  --exclude='.env' --exclude='.env.*' --exclude='.git' --exclude='.DS_Store' --exclude='.phpunit.result.cache' \
   --exclude='node_modules/' --exclude='vendor/' --exclude='tests/' --exclude='.claude/' --exclude='ops/' \
   --exclude='*.sql' --exclude='*.sql.gz' --exclude='database/*.sqlite' \
   --exclude='public/hot' --exclude='public/storage' --exclude='public/uploads/' \
