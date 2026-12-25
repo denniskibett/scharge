@@ -18,7 +18,7 @@ class GreetingController extends Controller
             'occasions' => Occasion::upcoming(),
             'sends' => DB::table('greeting_sends')->selectRaw('greeting, COUNT(*) as sent, SUM(CASE WHEN views > 0 THEN 1 ELSE 0 END) as viewed, MIN(created_at) as sent_at')
                 ->groupBy('greeting')->orderByDesc('sent_at')->get(),
-            'optOuts' => DB::table('email_opt_outs')->count(),
+            'optOuts' => DB::table('email_opt_outs')->whereNotIn('via', ['bounced', 'generated'])->count(),
         ]);
     }
 
