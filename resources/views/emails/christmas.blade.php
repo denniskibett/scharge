@@ -1,4 +1,4 @@
-{{-- Christmas greeting (App\Mail\ChristmasEmail), in scharge's Ink colours. Data: $firstName, $unsubscribeUrl. Pictures are embedded (cid) when sent, URLs in a preview. --}}
+{{-- Christmas greeting (App\Mail\ChristmasEmail), in scharge's Ink colours. Data: $firstName, $unsubscribeUrl and ChristmasEmail::copy(). Pictures are embedded (cid) when sent, URLs in a preview. --}}
 @php
   $logoSrc = isset($message) ? $message->embed(public_path('images/email/scharge-logo-white.png')) : asset('images/email/scharge-logo-white.png');
   $artSrc = isset($message) ? $message->embed(public_path('images/email/christmas.png')) : asset('images/email/christmas.png');
@@ -23,8 +23,14 @@
 <tr><td style="background:#1A1214;font-size:0;line-height:0"><img src="{{ $artSrc }}" width="600" alt="A row of homes at night with their windows lit and snow falling" style="display:block;width:100%;height:auto;border:0"></td></tr>
 <tr><td class="px" style="background:#fff;padding:32px 36px 0"><h1 class="h1" style="margin:0;font-family:'Unbounded','Arial Black',Arial,sans-serif;font-size:25px;line-height:1.3;font-weight:700;color:#1A1214">Merry Christmas, {{ $firstName }}</h1></td></tr>
 <tr><td class="px" style="padding:16px 36px 34px;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#1A1214">
-<p style="margin:0 0 14px">Thank you for being part of scharge this year.</p>
-<p style="margin:0 0 22px">Whether you look after a property or live in one, we wish you a home full of warmth, rest and good company this season, and a happy New Year.</p>
+<p style="margin:0 0 14px">{{ $thanks }}</p>
+<p style="margin:0 0 8px">{{ $intro }}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">
+@foreach ($points as $point)
+<tr><td valign="top" style="padding:4px 12px 4px 0;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;font-weight:700;color:#1A1214">&#10003;</td><td style="padding:4px 0;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1A1214">{{ $point }}</td></tr>
+@endforeach
+</table>
+<p style="margin:0 0 22px">{{ $close }}</p>
 <p style="margin:0">Warm wishes,<br><strong>The scharge team</strong></p>
 </td></tr>
 <tr><td class="px" style="background:#1A1214;padding:22px 36px;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#CDBFC2"><strong style="color:#fff">scharge</strong> · Sharet Africa · Nairobi, Kenya<br><br>You are receiving this because you have a scharge account. <a href="{{ $unsubscribeUrl }}" style="color:#CDBFC2;text-decoration:underline">Unsubscribe</a></td></tr>

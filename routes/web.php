@@ -937,3 +937,8 @@ Route::get('/invoice/{invoice}', [App\Http\Controllers\BillingController::class,
 // Drop-in homes widget for a white-label company's own website: <script src="/embed/{slug}.js"></script>
 Route::get('/embed/{slug}.js', [App\Http\Controllers\Api\SiteFeedController::class, 'widget'])->where('slug', '[a-z0-9-]{2,60}')->middleware('throttle:120,1,site-widget')->name('site.widget');
 Route::fallback([App\Http\Controllers\SiteController::class, 'fallback']);
+
+// Signed "Unsubscribe" link in greeting emails (App\Support\Greeting). A mail app's one-click POST has no session: the signature is the check.
+Route::get('/unsubscribe/user/{user}', [\App\Http\Controllers\EmailUnsubscribeController::class, 'show'])->whereNumber('user')->middleware(['signed', 'throttle:30,1,email-unsubscribe'])->name('email.unsubscribe');
+Route::post('/unsubscribe/user/{user}', [\App\Http\Controllers\EmailUnsubscribeController::class, 'store'])->whereNumber('user')->middleware(['signed', 'throttle:10,1,email-unsubscribe-go'])
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->name('email.unsubscribe.go');

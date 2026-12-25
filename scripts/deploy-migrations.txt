@@ -12,3 +12,4 @@
 2026_11_11_000900_create_listing_demand.php
 2026_11_11_001000_create_tenant_suggestions.php
 2026_12_16_100000_add_two_factor_to_users.php
+2026_12_25_090000_create_greeting_tables.php

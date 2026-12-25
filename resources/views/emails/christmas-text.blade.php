@@ -1,8 +1,13 @@
 Merry Christmas, {{ $firstName }}
 
-Thank you for being part of scharge this year.
+{{ $thanks }}
 
-Whether you look after a property or live in one, we wish you a home full of warmth, rest and good company this season, and a happy New Year.
+{{ $intro }}
+@foreach ($points as $point)
+- {{ $point }}
+@endforeach
+
+{{ $close }}
 
 Warm wishes,
 The scharge team
