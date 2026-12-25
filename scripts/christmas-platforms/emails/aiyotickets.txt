@@ -1,0 +1,14 @@
+Merry Christmas, {{first_name}}
+
+Thank you for sharing your days and nights out with aiyotickets this year.
+
+May your season be full of music, laughter and the people you like best. See you at the next one in 2027.
+
+Warm wishes,
+The aiyotickets team
+
+--
+aiyotickets · Nairobi, Kenya
+
+You are receiving this because you bought, booked or sold on aiyotickets.
+Unsubscribe: {{unsubscribe_url}}

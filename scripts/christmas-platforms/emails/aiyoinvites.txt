@@ -1,0 +1,15 @@
+This one is for you, {{first_name}}
+
+Merry Christmas. Thank you for letting us carry your invitations this year.
+
+May your table be full, your guests arrive on time, and the New Year bring you plenty more to celebrate.
+
+Warm wishes,
+The AiyoInvites team
+
+--
+AiyoInvites by aiyotickets · Nairobi, Kenya · A Sharet company
+invites.aiyotickets.com
+
+You are receiving this because you have an AiyoInvites account.
+Unsubscribe: {{unsubscribe_url}}

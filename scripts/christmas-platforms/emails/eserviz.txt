@@ -1,0 +1,15 @@
+Heri ya Krismasi, {{first_name}}
+
+Merry Christmas, and thank you for being part of eServiz this year.
+
+We wish you a season with no queues and no errands, only good food, good company and rest. See you in the New Year.
+
+Warm wishes,
+The eServiz team
+
+--
+support@eserviz.co.ke · eserviz.co.ke
+eServiz is a private service, not a government app.
+
+You are receiving this because you have an eServiz account.
+Unsubscribe: {{unsubscribe_url}}

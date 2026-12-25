@@ -1,0 +1,15 @@
+Merry Christmas, {{first_name}}
+
+Thank you for running your business on Breve this year.
+
+You have worked hard. We hope the season gives you time to close the books, rest and celebrate, and that the New Year is a good one for you and your team.
+
+Warm wishes,
+The Breve team
+
+--
+Breve by Sharet Africa · Nairobi, Kenya
+breve.sharet.africa
+
+You are receiving this because you have a Breve account.
+Unsubscribe: {{unsubscribe_url}}

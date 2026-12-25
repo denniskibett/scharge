@@ -1,0 +1,15 @@
+Merry Christmas, {{first_name}}
+
+Thank you for making ideas with us this year.
+
+We hope the season brings you good food, good company and time to dream. See you in the New Year, over coffee, with the next big idea.
+
+Warm wishes,
+The Imagine Nation team
+
+--
+Imagine Nation Agency · Nairobi, Kenya
+info@imaginenation.co.ke
+
+You are receiving this because you are a client of Imagine Nation or Breve.
+Unsubscribe: {{unsubscribe_url}}

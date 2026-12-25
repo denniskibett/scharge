@@ -1,0 +1,15 @@
+Merry Christmas, {{first_name}}
+
+Thank you for trusting Sharet with your payments this year.
+
+May this festive season bring you joy, peace and time with the people you love. We look forward to the year ahead with you.
+
+Warm wishes,
+The Sharet team
+
+--
+Sharet Africa · Nairobi, Kenya
+support@sharet.africa · sharet.africa
+
+You are receiving this because you have a Sharet account.
+Unsubscribe: {{unsubscribe_url}}
