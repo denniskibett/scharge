@@ -25,8 +25,8 @@ echo "$(wc -l < "$t/bad" | tr -d ' ') addresses in the mail log do not exist."
   echo "CREATE TEMPORARY TABLE bad (email VARCHAR(191) PRIMARY KEY) DEFAULT CHARSET=utf8mb4;"
   sed "s/.*/INSERT IGNORE INTO bad VALUES ('&');/" "$t/bad"
   cat <<'SQL'
-CREATE TEMPORARY TABLE who AS SELECT u.id, LOWER(TRIM(u.email)) AS email, DATE(u.created_at) AS added_on, t.id IS NOT NULL AS tenant, EXISTS(SELECT 1 FROM tenancies y WHERE y.user_id = u.id) AS has_home,
-    COALESCE(u.company_id, t.company_id, (SELECT COALESCE(n.company_id, p.company_id) FROM tenancies y JOIN units n ON n.id = y.unit_id LEFT JOIN properties p ON p.id = n.property_id WHERE y.user_id = u.id ORDER BY y.id DESC LIMIT 1)) AS company_id
+CREATE TEMPORARY TABLE who AS SELECT u.id, LOWER(TRIM(u.email)) AS email, DATE(u.created_at) AS added_on, t.id IS NOT NULL AS tenant, EXISTS(SELECT 1 FROM tenancies y JOIN tenants yt ON yt.id = y.tenant_id WHERE yt.user_id = u.id) AS has_home,
+    COALESCE(u.company_id, t.company_id, (SELECT COALESCE(y.company_id, n.company_id, p.company_id) FROM tenancies y JOIN tenants yt ON yt.id = y.tenant_id LEFT JOIN units n ON n.id = y.unit_id LEFT JOIN properties p ON p.id = n.property_id WHERE yt.user_id = u.id ORDER BY y.id DESC LIMIT 1)) AS company_id
   FROM users u LEFT JOIN (SELECT user_id, MAX(id) AS id, MAX(company_id) AS company_id FROM tenants GROUP BY user_id) t ON t.user_id = u.id
   WHERE u.email LIKE '%_@_%' AND u.email NOT LIKE '%@tenant.com';
 ALTER TABLE who ADD COLUMN company VARCHAR(255) DEFAULT '(no company)', ADD COLUMN bounced TINYINT DEFAULT 0;
