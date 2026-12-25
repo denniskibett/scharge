@@ -2,6 +2,7 @@
 @php
   $logoSrc = isset($message) ? $message->embed(public_path('images/email/scharge-logo-white.png')) : asset('images/email/scharge-logo-white.png');
   $artSrc = isset($message) ? $message->embed(public_path('images/email/christmas.png')) : asset('images/email/christmas.png');
+  $headline = isset($message) ? \App\Support\EmailHeadline::draw('Merry Christmas, '.$firstName) : null; // a picture, so Gmail shows the company font
 @endphp
 <!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
@@ -21,7 +22,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#FFFFFF;border-radius:6px;overflow:hidden">
 <tr><td class="px" style="background:#1A1214;padding:24px 36px"><img src="{{ $logoSrc }}" width="104" alt="scharge" style="display:block;width:104px;height:auto;border:0"></td></tr>
 <tr><td style="background:#1A1214;font-size:0;line-height:0"><img src="{{ $artSrc }}" width="600" alt="A row of homes at night with their windows lit and snow falling" style="display:block;width:100%;height:auto;border:0"></td></tr>
-<tr><td class="px" style="background:#fff;padding:32px 36px 0"><h1 class="h1" style="margin:0;font-family:'Unbounded','Arial Black',Arial,sans-serif;font-size:25px;line-height:1.3;font-weight:700;color:#1A1214">Merry Christmas, {{ $firstName }}</h1></td></tr>
+<tr><td class="px" style="background:#fff;padding:32px 36px 0"><h1 class="h1" style="margin:0;font-family:'Unbounded','Arial Black',Arial,sans-serif;font-size:25px;line-height:1.3;font-weight:700;color:#1A1214">@if ($headline)<img src="{{ $message->embedData($headline['png'], 'headline.png', 'image/png') }}" width="{{ $headline['width'] }}" alt="Merry Christmas, {{ $firstName }}" style="display:block;width:{{ $headline['width'] }}px;max-width:100%;height:auto;border:0">@else Merry Christmas, {{ $firstName }}@endif</h1></td></tr>
 <tr><td class="px" style="padding:16px 36px 34px;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#1A1214">
 <p style="margin:0 0 14px">{{ $thanks }}</p>
 <p style="margin:0 0 8px">{{ $intro }}</p>

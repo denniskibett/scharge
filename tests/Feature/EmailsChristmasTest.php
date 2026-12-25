@@ -58,7 +58,7 @@ class EmailsChristmasTest extends RentSchemaTestCase
                 return false;
             }
             $url = Greeting::unsubscribeUrl($id);
-            $m->assertSeeInHtml('Merry Christmas, Amina<', false);
+            $m->assertSeeInHtml('alt="Merry Christmas, Amina"', false);
             $m->assertSeeInHtml(e($url), false);
 
             return $m->headers()->text['List-Unsubscribe'] === '<'.$url.'>';

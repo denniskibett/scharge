@@ -10,7 +10,7 @@ class ChristmasEmailTest extends TestCase
     public function test_greeting_has_the_first_name_the_unsubscribe_link_and_no_leftover_placeholders(): void
     {
         $mail = new ChristmasEmail('Amina Wanjiru', 'https://example.com/u/1');
-        $mail->assertSeeInHtml('Merry Christmas, Amina<', false);
+        $mail->assertSeeInHtml('alt="Merry Christmas, Amina"', false);
         $mail->assertSeeInHtml('https://example.com/u/1');
         $mail->assertSeeInHtml('A row of homes at night');
         $mail->assertDontSeeInHtml('{{', false);
@@ -32,6 +32,6 @@ class ChristmasEmailTest extends TestCase
 
     public function test_someone_without_a_name_is_greeted_politely(): void
     {
-        (new ChristmasEmail(null, 'https://example.com/u/1'))->assertSeeInHtml('Merry Christmas, there<', false);
+        (new ChristmasEmail(null, 'https://example.com/u/1'))->assertSeeInHtml('alt="Merry Christmas, there"', false);
     }
 }

@@ -9,6 +9,10 @@ and tags it `v<version>` in git once it is live. To put an older version back:
 That is a full deploy of that version's code through the same steps (database backup first, listed migrations,
 caches). Files that a later version added are not removed (uploads never delete); the database stays as it is.
 
+## v1.1.1 (25 Dec 2026)
+- Greeting emails show their headline in Unbounded everywhere: drawn as a picture (`App\Support\EmailHeadline`), since Gmail ignores
+  web fonts. Names in letters the font lacks stay as text. No migrations.
+
 ## v1.1.0 (25 Dec 2026)
 - Christmas email to verified, active customer-company users and tenants, each with their own version: `emails:christmas` counts, `--test=<email>`
   sends samples, `--send` sends. From the Mac: `bash scripts/christmas.sh test <email>`, then `send`. Nobody gets it twice.
