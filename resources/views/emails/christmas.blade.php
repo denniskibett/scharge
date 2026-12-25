@@ -36,5 +36,6 @@
 <tr><td class="px" style="background:#1A1214;padding:22px 36px;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.65;color:#CDBFC2"><strong style="color:#fff">scharge</strong> · Sharet Africa · Nairobi, Kenya<br><br>You are receiving this because you have a scharge account. <a href="{{ $unsubscribeUrl }}" style="color:#CDBFC2;text-decoration:underline">Unsubscribe</a></td></tr>
 </table>
 </td></tr></table>
+@if ($seenUrl ?? null)<img src="{{ $seenUrl }}" width="1" height="1" alt="" style="display:block;border:0">@endif
 </body>
 </html>

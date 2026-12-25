@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Mail\GreetingEmail;
 use App\Modules\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -37,6 +39,17 @@ final class Greeting
         return $q->whereExists(fn ($t) => $t->from('tenants')->whereColumn('tenants.user_id', 'users.id'), 'and', ! $are);
     }
 
+    /** The email for a day on the greetings calendar. $extra fills other blanks in the wording (year, opening_date). */
+    public static function mail(object $o, User $user, array $extra, string $unsubscribeUrl, ?string $seenUrl = null): Mailable
+    {
+        $words = Occasion::words($o, $extra + [
+            'first_name' => strtok(trim((string) ($user->first_name ?: $user->name)), ' ') ?: 'there',
+            'thanks' => self::tenants(User::whereKey($user->id))->exists() ? 'making your home on scharge' : 'running your properties on scharge',
+        ]);
+
+        return new GreetingEmail($o->key, (string) $o->alt, $words, $unsubscribeUrl, $seenUrl);
+    }
+
     /** Signed, no expiry. User 0 is the sample link in a test email: it opens the page and changes nothing. */
     public static function unsubscribeUrl(int $userId): string
     {
@@ -59,10 +72,27 @@ final class Greeting
         return DB::table('email_opt_outs')->where('email', self::clean($email))->exists();
     }
 
-    /** Marks this address as sent before sending. False when it already was, so two runs at once can't both email it. */
-    public static function claim(string $greeting, User $user): bool
+    /** Marks this address as sent before sending. Its id, or null when it already was, so two runs at once can't both email it. */
+    public static function claim(string $greeting, User $user): ?int
     {
-        return DB::table('greeting_sends')->insertOrIgnore(['greeting' => $greeting, 'email' => self::clean($user->email), 'user_id' => $user->id, 'created_at' => now()]) === 1;
+        $row = ['greeting' => $greeting, 'email' => self::clean($user->email)];
+
+        return DB::table('greeting_sends')->insertOrIgnore($row + ['user_id' => $user->id, 'created_at' => now()]) === 1
+            ? (int) DB::table('greeting_sends')->where($row)->value('id') : null;
+    }
+
+    /** The 1x1 picture that records a view of this send (EmailSeenController). */
+    public static function seenUrl(int $send): string
+    {
+        return URL::signedRoute('email.seen', ['send' => $send]);
+    }
+
+    public static function seen(int $send): void
+    {
+        DB::table('greeting_sends')->where('id', $send)->whereNull('first_viewed_at')->update(['first_viewed_at' => now()]);
+        DB::table('greeting_sends')->where('id', $send)->update([
+            'views' => DB::raw('views + 1'), 'last_viewed_at' => now(),
+        ]);
     }
 
     /** The email did not go out: a later run tries again. */

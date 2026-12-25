@@ -19,7 +19,7 @@ class ChristmasEmail extends Mailable
 
     public string $firstName;
 
-    public function __construct(?string $name, public string $unsubscribeUrl, public bool $tenant = false)
+    public function __construct(?string $name, public string $unsubscribeUrl, public bool $tenant = false, public ?string $seenUrl = null)
     {
         $this->firstName = strtok(trim((string) $name), ' ') ?: 'there';
     }

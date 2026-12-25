@@ -942,3 +942,13 @@ Route::fallback([App\Http\Controllers\SiteController::class, 'fallback']);
 Route::get('/unsubscribe/user/{user}', [\App\Http\Controllers\EmailUnsubscribeController::class, 'show'])->whereNumber('user')->middleware(['signed', 'throttle:30,1,email-unsubscribe'])->name('email.unsubscribe');
 Route::post('/unsubscribe/user/{user}', [\App\Http\Controllers\EmailUnsubscribeController::class, 'store'])->whereNumber('user')->middleware(['signed', 'throttle:10,1,email-unsubscribe-go'])
     ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->name('email.unsubscribe.go');
+// The 1x1 picture in a greeting email: records a view. Not throttled: many people's mail apps fetch it from one address.
+Route::get('/email/seen/{send}.gif', \App\Http\Controllers\EmailSeenController::class)->whereNumber('send')->middleware('signed')->name('email.seen');
+// Greetings calendar, wording, and who was sent and viewed each one
+Route::middleware(['auth', 'role:sysadmin'])->prefix('admin/greetings')->name('admin.greetings.')->controller(\App\Http\Controllers\Admin\GreetingController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/sent/{greeting}', 'sends')->where('greeting', '[a-z]+-[0-9]{4}')->name('sends');
+    Route::get('/{key}/edit', 'edit')->where('key', '[a-z]+')->name('edit');
+    Route::get('/{key}/preview', 'preview')->where('key', '[a-z]+')->name('preview');
+    Route::put('/{key}', 'update')->where('key', '[a-z]+')->name('update');
+});

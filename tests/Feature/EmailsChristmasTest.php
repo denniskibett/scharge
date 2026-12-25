@@ -20,7 +20,9 @@ class EmailsChristmasTest extends RentSchemaTestCase
         Schema::table('users', fn (Blueprint $t) => [$t->boolean('status')->nullable(), $t->timestamp('email_verified_at')->nullable()]);
         Schema::dropIfExists('email_opt_outs');
         Schema::dropIfExists('greeting_sends');
+        Schema::dropIfExists('greeting_occasions');
         (require base_path('database/migrations/2026_12_25_090000_create_greeting_tables.php'))->up();
+        (require base_path('database/migrations/2026_12_25_100000_create_greeting_occasions.php'))->up();
         $this->customer = DB::table('companies')->insertGetId(['name' => 'Kilimani Homes', 'lifecycle' => 'customer']);
     }
 
