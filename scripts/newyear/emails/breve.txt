@@ -1,0 +1,15 @@
+Happy New Year, {{first_name}}
+
+Thank you for running your business on Breve this past year.
+
+We wish you health, good work and good news in {{year}}. We are ready when you are.
+
+Warm wishes,
+The Breve team
+
+--
+Breve by Sharet Africa · Nairobi, Kenya
+breve.sharet.africa
+
+You are receiving this because you have a Breve account.
+Unsubscribe: {{unsubscribe_url}}

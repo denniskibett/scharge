@@ -1,0 +1,15 @@
+Happy New Year, {{first_name}}
+
+Thank you for letting us carry your invitations this past year.
+
+We wish you health, good work and good news in {{year}}. We are ready when you are.
+
+Warm wishes,
+The AiyoInvites team
+
+--
+AiyoInvites by aiyotickets · Nairobi, Kenya · A Sharet company
+invites.aiyotickets.com
+
+You are receiving this because you have an AiyoInvites account.
+Unsubscribe: {{unsubscribe_url}}

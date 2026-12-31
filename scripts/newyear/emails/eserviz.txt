@@ -1,0 +1,15 @@
+Happy New Year, {{first_name}}
+
+Thank you for letting us run your errands this past year.
+
+We wish you health, good work and good news in {{year}}. We are ready when you are.
+
+Warm wishes,
+The eServiz team
+
+--
+support@eserviz.co.ke · eserviz.co.ke
+eServiz is a private service, not a government app.
+
+You are receiving this because you have an eServiz account.
+Unsubscribe: {{unsubscribe_url}}

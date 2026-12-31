@@ -1,0 +1,15 @@
+Happy New Year, {{first_name}}
+
+Thank you for making ideas with us this past year.
+
+We wish you health, good work and good news in {{year}}. We are ready when you are.
+
+Warm wishes,
+The Imagine Nation team
+
+--
+Imagine Nation Agency · Nairobi, Kenya
+info@imaginenation.co.ke
+
+You are receiving this because you are a client of Imagine Nation or Breve.
+Unsubscribe: {{unsubscribe_url}}
