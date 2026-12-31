@@ -9,6 +9,9 @@ and tags it `v<version>` in git once it is live. To put an older version back:
 That is a full deploy of that version's code through the same steps (database backup first, listed migrations,
 caches). Files that a later version added are not removed (uploads never delete); the database stays as it is.
 
+## v1.2.1 (31 Dec 2026)
+- The Greetings page says which year a greeting was sent for. It showed "Not scheduled" after one had gone out. No migrations.
+
 ## v1.2.0 (31 Dec 2026)
 - Schedule greetings from the dashboard: Greetings > Send on a day shows the email and how many people it reaches, sends you a
   sample, and sets the date and time (Nairobi). `emails:greeting-due` (every minute) sends what is due. Nothing goes out unless

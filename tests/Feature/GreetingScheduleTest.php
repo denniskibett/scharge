@@ -67,6 +67,7 @@ class GreetingScheduleTest extends RentSchemaTestCase
         $this->assertSame('sent', $this->state('madaraka-2027'));
         $this->pick('madaraka', '2027-06-01', '10:00')->assertSessionHasErrors('date'); // nobody left
         $this->get('/admin/greetings/madaraka/send')->assertSee('This greeting has gone out');
+        $this->get('/admin/greetings')->assertSee('Sent for 2027');
     }
 
     public function test_it_can_be_moved_and_cancelled(): void
