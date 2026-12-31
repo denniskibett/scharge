@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Mail\Mailable;
 
 /**
- * Any day on the greetings calendar (App\Support\Occasion), to the same people as emails:christmas.
+ * Any day on the greetings calendar (App\Support\Occasion). App\Support\Greeting says who gets it.
  *
  *   emails:greeting                                   the calendar: every occasion and its next date
  *   emails:greeting madaraka                          how many people it would reach (nothing is sent)
@@ -18,6 +18,7 @@ use Illuminate\Mail\Mailable;
  *   emails:greeting madaraka --send                   really send, on the day itself, up to --limit; run it again for the rest
  *   emails:greeting closing --send --any-day --set="closing_date=20 December" --set="opening_date=4 January"
  *
+ * Staff can also pick a time for it on /admin/greetings: emails:greeting-due then sends it.
  * Who was sent what and who viewed it: /admin/greetings. Nobody gets the same occasion twice in a year.
  */
 class EmailsGreeting extends Command
@@ -29,6 +30,7 @@ class EmailsGreeting extends Command
         {--test= : Send a sample to this address only}
         {--send : Really send to the users}
         {--any-day : Allow sending on another day than the occasion}
+        {--for= : Record it as this greeting, e.g. madaraka-2027 (used by emails:greeting-due)}
         {--set=* : Fill a blank in the wording, e.g. --set="opening_date=4 January"}
         {--limit=200 : Most emails in one run}
         {--per-minute=20 : Sending pace (0 = no pause)}';
@@ -49,12 +51,12 @@ class EmailsGreeting extends Command
             return self::FAILURE;
         }
 
-        $extra = ['year' => Occasion::today()->year];
+        $greeting = $this->option('for') ?: Occasion::greeting($o);
+        $extra = ['year' => (int) substr($greeting, -4)];
         foreach ($this->option('set') as $pair) {
             [$name, $value] = explode('=', $pair, 2) + [1 => ''];
             $extra[trim($name)] = trim($value);
         }
-        $greeting = $o->key.'-'.Occasion::today()->year;
         $make = fn (User $user, string $unsubscribe, ?string $seen = null): Mailable => Greeting::mail($o, $user, $extra, $unsubscribe, $seen);
 
         if ($to = $this->option('test')) {
@@ -72,7 +74,7 @@ class EmailsGreeting extends Command
 
             return self::SUCCESS;
         }
-        $day = Occasion::dateIn($o, Occasion::today()->year);
+        $day = Occasion::nearest($o);
         if (! $this->option('any-day') && ! $day?->isSameDay(Occasion::today())) {
             $this->error('Nothing sent. '.$o->name.($day ? ' is on '.$day->format('l j F Y') : ' has no date set for this year').', not today. Add --any-day to send now anyway.');
 

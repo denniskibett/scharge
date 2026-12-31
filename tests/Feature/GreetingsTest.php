@@ -20,11 +20,12 @@ class GreetingsTest extends RentSchemaTestCase
     {
         parent::setUp();
         Schema::table('users', fn (Blueprint $t) => [$t->boolean('status')->nullable(), $t->timestamp('email_verified_at')->nullable()]);
-        foreach (['email_opt_outs', 'greeting_sends', 'greeting_occasions'] as $t) {
+        foreach (['email_opt_outs', 'greeting_sends', 'greeting_occasions', 'greeting_schedules'] as $t) {
             Schema::dropIfExists($t);
         }
         (require base_path('database/migrations/2026_12_25_090000_create_greeting_tables.php'))->up();
         (require base_path('database/migrations/2026_12_25_100000_create_greeting_occasions.php'))->up();
+        (require base_path('database/migrations/2026_12_31_120000_create_greeting_schedules.php'))->up();
         $this->customer = DB::table('companies')->insertGetId(['name' => 'Kilimani Homes', 'lifecycle' => 'customer']);
         $this->bareLayout();
     }

@@ -44,6 +44,21 @@ final class Occasion
         return null;
     }
 
+    /** The date nearest to today, so a New Year greeting sent on 31 December counts for the year that is starting. */
+    public static function nearest(object $o): ?CarbonImmutable
+    {
+        $today = self::today();
+
+        return collect([-1, 0, 1])->map(fn ($n) => self::dateIn($o, $today->year + $n))->filter()
+            ->sortBy(fn ($d) => abs($d->timestamp - $today->timestamp))->first();
+    }
+
+    /** What its sends are recorded as this time round: madaraka-2027. */
+    public static function greeting(object $o): string
+    {
+        return $o->key.'-'.(self::nearest($o) ?? self::today())->year;
+    }
+
     /** The day it falls on in that year. Null for personal days, and for a typed-in date (Idd, Diwali, closing day) not set for that year. */
     public static function dateIn(object $o, int $year): ?CarbonImmutable
     {

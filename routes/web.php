@@ -951,4 +951,9 @@ Route::middleware(['auth', 'role:sysadmin'])->prefix('admin/greetings')->name('a
     Route::get('/{key}/edit', 'edit')->where('key', '[a-z]+')->name('edit');
     Route::get('/{key}/preview', 'preview')->where('key', '[a-z]+')->name('preview');
     Route::put('/{key}', 'update')->where('key', '[a-z]+')->name('update');
+    // Pick when it goes out (GreetingSchedule); emails:greeting-due sends it
+    Route::get('/{key}/send', 'plan')->where('key', '[a-z]+')->name('plan');
+    Route::post('/{key}/send', 'schedule')->where('key', '[a-z]+')->name('schedule');
+    Route::delete('/{key}/send', 'cancel')->where('key', '[a-z]+')->name('cancel');
+    Route::post('/{key}/sample', 'sample')->where('key', '[a-z]+')->middleware('throttle:10,1,greeting-sample')->name('sample');
 });

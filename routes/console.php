@@ -222,3 +222,10 @@ Schedule::command('crm:daily-recap')
     ->withoutOverlapping(30)
     ->onOneServer()
     ->appendOutputTo(storage_path('logs/crm-campaigns.log'));
+
+// Greetings staff put on a date and time at Greetings (/admin/greetings). In the background: sending many takes a while.
+Schedule::command('emails:greeting-due')
+    ->everyMinute()
+    ->withoutOverlapping(300)
+    ->onOneServer()
+    ->runInBackground();

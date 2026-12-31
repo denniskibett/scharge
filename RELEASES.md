@@ -9,6 +9,17 @@ and tags it `v<version>` in git once it is live. To put an older version back:
 That is a full deploy of that version's code through the same steps (database backup first, listed migrations,
 caches). Files that a later version added are not removed (uploads never delete); the database stays as it is.
 
+## v1.2.0 (31 Dec 2026)
+- Schedule greetings from the dashboard: Greetings > Send on a day shows the email and how many people it reaches, sends you a
+  sample, and sets the date and time (Nairobi). `emails:greeting-due` (every minute) sends what is due. Nothing goes out unless
+  a person schedules it, each year. It can be moved or cancelled until it starts, and nobody gets the same greeting twice.
+- It stops, and says so on the page, when the list has grown well past what staff were shown, or the server was down for
+  more than 12 hours at the chosen time.
+- A greeting counts for the nearest date's year: New Year sent on 31 December 2026 is `newyear-2027`. The migration renames the
+  one sent that day.
+- Migration (additive, rollback safe): `greeting_schedules`.
+- The Greetings page no longer counts skipped addresses as people who unsubscribed.
+
 ## v1.1.1 (25 Dec 2026)
 - Greeting emails show their headline in Unbounded everywhere: drawn as a picture (`App\Support\EmailHeadline`), since Gmail ignores
   web fonts. Names in letters the font lacks stay as text. No migrations.
