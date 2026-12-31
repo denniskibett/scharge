@@ -18,6 +18,7 @@ caches). Files that a later version added are not removed (uploads never delete)
 - A greeting counts for the nearest date's year: New Year sent on 31 December 2026 is `newyear-2027`. The migration renames the
   one sent that day.
 - Migration (additive, rollback safe): `greeting_schedules`.
+- Company websites: the list of home types per building is sorted in PHP, so its tests run on the test database too. Looks the same.
 - The Greetings page no longer counts skipped addresses as people who unsubscribed.
 
 ## v1.1.1 (25 Dec 2026)

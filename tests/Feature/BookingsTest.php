@@ -23,6 +23,7 @@ class BookingsTest extends RentSchemaTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-19 09:00:00'); // the stays below are 20 to 25 December
         $this->bareLayout();
         $this->a = $this->company('Beach', [['rent_amount' => 0, 'stay_type' => 'bnb'], ['rent_amount' => 30000]], automation: false);
         $this->unit = (int) DB::table('tenancies')->where('id', $this->a['tenancies'][0])->value('unit_id');
